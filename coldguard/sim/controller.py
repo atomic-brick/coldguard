@@ -61,6 +61,8 @@ class Config:
     alarm_delay_min: int = 30
     alarm_enabled: bool = True
     comp_min_off_min: int = 0
+    alarm_after_defrost_min: int = 60   # alarm held off while the case recovers from a defrost (both manuals
+                                        # have such a parameter; 60 min is our modelling choice, not a vendor value)
 
 
 @dataclass
@@ -76,6 +78,7 @@ class CaseController:
     alarm_active: bool = False
     report_override: float | None = None   # denial-of-view: what the controller claims
     cfg_shown: Config | None = None          # compromised firmware: the configuration it reports instead
+    sensor_override: float | None = None     # evaluation only: an attacker who also spoofs the independent sensor
     sim_time_s: float = 0.0
     _case: thermal.CaseState = field(default=None, repr=False)
     _since_defrost_s: float = 0.0
@@ -83,6 +86,7 @@ class CaseController:
     _off_since_s: float = 1e9
     _above_alarm_s: float = 0.0
     _forced_defrost: bool = False
+    _last_defrost_end_s: float | None = None
 
     def __post_init__(self):
         if self._case is None:
@@ -158,13 +162,17 @@ class CaseController:
         self._case = thermal.step(self.params, s, dt, cooling=self.compressor, heater=heater, t_amb=self.t_amb)
         self.sim_time_s += dt
 
-        if self.reported_air_c > c.alarm_high_c:
+        recovering = self.state in ("defrost", "drip") or (
+            self._last_defrost_end_s is not None and self.sim_time_s - self._last_defrost_end_s < c.alarm_after_defrost_min * 60)
+        if self.reported_air_c > c.alarm_high_c and not recovering:
             self._above_alarm_s += dt
         else:
             self._above_alarm_s = 0.0
         self.alarm_active = bool(c.alarm_enabled and self._above_alarm_s >= c.alarm_delay_min * 60)
 
     def _enter(self, state: str) -> None:
+        if self.state == "drip" and state == "cooling":
+            self._last_defrost_end_s = self.sim_time_s
         self.state, self._in_state_s = state, 0.0
 
     def _set_compressor(self, on: bool, dt: float) -> None:

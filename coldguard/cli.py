@@ -338,6 +338,17 @@ def cmd_aggregate(args) -> int:
     return 0
 
 
+# ---- evaluation ---------------------------------------------------------------------------------------
+def cmd_eval(args) -> int:
+    from coldguard.evaluation import main as ev
+    _ensure_artefacts()
+    if args.action == "seal":
+        return ev.seal(_out)
+    if args.action == "check-seal":
+        return 0 if ev.check_seal(_out) else 1
+    return ev.run_all(_out, args.sets, args.soak_weeks)
+
+
 # ---- build-fleet ------------------------------------------------------------------------------------
 def cmd_build(args) -> int:
     counts = store.build()
@@ -559,6 +570,11 @@ def main(argv: list[str] | None = None) -> int:
     mc.add_argument("--store")
     mc.set_defaults(fn=cmd_mcp_config)
     sub.add_parser("aggregate", help="merge scene stores into one fleet view").set_defaults(fn=cmd_aggregate)
+    ev = sub.add_parser("eval", help="the evaluation: seal the plan and predictions, check the seal, run it")
+    ev.add_argument("action", choices=["seal", "check-seal", "run"])
+    ev.add_argument("--sets", nargs="*", choices=["dev", "heldout", "adaptive", "generated"])
+    ev.add_argument("--soak-weeks", type=int, default=4, help="0 to skip the soak")
+    ev.set_defaults(fn=cmd_eval)
     sub.add_parser("build-fleet", help="rebuild the committed graph artefacts").set_defaults(fn=cmd_build)
     sub.add_parser("precheck", help="check this machine can run ColdGuard").set_defaults(fn=cmd_precheck)
     args = ap.parse_args(argv)

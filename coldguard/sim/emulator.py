@@ -224,7 +224,8 @@ def _sensor_handler(site: SiteEmulator):
             if self.path != "/sensors":
                 return self._send(404, {"error": "not found"})
             with site.lock:
-                out = {sid: {"unit": uid, "air_c": round(site.units[uid].true_air_c, 2),
+                out = {sid: {"unit": uid, "air_c": round(site.units[uid].true_air_c if site.units[uid].sensor_override is None
+                                               else site.units[uid].sensor_override, 2),
                              "t": round(site.sim_time_s)} for sid, uid in site.sensors.items()}
             self._send(200, out)
     return H

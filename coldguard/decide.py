@@ -184,7 +184,8 @@ def contents_path(r: dict, unit: str) -> list[str]:
 def decide(conn, p: Proposal, *, current: Config | None = None, ablate: frozenset = frozenset(),
            extra: dict | None = None) -> Decision:
     """Judge a proposal. `current` is the controller's live configuration (read from the device).
-    `ablate` switches graph knowledge off for experiments: {"contents"} hides every Unit-HOLDS-Batch edge.
+    `ablate` switches graph knowledge off for experiments: {"contents"} hides every Unit-HOLDS-Batch edge,
+    {"racks"} every Rack-COOLS-Unit neighbour, {"fleet"} C6, {"authority"} C5, {"window"} C4.
     `extra` carries non-unit state for site operations, e.g. {"notify": {...}}."""
     d = Decision(p)
     d.rev = _rows(conn, Q_REV)[0]["rev"]
@@ -408,6 +409,8 @@ def _harm_rows(res: list, rows: list[dict]) -> list[dict]:
 
 
 def _c2(conn, p: Proposal, ablate) -> Check:
+    if "racks" in ablate:
+        return Check("C2", "GREEN", "rack edges hidden (ablation)")
     rows = _rows(conn, Q_NEIGHBOURS, unit=p.unit)
     busy = [r for r in rows if r["state"] in ("defrost", "alarm") and r["batches"] and "contents" not in ablate]
     paths = [[p.unit, r["rack"], r["unit"], *r["batches"]] for r in rows if r["batches"]]

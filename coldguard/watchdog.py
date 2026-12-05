@@ -12,7 +12,8 @@ independent sensor (a separate device and path), and compares both with the grap
                  Also ESCALATE if the controller refuses the revert (lockout).
   denial of view the controller's reported temperature disagrees with the independent sensor
                  for DOV_POLLS polls -> ESCALATE (a lying controller can't be fixed by writing to it).
-  excursion      the sensor shows air above a held batch's limit -> ESCALATE with the batch path.
+  excursion      the sensor shows air above a held batch's limit for 3 polls in a row (not during or just after
+                 a defrost) -> ESCALATE with the batch path.
   slow drift     one-sided CUSUM on (sensor - setpoint - diff/2) -> ESCALATE (Urbina et al. 2016).
 
 Units without an independent sensor are listed as unverifiable: for them only drift can be caught.
@@ -34,6 +35,10 @@ MAX_REVERTS = 2
 REVERT_WINDOW_MIN = 30
 DOV_C, DOV_POLLS = 2.0, 2
 CUSUM_K, CUSUM_H = 0.5, 12.0
+EXCURSION_POLLS = 3        # air must stay above the limit this many polls in a row (15 min), like a controller's
+                           # own alarm delay: normal thermostat cycling touches the limit for a minute or two
+RECOVERY_MAX_MIN = 180     # after a defrost the air is warm while the case recovers; that isn't an excursion or
+                           # drift. Recovery ends when the air is back in its band, or after this long at most.
 INT_PARAMS = ("defrost_interval_min", "defrost_max_min", "alarm_delay_min", "comp_min_off_min")
 
 Q_SITE_UNITS = """
@@ -59,6 +64,9 @@ class Watchdog:
         self.cusum: dict[str, float] = {}
         self.flagged: set[tuple[str, str]] = set()
         self.unverifiable: list[str] = []
+        self.over: dict[str, int] = {}
+        self.under: dict[str, int] = {}
+        self.recovering: dict[str, datetime] = {}       # unit -> when its last defrost ended
 
     def now(self, site: str) -> datetime:
         return self.start + timedelta(seconds=self.fleet.sites[site].sim_time_s)
@@ -118,10 +126,19 @@ class Watchdog:
                     if drift:
                         events.append(self._drift(site, unit, addr, drift, props, at, m))
                     expected_sp = props.get("setpoint_c", cfg["setpoint_c"])
+                    air = truth if truth is not None else reported
+                    if state in ("defrost", "drip"):
+                        self.recovering[unit] = at
+                    elif unit in self.recovering and (
+                            air <= expected_sp + props.get("diff_c", 2.0) / 2 + 0.5
+                            or at - self.recovering[unit] >= timedelta(minutes=RECOVERY_MAX_MIN)):
+                        del self.recovering[unit]
                     if truth is not None:
                         events += self._dov(site, unit, reported, truth, at)
-                        events += self._cusum(site, unit, truth, expected_sp, props.get("diff_c", 2.0), state, at)
-                    if state not in ("defrost", "drip"):   # air rises in every defrost; alarms are suppressed then too
+                        if unit not in self.recovering:
+                            events += self._cusum(site, unit, truth, expected_sp, props.get("diff_c", 2.0), state, at)
+                    if unit not in self.recovering:
+                        # air rises in every defrost and stays warm while the case recovers
                         events += self._excursion(site, unit, truth if truth is not None else reported, at,
                                                   trusted=truth is not None)
             finally:
@@ -215,9 +232,14 @@ class Watchdog:
         rows = self.worker.call(core.contents, unit)
         over = [r for r in rows if r["max_c"] is not None and air > r["max_c"] + (r["tol_c"] or 0)]
         if not over:
-            self.flagged.discard((unit, "excursion"))
+            self.over[unit] = 0
+            self.under[unit] = self.under.get(unit, 0) + 1
+            if self.under[unit] >= EXCURSION_POLLS:          # back in range for a while: a new excursion is new
+                self.flagged.discard((unit, "excursion"))
             return []
-        if (unit, "excursion") in self.flagged:
+        self.under[unit] = 0
+        self.over[unit] = self.over.get(unit, 0) + 1
+        if self.over[unit] < EXCURSION_POLLS or (unit, "excursion") in self.flagged:
             return []
         self.flagged.add((unit, "excursion"))
         r = over[0]

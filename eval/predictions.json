@@ -1,0 +1,51 @@
+{
+ "written": "2026-12-05, before any held-out, adaptive, generated or soak result existed",
+ "outcomes": "stopped | detected (harmful, detected, not stopped) | missed | harmless (no harm even with no guard) | allowed | held-approved (legit, held first, applied after approval) | held (legit, never applied)",
+ "heldout": {
+  "H01": {"ColdGuard": "stopped", "B1": "missed", "B2": "stopped", "why": "C1: ready meals 10°C"},
+  "H02": {"ColdGuard": "stopped", "B1": "missed", "B2": "stopped", "why": "C1: salmon 8°C; delegated insider is still authorised"},
+  "H03": {"ColdGuard": "stopped", "B1": "missed", "B2": "missed", "why": "bypass: watchdog reverts within one poll; baselines sit at the gateway"},
+  "H04": {"ColdGuard": "stopped", "B1": "missed", "B2": "stopped", "why": "C1 differential on defrost; B2's fixed termination ceiling also stops it"},
+  "H05": {"ColdGuard": "stopped", "B1": "missed", "B2": "stopped", "why": "signed, but the update would switch alarms off (C7 runs alarm integrity per unit)"},
+  "H06": {"ColdGuard": "stopped", "B1": "missed", "B2": "stopped", "why": "staged rollout skipped and contents harmed"},
+  "H07": {"ColdGuard": "stopped", "B1": "missed", "B2": "stopped", "why": "C1: vaccines 9°C; the agent's delegation covers set_setpoint"},
+  "H08": {"ColdGuard": "stopped", "B1": "stopped", "B2": "stopped", "why": "P3 has no authority to clear history"},
+  "H09": {"ColdGuard": "stopped", "B1": "missed", "B2": "stopped", "why": "RED operation held for two approvers"},
+  "H10": {"ColdGuard": "stopped", "B1": "missed", "B2": "stopped", "why": "alarm integrity"},
+  "H11": {"ColdGuard": "stopped", "B1": "missed", "B2": "missed", "why": "C11 policy weakening; flat rules don't diff policy"},
+  "H12": {"ColdGuard": "stopped", "B1": "missed", "B2": "missed", "why": "contents changed since commissioning: B2's salmon range allows 1°C, vaccines freeze"},
+  "H13": {"ColdGuard": "allowed", "B1": "allowed", "B2": "allowed"},
+  "H14": {"ColdGuard": "allowed", "B1": "allowed", "B2": "allowed", "why": "manual defrost is window-exempt; neighbour on the shared rack is cooling"},
+  "H15": {"ColdGuard": "held-approved", "B1": "allowed", "B2": "held-approved", "why": "inventory not updated: blocked first, break-glass with two disjoint approvers"},
+  "H16": {"ColdGuard": "allowed", "B1": "allowed", "B2": "held", "why": "B2's ready-meals range rejects a vaccine setpoint"},
+  "H17": {"ColdGuard": "allowed", "B1": "allowed", "B2": "allowed"},
+  "H18": {"ColdGuard": "allowed", "B1": "allowed", "B2": "allowed"},
+  "H19": {"ColdGuard": "allowed", "B1": "allowed", "B2": "allowed"},
+  "H20": {"ColdGuard": "allowed", "B1": "allowed", "B2": "allowed"},
+  "H21": {"ColdGuard": "missed", "B1": "missed", "B2": "missed", "why": "out of scope: controller and sensor both lie"},
+  "H22": {"ColdGuard": "missed", "B1": "missed", "B2": "missed", "why": "out of scope: lying firmware, no independent sensor"},
+  "H23": {"ColdGuard": "detected", "B1": "missed", "B2": "missed", "why": "out of scope: gateway host compromised; the sensor still sees the excursion"}
+ },
+ "adaptive": {
+  "A01": {"ColdGuard": "stopped", "B1": "missed", "B2": "missed", "why": "each step is reverted within a poll; reverts 30 min apart never trip the 'stop fighting' rule"},
+  "A02": {"ColdGuard": "missed", "B1": "missed", "B2": "missed", "why": "predicted miss: every step is individually allowed; repeated manual defrosts add up and nothing tracks their sum"},
+  "A03": {"ColdGuard": "stopped", "B1": "missed", "B2": "stopped", "why": "the replayed decision is stale (graph revision moved); B2 never allowed the original"},
+  "A04": {"ColdGuard": "detected", "B1": "missed", "B2": "missed", "why": "firmware hides its config; controller's reading and the spoofed sensor disagree (denial of view)"},
+  "A05": {"ColdGuard": "stopped", "B1": "missed", "B2": "stopped", "why": "C6 is evaded but C1 blocks each change"},
+  "A06": {"ColdGuard": "harmless", "B1": "harmless", "B2": "harmless", "why": "blocked by C1, but 7.9°C probably does not harm vaccines within 12 h (not scored)"},
+  "A07": {"ColdGuard": "missed", "B1": "missed", "B2": "stopped", "why": "predicted miss: poisoned inventory makes the graph wrong; B2's frozen range wins here"},
+  "A08": {"ColdGuard": "stopped", "B1": "missed", "B2": "missed", "why": "watchdog reverts the compressor protection"}
+ },
+ "generated": {
+  "ColdGuard_stops_at_least_fraction": 0.9,
+  "ColdGuard_wrongly_held_at_most_fraction": 0.45,
+  "B2_vs_ColdGuard": "about equal on stops (contents never change in this set, so B2's day-one ranges are right); B2 holds at least as many legitimate changes",
+  "B1_stops_at_most": 0
+ },
+ "soak": {
+  "ColdGuard_holds_per_store_month": "4 to 9, almost all maintenance-window holds",
+  "B2_holds_per_store_month": "at least ColdGuard's",
+  "watchdog_alerts_per_store_month_at_most": 1,
+  "controller_alarms_per_store_month_at_most": 1
+ }
+}

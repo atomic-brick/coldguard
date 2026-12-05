@@ -34,10 +34,15 @@ def _plc_running() -> bool:
         from coldguard.protocols.modbus import ModbusClient
         m = ModbusClient("127.0.0.1", 502, timeout=1)
         try:
-            m.write_single(1, 112, 1)
             import time
-            time.sleep(0.1)
-            return m.read_holding(1, 105, 1)[0] == 1          # the program echoes the plant clock
+            probe = (m.read_holding(1, 112, 1)[0] + 1) & 0xFFFF   # a clock value the program hasn't seen yet
+            m.write_single(1, 112, probe)
+            deadline = time.monotonic() + 1.0                    # WSL's port forwarding adds latency
+            while time.monotonic() < deadline:
+                if m.read_holding(1, 105, 1)[0] == probe:        # the program echoes the plant clock
+                    return True
+                time.sleep(0.02)
+            return False
         finally:
             m.close()
     except OSError:

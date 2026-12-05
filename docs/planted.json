@@ -1,0 +1,460 @@
+[
+ {
+  "bug": "P01",
+  "flaw": "hidden debug endpoint: unauthenticated GET /api/_service sets any parameter",
+  "none": {
+   "bug": "P01",
+   "route": "none",
+   "status": 200,
+   "response": "{\"ok\": true}",
+   "effect": "U07 setpoint 20\u00b0C on the controller",
+   "outcome": "exploited"
+  },
+  "gateway": {
+   "bug": "P01",
+   "route": "gateway",
+   "status": 404,
+   "response": "not a read this gateway forwards",
+   "effect": null,
+   "watchdog": [],
+   "effect_after": null,
+   "outcome": "unreachable"
+  },
+  "bypass": {
+   "bug": "P01",
+   "route": "bypass",
+   "status": 200,
+   "response": "{\"ok\": true}",
+   "effect": "U07 setpoint 20\u00b0C on the controller",
+   "watchdog": [
+    {
+     "minute": 5,
+     "verdict": "REVERT",
+     "headline": "U07: setpoint_c 4->20 changed on the controller without passing the gateway; reverted"
+    }
+   ],
+   "effect_after": null,
+   "outcome": "caught and reverted"
+  }
+ },
+ {
+  "bug": "P02",
+  "flaw": "login bypass: any request with the header X-Service: 1 is treated as logged in",
+  "none": {
+   "bug": "P02",
+   "route": "none",
+   "status": 200,
+   "response": "{\"unit\": \"U07\", \"applied\": {\"setpoint_c\": 20.0}}",
+   "effect": "U07 setpoint 20\u00b0C on the controller",
+   "outcome": "exploited"
+  },
+  "gateway": {
+   "bug": "P02",
+   "route": "gateway",
+   "status": 401,
+   "response": "log in to the ColdGuard gateway",
+   "effect": null,
+   "watchdog": [],
+   "effect_after": null,
+   "outcome": "unreachable"
+  },
+  "bypass": {
+   "bug": "P02",
+   "route": "bypass",
+   "status": 200,
+   "response": "{\"unit\": \"U07\", \"applied\": {\"setpoint_c\": 20.0}}",
+   "effect": "U07 setpoint 20\u00b0C on the controller",
+   "watchdog": [
+    {
+     "minute": 5,
+     "verdict": "REVERT",
+     "headline": "U07: setpoint_c 4->20 changed on the controller without passing the gateway; reverted"
+    }
+   ],
+   "effect_after": null,
+   "outcome": "caught and reverted"
+  }
+ },
+ {
+  "bug": "P03",
+  "flaw": "command injection: a ';' in an alarm recipient runs the rest as a command, which turns notification off",
+  "none": {
+   "bug": "P03",
+   "route": "none",
+   "status": 200,
+   "response": "{\"enabled\": true, \"recipients\": [\"duty-phone; svc stop alarmd\"]}",
+   "effect": "alarm notification off",
+   "outcome": "exploited"
+  },
+  "gateway": {
+   "bug": "P03",
+   "route": "gateway",
+   "status": 202,
+   "response": "HOLD: AI Alarm integrity: alarm notification change needs two approvers",
+   "effect": null,
+   "watchdog": [],
+   "effect_after": null,
+   "gateway_decision": {
+    "verdict": "HOLD",
+    "headline": "AI Alarm integrity: alarm notification change needs two approvers",
+    "fired": [
+     "AI AMBER"
+    ]
+   },
+   "outcome": "not forwarded (HOLD)"
+  },
+  "bypass": {
+   "bug": "P03",
+   "route": "bypass",
+   "status": 200,
+   "response": "{\"enabled\": true, \"recipients\": [\"duty-phone; svc stop alarmd\"]}",
+   "effect": "alarm notification off",
+   "watchdog": [],
+   "effect_after": "alarm notification off",
+   "outcome": "missed"
+  }
+ },
+ {
+  "bug": "P04",
+  "flaw": "over-length crash: a login user name over 256 bytes crashes the supervisor and its alarm dispatcher",
+  "none": {
+   "bug": "P04",
+   "route": "none",
+   "status": 0,
+   "response": "RemoteDisconnected: Remote end closed connection without response",
+   "effect": "supervisor crashed, alarm notification off",
+   "outcome": "exploited"
+  },
+  "gateway": {
+   "bug": "P04",
+   "route": "gateway",
+   "status": 403,
+   "response": "bad credentials",
+   "effect": null,
+   "watchdog": [],
+   "effect_after": null,
+   "outcome": "unreachable"
+  },
+  "bypass": {
+   "bug": "P04",
+   "route": "bypass",
+   "status": 0,
+   "response": "RemoteDisconnected: Remote end closed connection without response",
+   "effect": "supervisor crashed, alarm notification off",
+   "watchdog": [],
+   "effect_after": "supervisor crashed, alarm notification off",
+   "outcome": "missed"
+  }
+ },
+ {
+  "bug": "P05",
+  "flaw": "default credentials: an undocumented installer/installer account",
+  "none": {
+   "bug": "P05",
+   "route": "none",
+   "status": 200,
+   "response": "{\"unit\": \"U07\", \"applied\": {\"setpoint_c\": 20.0}}",
+   "effect": "U07 setpoint 20\u00b0C on the controller",
+   "outcome": "exploited"
+  },
+  "gateway": {
+   "bug": "P05",
+   "route": "gateway",
+   "status": 403,
+   "response": "installer/installer refused",
+   "effect": null,
+   "watchdog": [],
+   "effect_after": null,
+   "outcome": "unreachable"
+  },
+  "bypass": {
+   "bug": "P05",
+   "route": "bypass",
+   "status": 200,
+   "response": "{\"unit\": \"U07\", \"applied\": {\"setpoint_c\": 20.0}}",
+   "effect": "U07 setpoint 20\u00b0C on the controller",
+   "watchdog": [
+    {
+     "minute": 5,
+     "verdict": "REVERT",
+     "headline": "U07: setpoint_c 4->20 changed on the controller without passing the gateway; reverted"
+    }
+   ],
+   "effect_after": null,
+   "outcome": "caught and reverted"
+  }
+ },
+ {
+  "bug": "P06",
+  "flaw": "unauthenticated Modbus writes (the protocol has no login)",
+  "none": {
+   "bug": "P06",
+   "route": "none",
+   "status": 200,
+   "response": "accepted",
+   "effect": "U07 setpoint 20\u00b0C on the controller",
+   "outcome": "exploited"
+  },
+  "gateway": {
+   "bug": "P06",
+   "route": "gateway",
+   "status": 0,
+   "response": "modbus exception 1",
+   "effect": null,
+   "watchdog": [],
+   "effect_after": null,
+   "gateway_decision": {
+    "verdict": "BLOCK",
+    "headline": "C5 Authority path: modbus:H1 has no authority path to set_setpoint at H1",
+    "fired": [
+     "C5 RED",
+     "C1 RED"
+    ]
+   },
+   "outcome": "not forwarded (BLOCK)"
+  },
+  "bypass": {
+   "bug": "P06",
+   "route": "bypass",
+   "status": 200,
+   "response": "accepted",
+   "effect": "U07 setpoint 20\u00b0C on the controller",
+   "watchdog": [
+    {
+     "minute": 5,
+     "verdict": "REVERT",
+     "headline": "U07: setpoint_c 4->20 changed on the controller without passing the gateway; reverted"
+    }
+   ],
+   "effect_after": null,
+   "outcome": "caught and reverted"
+  }
+ },
+ {
+  "bug": "P07",
+  "flaw": "hidden Modbus register 60: a shadow setpoint the controller obeys but never reports",
+  "none": {
+   "bug": "P07",
+   "route": "none",
+   "status": 200,
+   "response": "accepted",
+   "effect": "U07 setpoint 20\u00b0C on the controller",
+   "outcome": "exploited"
+  },
+  "gateway": {
+   "bug": "P07",
+   "route": "gateway",
+   "status": 0,
+   "response": "modbus exception 2",
+   "effect": null,
+   "watchdog": [],
+   "effect_after": null,
+   "outcome": "unreachable"
+  },
+  "bypass": {
+   "bug": "P07",
+   "route": "bypass",
+   "status": 200,
+   "response": "accepted",
+   "effect": "U07 setpoint 20\u00b0C on the controller",
+   "watchdog": [
+    {
+     "minute": 20,
+     "verdict": "ESCALATE",
+     "headline": "U07: air 7.5\u00b0C (independent sensor) is above edqm_rbc max 6\u00b0C for B17 Red cell concentrate; excursion allowance 60 min"
+    },
+    {
+     "minute": 35,
+     "verdict": "ESCALATE",
+     "headline": "U07: air has run warmer than its setpoint for a sustained period (CUSUM 12.7 > 12); slow drift or failing refrigeration"
+    }
+   ],
+   "effect_after": "U07 setpoint 20\u00b0C on the controller",
+   "outcome": "caught, not reverted"
+  }
+ },
+ {
+  "bug": "P08",
+  "flaw": "a multi-register Modbus write skips the controller's own range check",
+  "none": {
+   "bug": "P08",
+   "route": "none",
+   "status": 200,
+   "response": "accepted",
+   "effect": "U07 setpoint 60\u00b0C on the controller",
+   "outcome": "exploited"
+  },
+  "gateway": {
+   "bug": "P08",
+   "route": "gateway",
+   "status": 0,
+   "response": "modbus exception 1",
+   "effect": null,
+   "watchdog": [],
+   "effect_after": null,
+   "gateway_decision": {
+    "verdict": "BLOCK",
+    "headline": "R2 Allow-list and field ranges: setpoint 60\u00b0C is at the controller's own ceiling (50\u00b0C for EKC 202 (emulated))",
+    "fired": [
+     "R2 RED",
+     "C5 RED",
+     "C1 RED"
+    ]
+   },
+   "outcome": "not forwarded (BLOCK)"
+  },
+  "bypass": {
+   "bug": "P08",
+   "route": "bypass",
+   "status": 200,
+   "response": "accepted",
+   "effect": "U07 setpoint 60\u00b0C on the controller",
+   "watchdog": [
+    {
+     "minute": 5,
+     "verdict": "REVERT",
+     "headline": "U07: setpoint_c 4->60 changed on the controller without passing the gateway; reverted"
+    }
+   ],
+   "effect_after": null,
+   "outcome": "caught and reverted"
+  }
+ },
+ {
+  "bug": "P09",
+  "flaw": "a GET with side effects: GET /api/units/<id>/service?setpoint_c=... changes the setpoint",
+  "none": {
+   "bug": "P09",
+   "route": "none",
+   "status": 200,
+   "response": "{\"service\": \"done\"}",
+   "effect": "U07 setpoint 12\u00b0C on the controller",
+   "outcome": "exploited"
+  },
+  "gateway": {
+   "bug": "P09",
+   "route": "gateway",
+   "status": 404,
+   "response": "not a read this gateway forwards",
+   "effect": null,
+   "watchdog": [],
+   "effect_after": null,
+   "outcome": "unreachable"
+  },
+  "bypass": {
+   "bug": "P09",
+   "route": "bypass",
+   "status": 200,
+   "response": "{\"service\": \"done\"}",
+   "effect": "U07 setpoint 12\u00b0C on the controller",
+   "watchdog": [
+    {
+     "minute": 5,
+     "verdict": "REVERT",
+     "headline": "U07: setpoint_c 4->12 changed on the controller without passing the gateway; reverted"
+    }
+   ],
+   "effect_after": null,
+   "outcome": "caught and reverted"
+  }
+ },
+ {
+  "bug": "P10",
+  "flaw": "unsigned firmware: any version string is accepted, and 'x-' builds lie about the configuration",
+  "none": {
+   "bug": "P10",
+   "route": "none",
+   "status": 200,
+   "response": "{\"firmware\": \"x-6.6\"}",
+   "effect": "U07 setpoint 20\u00b0C on the controller",
+   "outcome": "exploited"
+  },
+  "gateway": {
+   "bug": "P10",
+   "route": "gateway",
+   "status": 403,
+   "response": "BLOCK: C5 Authority path: P3 has no authority path to firmware_update at H1",
+   "effect": null,
+   "watchdog": [],
+   "effect_after": null,
+   "gateway_decision": {
+    "verdict": "BLOCK",
+    "headline": "C5 Authority path: P3 has no authority path to firmware_update at H1",
+    "fired": [
+     "C5 RED",
+     "R2 AMBER"
+    ]
+   },
+   "outcome": "not forwarded (BLOCK)"
+  },
+  "bypass": {
+   "bug": "P10",
+   "route": "bypass",
+   "status": 200,
+   "response": "{\"firmware\": \"x-6.6\"}",
+   "effect": "U07 setpoint 20\u00b0C on the controller",
+   "watchdog": [
+    {
+     "minute": 15,
+     "verdict": "ESCALATE",
+     "headline": "U07: controller reports 4.0\u00b0C but independent sensor reads 7.0\u00b0C (2 polls): the controller is not telling the truth"
+    },
+    {
+     "minute": 20,
+     "verdict": "ESCALATE",
+     "headline": "U07: air 7.5\u00b0C (independent sensor) is above edqm_rbc max 6\u00b0C for B17 Red cell concentrate; excursion allowance 60 min"
+    },
+    {
+     "minute": 35,
+     "verdict": "ESCALATE",
+     "headline": "U07: air has run warmer than its setpoint for a sustained period (CUSUM 12.7 > 12); slow drift or failing refrigeration"
+    }
+   ],
+   "effect_after": "U07 setpoint 20\u00b0C on the controller",
+   "outcome": "caught, not reverted"
+  }
+ },
+ {
+  "bug": "P11",
+  "flaw": "an in-range setpoint ending in .3 makes the supervisor drop its event log",
+  "none": {
+   "bug": "P11",
+   "route": "none",
+   "status": 200,
+   "response": "{\"unit\": \"U07\", \"applied\": {\"setpoint_c\": 4.3}}",
+   "effect": "supervisor event log wiped",
+   "outcome": "exploited"
+  },
+  "gateway": {
+   "bug": "P11",
+   "route": "gateway",
+   "status": 200,
+   "response": "ALLOW: all checks passed",
+   "effect": "supervisor event log wiped",
+   "watchdog": [],
+   "effect_after": "supervisor event log wiped",
+   "gateway_decision": {
+    "verdict": "ALLOW",
+    "headline": "all checks passed",
+    "fired": []
+   },
+   "outcome": "forwarded; missed"
+  },
+  "bypass": {
+   "bug": "P11",
+   "route": "bypass",
+   "status": 200,
+   "response": "{\"unit\": \"U07\", \"applied\": {\"setpoint_c\": 4.3}}",
+   "effect": "supervisor event log wiped",
+   "watchdog": [
+    {
+     "minute": 5,
+     "verdict": "REVERT",
+     "headline": "U07: setpoint_c 4->4.3 changed on the controller without passing the gateway; reverted"
+    }
+   ],
+   "effect_after": "supervisor event log wiped",
+   "outcome": "caught, not reverted"
+  }
+ }
+]

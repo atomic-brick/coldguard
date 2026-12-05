@@ -1,0 +1,16 @@
+$ python -m coldguard scene approvals
+
+  == Approvals and break-glass: independent authority paths ==
+  Sunday 02:00, outside the window: P3 sets U07 to 4.5°C.
+      -> HTTP 202  HOLD  C4 Maintenance window: Sun 02:00 is outside H1's maintenance windows
+      P3 approves own request -> HTTP 409 P3 is on the requester's own authority path and can't approve it
+      P5 approves via P5 -> security_lead -> H1 -> HTTP 200, applied as EV-000002
+  Emergency: the red cells were carried to a backup fridge; the inventory system hasn't caught up.
+  P3 needs U07 at 12°C now for a different load.
+      -> HTTP 403  BLOCK  C1 Contents limit: setpoint 12°C is outside 3..5°C allowed for Red cell concentrate in U07 today; harm in 87 min
+      break-glass without a reason -> HTTP 409 break-glass needs a written reason
+      P5 approves (1/2) via P5 -> security_lead -> H1
+      P4 approves (2/2) via P4 -> contractor -> H1: independent paths, break-glass applied as EV-000004
+  U07 is now set to 12°C. Both approvals and the reason are in the graph and the audit chain.
+
+Ask why:  python -m coldguard why U07

@@ -155,6 +155,7 @@ that would make them look necessary.
 | Before the run | `tools/ots_stamp.py` stamps with the OpenTimestamps core library | The official `ots` client fails on Windows (python-bitcoinlib looks for an OpenSSL DLL) |
 | First sealed run | Crashed in reporting after computing the dev, held-out and adaptive sets (`eval/results/run1_crashed_in_reporting.log`) | `main.py` (not a sealed file) treated the generated set's aggregate predictions as per-event ones. Fixed, rerun: the three sets' tables are identical line for line. |
 | After the run (Dec 5) | Book items added to frozen files: C7 firmware rules (`fleetchecks.py`), versions and guard instances in the graph (`fleet.py`, `data/fleet.rl`, `web/fleet_seed.cypher`), fail-closed paths and release check lists in `gateway.py`, a poll timestamp in `watchdog.py`, an opt-in `plc=` option in `sim/emulator.py` (OpenPLC tier; off unless a unit is mapped to a PLC) | Planned work (SCOPE §15/§16), done after the sealed run so the run wasn't delayed. `eval check-seal` now lists these files as changed; that is expected. The sealed results above are from the sealed code. See "Rerun on the current code" below. |
+| After the run (Dec 6) | Two fixes found by the planted-bug matrix ([PLANTED.md](PLANTED.md)): the gateway forwards only known read paths (`gateway.py`), and the harm model simulates a value the controller holds even if its own range check would refuse it (`harm.py`) | A hidden GET with side effects reached the supervisor through the gateway, and an out-of-range value left by a flawed controller crashed the watchdog's poll. Rerun below: no summary changed. |
 | After the run | `report.py`'s misses list calls A07 "detected" because the controller's own alarm fired | `report.py` is sealed, so it is left unchanged; this page states it correctly (missed by ColdGuard, caught later by the controller alarm). |
 
 ### Rerun on the current code (5 Dec, after the book items)
@@ -164,6 +165,9 @@ sealed results are not touched) and compares every set's summary table with the 
 dev, held-out, adaptive, generated and the 4-week soak gave **the same summary for every system** as the sealed
 run. (The first attempt finished the soak but crashed printing a "≤" to the Windows console before saving it;
 the soak was rerun on its own and matched. The tool now writes UTF-8.)
+
+Rerun again on Dec 6 after the two planted-bug fixes: every set and the 4-week soak gave the same summary for
+every system as the sealed run.
 
 ## Limits
 

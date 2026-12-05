@@ -7,3 +7,4 @@ runtime/
 *.egg-info/
 
 web/node_modules/
+build/

@@ -257,10 +257,10 @@ def _handler(gw: SiteGateway):
                                          "needed": core.approvers_needed(d)} for k, (d, _) in gw.held.items()])
             if path == "/api/coldguard/decisions":
                 return self._send(200, [d.to_dict() for d in gw.decisions])
-            if path.startswith("/api/") and ".." not in path:
+            if _known_read(gw, path):            # reads are allow-listed too: a GET can have side effects
                 status, body = gw._up("GET", path)
                 return self._send(status, body)
-            self._send(404, {"error": "not found"})
+            self._send(404, {"error": "not a read this gateway forwards"})
 
         def do_POST(self):
             parts = self.path.strip("/").split("/")
@@ -300,6 +300,17 @@ def _handler(gw: SiteGateway):
             return self._send(202, out) if d.verdict == "HOLD" else self._send(errors.http("REFUSED"), {**out, "code": "REFUSED"})
 
     return H
+
+
+READS = {("api", "units"), ("api", "history"), ("api", "events"), ("api", "notify"), ("api", "users")}
+
+
+def _known_read(gw: SiteGateway, path: str) -> bool:
+    """The supervisor reads the gateway forwards: exact paths, no query string (planted bugs P01, P09)."""
+    if "?" in path or "#" in path:
+        return False
+    parts = tuple(path.strip("/").split("/"))
+    return parts in READS or (len(parts) == 3 and parts[:2] == ("api", "units") and parts[2] in gw.address_of)
 
 
 def _num(v) -> float:

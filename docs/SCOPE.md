@@ -82,10 +82,10 @@ still unverified.
 - Mutation tests from the XACML fault model; planted bugs reported as a containment matrix.
 
 **OpenPLC.** v3 is archived / end of life — fits the "legacy" story. Pin a commit; avoid `--privileged`.
-Default login confirmed Day 1; CVE IDs still to confirm on NVD.
+Default login confirmed Day 1; all five CVE IDs confirmed on NVD Dec 6 ([PLANTED.md](PLANTED.md)).
 
 **Devpost overview verified Dec 5** (built-in browser; only the fetch tool got 403): judges, criteria and
-submission checklist, now in §10 and §18. **Still unverified:** the full rules page (user reads it), OpenPLC CVEs on NVD, Reg. 853/2004 points,
+submission checklist, now in §10 and §18. **Still unverified:** the full rules page (user reads it), Reg. 853/2004 points,
 Reg. 37/2005, and the "50°C after six hours" timescale. (The `openplc/openplc` login was confirmed Day 1.)
 
 ---
@@ -425,7 +425,7 @@ emulated controller (`tools/plc_parity.py`), and the gateway and watchdog work o
 The docker compose recipe is written but not run (no Docker here). **Multi-version runs done (Dec 6,
 [RELATE_VERSIONS.md](RELATE_VERSIONS.md)):** all eight releases 1.0.0–1.5.0 give the same 609 decisions, the same
 evaluation on all four sets and 117/117 tests; #1137 reproduces on every release (`tools/relate_1137_repro.py`).
-The rig is next. OpenPLC CVEs (§14) are still unverified and not used.
+The rig is next. OpenPLC CVEs (§14) verified on NVD Dec 6 and checked against the pinned commit, not reproduced.
 
 ---
 
@@ -505,7 +505,8 @@ pre-install comparison can't see.
   OpenPLC_v3 repo before use): **CVE-2021-31630** (logged-in command injection via the Hardware Layer page;
   the best known), CVE-2025-54962 (file upload via /edit-user), CVE-2025-13970 (CSRF),
   CVE-2026-14480 (file write via program upload), CVE-2026-28205 (auth bypass via API). Pick the ones
-  that apply to the pinned commit. **None verified on NVD yet; mark each "to verify" until checked.** GRFICS
+  that apply to the pinned commit. **Verified Dec 6: all five are on NVD and their code paths are in the pinned
+  commit; none reproduced, and the gateway has no route to the interfaces they use ([PLANTED.md](PLANTED.md)).** GRFICS
   (USENIX ASE 2018) is precedent for a deliberately vulnerable OpenPLC testbed. Avoid `--privileged` in compose.
 - Runs in WSL2 Ubuntu (already installed) or Docker. Judges get a `docker compose up`. v3 only: v4 has no
   web UI.

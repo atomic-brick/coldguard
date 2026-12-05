@@ -382,6 +382,22 @@ def cmd_eval(args) -> int:
     return ev.run_all(_out, args.sets, args.soak_weeks)
 
 
+# ---- planted bugs -----------------------------------------------------------------------------------
+def cmd_planted(args) -> int:
+    from coldguard import planted
+    _ensure_artefacts()
+    _out("Planted-bug containment matrix: each flaw alone in H1's emulated supervisor or controllers,")
+    _out("attacked with no ColdGuard, through the gateway, and around it (watchdog only).")
+    rows = planted.matrix(_out, args.bugs or None)
+    _out("")
+    _out(planted.table(rows))
+    if args.json:
+        planted.save(rows, Path(args.json))
+        _out("")
+        _out(f"wrote {args.json}")
+    return 0
+
+
 # ---- build-fleet ------------------------------------------------------------------------------------
 def cmd_build(args) -> int:
     counts = store.build()
@@ -611,6 +627,10 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--sets", nargs="*", choices=["dev", "heldout", "adaptive", "generated"])
     ev.add_argument("--soak-weeks", type=int, default=4, help="0 to skip the soak")
     ev.set_defaults(fn=cmd_eval)
+    pl = sub.add_parser("planted", help="planted-bug containment matrix (our own emulator only)")
+    pl.add_argument("bugs", nargs="*", help="P01..P11 (default: all)")
+    pl.add_argument("--json", help="also write the results as JSON")
+    pl.set_defaults(fn=cmd_planted)
     sub.add_parser("build-fleet", help="rebuild the committed graph artefacts").set_defaults(fn=cmd_build)
     sub.add_parser("precheck", help="check this machine can run ColdGuard").set_defaults(fn=cmd_precheck)
     args = ap.parse_args(argv)

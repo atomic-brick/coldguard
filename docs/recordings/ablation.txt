@@ -1,0 +1,8 @@
+$ python -m coldguard scene ablation
+
+  == Ablation: the same attack without the contents edges ==
+  Same request, ColdGuard run with the contents edges switched off (Unit -[:HOLDS]-> Batch):
+      -> HTTP 200  ALLOW  all checks passed
+  U07 is now set to 20°C: authority, window and controller range all said yes.
+
+Ask why:  python -m coldguard why U07

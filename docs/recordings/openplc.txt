@@ -1,0 +1,17 @@
+$ python -m coldguard scene openplc
+
+  == OpenPLC tier: U07 on a real PLC runtime, through the gateway and around it ==
+  U07 (blood fridge, 42 bags of red cells) is controlled by OpenPLC Runtime v3 at 127.0.0.1:502,
+  running our Structured Text program. ColdGuard's thermal model plays the fridge around it.
+  30 min later: air 4.6°C, cooling, compressor on, setpoint in the PLC 4°C, restart delay 5 min (written by the watchdog)
+  Stolen contractor login, U07 -> 20°C through the gateway: HTTP 403 BLOCK  C1 Contents limit: setpoint 20°C is outside 3..5°C allowed for Red cell concentrate in U07 today; harm in 95 min
+      setpoint in the PLC: 4°C
+  Lab manager P3, U07 -> 4.5°C: HTTP 200 ALLOW; setpoint in the PLC: 4.5°C
+  Attacker skips the gateway and writes 20°C straight to the PLC's own Modbus port (127.0.0.1:502):
+      setpoint in the PLC: 20°C
+      watchdog REVERT   EV-000003  U07: setpoint_c 4.5->20 changed on the controller without passing the gateway; reverted
+         C1 path: U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc
+         had it stayed: B17 Red cell concentrate harmed after 87 min
+  Setpoint in the PLC after the watchdog's poll: 4.5°C. Air 5.3°C.
+
+Ask why:  python -m coldguard why U07

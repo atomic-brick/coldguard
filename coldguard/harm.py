@@ -68,7 +68,10 @@ def time_to_harm(kind: str, model: str, current: Config, proposed: dict, limits:
     params = thermal.PRESETS[kind]
     ctl = CaseController("sim", 0, MODELS[model], params, replace(current), t_amb=t_amb)
     for name, value in proposed.items():
-        ctl.set_param(name, value)
+        # Model the value as held, without the controller's own input check: a flawed controller (or a bypass)
+        # can end up holding a value its range check would refuse, and the watchdog must still judge it.
+        current_v = getattr(ctl.cfg, name)            # AttributeError for an unknown parameter, as before
+        setattr(ctl.cfg, name, type(current_v)(value))
     if start_defrost:
         ctl.start_defrost()
 

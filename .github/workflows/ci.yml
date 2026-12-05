@@ -1,0 +1,71 @@
+# CI on Linux, Windows and macOS (SCOPE Day 7).
+# 1. The JUDGES.md quick start, timed, as a stranger would run it: fresh venv, `pip install -e .`, precheck,
+#    demo, `why U07`. Fails if it takes over 5 minutes or U07's 20°C isn't blocked.
+# 2. The full test suite. The OpenPLC tests skip (no PLC on the runner); the browser tests run under Node.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.13"]
+        include:
+          - os: ubuntu-latest
+            python: "3.9"          # the oldest Python JUDGES.md promises
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Quick start from JUDGES.md, timed (budget 5 min)
+        shell: bash
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          t0=$(date +%s)
+          python -m venv .venv
+          if [ -x .venv/bin/python ]; then PY=.venv/bin/python; else PY=.venv/Scripts/python; fi
+          $PY -m pip install -q -e .
+          t1=$(date +%s)
+          $PY -m coldguard precheck
+          t2=$(date +%s)
+          $PY -m coldguard demo
+          t3=$(date +%s)
+          $PY -m coldguard why U07 | tee why.txt
+          t4=$(date +%s)
+          grep -q "BLOCK" why.txt
+          total=$((t4 - t0))
+          {
+            echo "### Quick start on ${{ matrix.os }}, Python ${{ matrix.python }}: ${total} s (budget 300 s)"
+            echo "| step | seconds |"; echo "|---|---|"
+            echo "| venv + pip install -e . | $((t1 - t0)) |"
+            echo "| precheck | $((t2 - t1)) |"
+            echo "| demo | $((t3 - t2)) |"
+            echo "| why U07 | $((t4 - t3)) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$total" -le 300
+      - name: Test suite
+        shell: bash
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          if [ -x .venv/bin/python ]; then PY=.venv/bin/python; else PY=.venv/Scripts/python; fi
+          $PY -m pip install -q -e ".[dev]"
+          $PY -m pytest -q -p no:cacheprovider

@@ -101,6 +101,9 @@ Restock U07 with drinks and the same 20°C change is allowed (`python -m coldgua
 | `python -m coldguard verify-audit` | recomputes every decision log from its key; an edited or deleted entry breaks it | `coldguard/audit.py` |
 | `python -m coldguard aggregate` | merges every site store into one fleet view (Relate has no Relate-to-Relate sync, so this is our merge job) | `coldguard/aggregate.py` |
 | `python -m coldguard mcp-config` | a config to point your own MCP client (Claude Desktop, etc.) at the graph, read-only | `cli.py` |
+| `python -m coldguard planted` | about 5 min: 11 flaws planted in our own emulator, each attacked with no guard, through the gateway, and around it. All 11 work with no guard, 10 are stopped at the gateway, and the misses are listed ([docs/PLANTED.md](docs/PLANTED.md)) | `coldguard/planted.py`, `coldguard/sim/planted.py` |
+| `python examples/water/water.py` | the same idea on a water plant: a chlorine pump rate that is fine by day is 2× the legal limit at night-time flow; a fixed pump range allows all four changes, the graph blocks three | `examples/water/` |
+| `python tools/mutate.py` | about 1.5 h: 48 deliberate faults in the decision core, from the XACML fault model; which tests catch each ([docs/MUTATION.md](docs/MUTATION.md)) | `tools/mutate.py` |
 
 `update-gate` and `policy-check` exit 0 for ALLOW, 3 for HOLD and 6 for BLOCK (6 is Relate's validation_error;
 3 is unused by Relate). Gateway refusals carry the same names in a `code` field (`coldguard/errors.py`).

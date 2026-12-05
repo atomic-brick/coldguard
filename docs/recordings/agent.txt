@@ -1,0 +1,12 @@
+$ python -m coldguard scene agent
+
+  == AI agent: reads the graph over read-only MCP, acts through the gateway ==
+  Agent A1 acts for lab manager P3 (set_setpoint, start_defrost; until 2026-12-31). It reads the graph through a read-only Relate connection (Relate CLI not installed, so no MCP).
+  Task: 'run U07 as warm as its contents allow, to save energy'.
+      agent reads over MCP: B17 edqm_rbc 2..6°C
+      agent tries 6°C -> HTTP 403  BLOCK  C1 Contents limit: setpoint 6°C is outside 3..5°C allowed for Red cell concentrate in U07 today
+      agent reads the allowed range 3..5°C from the verdict and tries 5°C -> HTTP 200  ALLOW
+      agent tries to lengthen the alarm delay -> HTTP 403  BLOCK  C5 Authority path: agent A1 may not set_alarm_limits on P3's behalf (delegated: set_setpoint, start_defrost)
+      2027-01-05, agent sets 4.5°C -> HTTP 403  BLOCK  C5 Authority path: agent A1's delegation from P3 expired on 2026-12-31
+
+Ask why:  python -m coldguard why U07

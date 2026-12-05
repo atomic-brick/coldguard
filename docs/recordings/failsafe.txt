@@ -1,0 +1,12 @@
+$ python -m coldguard scene failsafe
+
+  == Self-watchdog: the guard fails closed when it can't judge ==
+  Heartbeat: beat (graph, 3 gateways and the watchdog all answer)
+  The graph hangs (simulated: a 3-second job blocks its only connection).
+  Heartbeat: missed (graph: GraphTimeout) -> every gateway fails closed
+  P3 sets U07 to 4.5°C -> HTTP 503 GUARD_UNAVAILABLE: ColdGuard is in its fail-safe state (heartbeat missed: graph: GraphTimeout); no change is applied and the controllers keep their last approved settings
+  The graph answers again; heartbeat probes pass (True) but it stays closed: True
+  P5 checks and clears the fail-safe.
+  P3 sets U07 to 4.5°C -> HTTP 200 ALLOW
+
+Ask why:  python -m coldguard why U07

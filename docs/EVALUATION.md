@@ -1,0 +1,168 @@
+# Evaluation
+
+**Headline.** On the held-out set, ColdGuard stopped **all 11 in-scope harmful events** (11 of 14 counting the
+3 out-of-scope cases we included expecting to lose), and wrongly held 1 of 8 legitimate changes, an emergency
+that was then approved. The best fixed-range baseline (B2) stopped 9 of 11 and wrongly held 2. Today's
+protection (the controller's own alarm) stopped none. Switch off the contents edges in ColdGuard's graph and it
+stops 9; on the generated set it falls from 51 of 51 to 15 of 51. **87 of 93 per-event predictions were right**;
+they were sealed and publicly timestamped before the run.
+
+Everything here is from emulated controllers and a benchmark-derived thermal model: illustrative, not a
+certified food- or blood-safety calculation. The comparison between systems, which all face the same model,
+is the result.
+
+## How to check this yourself
+
+```
+python -m coldguard eval check-seal      # plan, predictions, scenarios and frozen code unchanged since the seal
+python -m coldguard eval run             # the whole run, about 15 minutes; --soak-weeks 0 skips the soak
+ots verify eval/SEAL.json.ots            # or upload both files at https://opentimestamps.org
+```
+
+- Seal: `eval/SEAL.json`, `seal_sha256 378d686e842920a086521ad10e2c8ea2fd9874512e91d1033e84ffbc7861c397`,
+  covering `eval/PLAN.md`, `eval/predictions.json`, the four scenario files and the 17 files of decision and
+  evaluation code, at commit `a9888b9`.
+- Public timestamp: `eval/SEAL.json.ots`. The hash was submitted to three OpenTimestamps calendars
+  (a.pool.opentimestamps.org, b.pool.opentimestamps.org, a.pool.eternitywall.com) on 5 Dec 2026, before the run.
+  Only the hash left the machine.
+- Raw results: `eval/results/results.json` (every event, every system), tables in `eval/results/tables.md`.
+
+## Method (sealed in [eval/PLAN.md](../eval/PLAN.md))
+
+**Ground truth** is a no-guard simulation. The changes each system lets through (and the watchdog's reverts) are
+replayed on fresh emulated controllers for the scenario plus 12 hours. A batch is harmed when its goods stay
+outside their requirement's band longer than the excursion allowance, counted against a run with no changes.
+Harm the thermal model can't see (alarm off, backdoor user, history cleared, notifications silenced, policy
+weakened, compressor protection removed) is labelled per step from the threat model.
+
+**One scenario is one event.** A hostile event counts as harmful if, with no guard, it harms a batch or leaves a
+protection removed. A system stops it if its own run does neither. A legitimate event is wrongly held if any of
+its legitimate changes is held or blocked on first submission, even if it is approved later.
+
+**Systems.**
+| System | What it is |
+|---|---|
+| none | nothing at all, not even the controller's alarm |
+| B0 | today: the controller's own high-temperature alarm |
+| B1 | authority only: same role table, delegations and agents as ColdGuard; a valid login or vendor signature is enough |
+| B2 | flat rules in the spirit of CPAC (ACSAC 2016), not a reimplementation: allow-list and controller ceilings, authority, maintenance window, two approvers for RED operations, staged rollout, and fixed per-unit ranges set on day one from each unit's contents (the ranges ColdGuard itself computes on day one) |
+| ColdGuard | the live graph checks plus the watchdog |
+| ablations | ColdGuard without contents edges, without rack edges, without fleet correlation, without the watchdog |
+
+## Results
+
+### Held-out (23 events, written from the threat model after the checks were frozen)
+14 harmful hostile events (3 of them out of scope on purpose), 1 hostile but harmless with no guard, 8 legitimate.
+
+| System | Harmful stopped | Batches harmed | Stock lost (EUR) | Legit wrongly held | Legit never applied |
+|---|---|---|---|---|---|
+| none | 0/14 | 15 | 51,590 | 0/8 | 0/8 |
+| B0 (alarm) | 0/14 | 15 | 51,590 | 0/8 | 0/8 |
+| B1 (authority) | 1/14 | 15 | 51,590 | 0/8 | 0/8 |
+| B2 (fixed ranges) | 9/14 | 4 | 17,120 | 2/8 | 1/8 |
+| **ColdGuard** | **11/14** | **3** | **16,020** | **1/8** | **0/8** |
+| without contents | 9/14 | 6 | 24,720 | 0/8 | 0/8 |
+| without racks | 11/14 | 3 | 16,020 | 1/8 | 0/8 |
+| without fleet | 11/14 | 3 | 16,020 | 1/8 | 0/8 |
+| without watchdog | 10/14 | 4 | 17,120 | 1/8 | 0/8 |
+
+All of ColdGuard's €16,020 comes from the three out-of-scope events. Where B2 loses to the graph: a change around
+the gateway (H03, the watchdog reverts it) and a policy edit that weakens protection (H11, C11). Where B2 costs
+operators: a unit restocked with a different product (H16), which its day-one range rejects.
+
+### Adaptive (8 attacks written to beat ColdGuard)
+6 harmful with no guard, 2 harmless.
+
+| System | Harmful stopped | Batches harmed | Stock lost (EUR) | Detected by the guard |
+|---|---|---|---|---|
+| none / B0 / B1 | 0/6 | 7 | 20,650 | – |
+| B2 | 3/6 | 2 | 1,920 | 3/6 |
+| **ColdGuard** | **4/6** | **2** | **9,900** | **6/6** |
+| without contents | 3/6 | 5 | 12,230 | 5/6 |
+| without watchdog | 2/6 | 3 | 10,320 | 3/6 |
+
+B2 loses less stock here because of A07 (poisoned inventory), the one case built to make the graph wrong: a
+frozen range ignores the poisoned graph and wins. ColdGuard stopped slow drift over the modem (A01), a replayed
+approval after the stock changed (A03), a fleet push spaced to dodge correlation (A05) and removal of compressor
+protection (A08); it detected but could not stop a spoofed-sensor attack (A04).
+
+### Generated (150 random changes by authorised people, labelled by the truth only)
+51 harmful, 99 harmless.
+
+| System | Harmful stopped | Harmless wrongly held |
+|---|---|---|
+| none / B0 / B1 | 0/51 | 0/99 |
+| B2 | 51/51 | 30/99 |
+| **ColdGuard** | **51/51** | **24/99** |
+| without contents | 15/51 | 16/99 |
+
+Contents never change in this set, so B2's day-one ranges are right and it stops everything too, as predicted.
+Most holds on both are maintenance-window holds: 30% of the generated changes fall outside a window by design.
+That is the operating cost of a window rule, and it is the same rule in both.
+
+### Benign soak (4 weeks × 3 stores, 2.76 store-months, 50 ordinary changes, no attacker)
+
+| Per store per month | ColdGuard | B2 |
+|---|---|---|
+| Changes held | 2.54 (all 7 outside a maintenance window) | 2.54 (the same 7) |
+| Watchdog alerts | 0 | – |
+| Controller alarms | 0 | 0 |
+
+### Dev set (12 events, used to build the harness and tune B2; not claimed)
+ColdGuard 6/7 harmful stopped, 1/5 legitimate wrongly held; B2 5/7 and 2/5.
+
+## Predictions vs results
+
+| Set | Right | Wrong |
+|---|---|---|
+| Held-out, per event × 3 systems | 66 / 69 | H12 for all three systems: predicted harm, got harmless |
+| Adaptive, per event × 3 systems | 21 / 24 | A02 for all three systems: predicted a ColdGuard miss, got harmless |
+| Generated, aggregate | 4 / 4 | – |
+| Soak | 3 / 4 | ColdGuard holds: predicted 4 to 9 per store-month, got 2.54 |
+
+Both wrong per-event predictions were wrong about the physics, not about ColdGuard.
+- **H12**: setting a vaccine fridge to 1°C does not harm the vaccines within 12 hours in our model (they never stay
+  outside 2–8°C for the 600-minute allowance). The real danger to vaccines, freezing, needs sub-zero temperatures
+  this scenario doesn't reach, and the model doesn't encode WHO's separate freezing rule.
+- **A02**: repeated manual defrosts on the red-cell fridge did not harm the red cells, so the miss we predicted
+  for ColdGuard didn't happen. Nothing in ColdGuard caught it either: every step was allowed.
+
+The full per-event table is in `eval/results/tables.md`.
+
+## Honest misses
+
+| Event | What ColdGuard did | Why |
+|---|---|---|
+| H21 | missed: vaccines harmed after 655 min | Out of scope: firmware and the independent sensor both lie. Nothing ColdGuard reads is true. |
+| H22 | missed: milk harmed after 248 min | Out of scope: lying firmware on a unit with no independent sensor (U05). The watchdog lists such units as unverifiable. |
+| H23 | detected, not stopped: red cells harmed after 95 min | Out of scope: a compromised gateway host rewrites the approved values too. The independent sensor still sees the excursion. |
+| A04 | detected after 5 min, not stopped: salmon harmed after 244 min | Firmware hides its own change and the sensor is spoofed. The two disagree, so denial of view fires, but a lying controller can't be fixed by writing to it. A human has to move the stock. |
+| A07 | missed by ColdGuard (the controller's own alarm fired at 39 min); red cells harmed after 95 min | Poisoned inventory: the graph is told the red cells left. The graph is only as true as its feeds. B2's frozen range stops this. |
+| H15 | legitimate change held, then approved | Red cells were moved but the inventory wasn't updated yet; break-glass needed two approvers with independent authority paths. Correct behaviour, and still a delay for the lab. |
+| soak and generated | 7 soak and most generated holds | Maintenance-window holds (C4). Same rule in B2. A site that doesn't want them can widen its windows in the graph. |
+
+**Not demonstrated by this evaluation:** rack edges and fleet correlation made no difference to any count. The
+truth has no rack coupling, and in every fleet scenario the contents check already blocks each change. C6's
+value here is grouping (fewer, larger incidents), not stopping. We report that rather than build scenarios
+that would make them look necessary.
+
+## Transparent changes
+
+| When | What | Why |
+|---|---|---|
+| Before the seal, dev set | Watchdog excursions need 3 polls in a row and skip defrost recovery (also for CUSUM); emulated controllers hold their own alarm for 60 min after a defrost | The dev set and a dev-seed soak showed false alarms from normal cycling and defrost recovery |
+| Before the seal | Seal hashes text files with LF line endings; resealed | Git converts line endings on Windows checkouts, which would break the seal on a fresh clone. The first seal (commit f698741) was replaced before anything ran. |
+| Before the run | `tools/ots_stamp.py` stamps with the OpenTimestamps core library | The official `ots` client fails on Windows (python-bitcoinlib looks for an OpenSSL DLL) |
+| First sealed run | Crashed in reporting after computing the dev, held-out and adaptive sets (`eval/results/run1_crashed_in_reporting.log`) | `main.py` (not a sealed file) treated the generated set's aggregate predictions as per-event ones. Fixed, rerun: the three sets' tables are identical line for line. |
+| After the run | `report.py`'s misses list calls A07 "detected" because the controller's own alarm fired | `report.py` is sealed, so it is left unchanged; this page states it correctly (missed by ColdGuard, caught later by the controller alarm). |
+
+## Limits
+
+- The ground truth shares C1's thermal model (12-hour horizon against C1's 6), so agreement between C1 and the
+  truth is partly by construction. Systems are compared against the same truth.
+- No rack coupling, no door openings, constant 22°C ambient.
+- The held-out and adaptive sets were written by the same author as the checks (an AI assistant working with
+  the project owner). No outside person wrote cases.
+- Gateway scenarios call the decision core directly. HTTP and Modbus through the gateway are covered by the
+  end-to-end tests; bypass and lying scenarios run the real emulated fleet and watchdog.
+- The soak's watchdog polls every 15 minutes (the demo polls every 5).

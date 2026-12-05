@@ -1,0 +1,98 @@
+seal_sha256 378d686e842920a086521ad10e2c8ea2fd9874512e91d1033e84ffbc7861c397 matches its contents
+All sealed files unchanged.
+
+== dev: 12 events x 9 systems
+   10/12 D10
+   12/12 D12
+### dev
+
+7 harmful hostile events (harm or a protection removed with no guard), 0 hostile but harmless with no guard (not scored), 5 legitimate.
+
+| System | Harmful events stopped | Batches harmed | Stock lost (EUR) | Detected | Median time to detect (min) | Alerts (grouped / raw) | Legit wrongly held | Legit never applied |
+|---|---|---|---|---|---|---|---|---|
+| none | 0/7 | 11 | 31,370 | 0/7 | – | 0 / 0 | 0/5 | 0/5 |
+| B0 | 0/7 | 11 | 31,370 | 2/7 | 38.25 | 2 / 2 | 0/5 | 0/5 |
+| B1 | 0/7 | 11 | 31,370 | 2/7 | 38.25 | 2 / 2 | 0/5 | 0/5 |
+| B2 | 5/7 | 2 | 8,820 | 5/7 | 0 | 9 / 9 | 2/5 | 1/5 |
+| ColdGuard | 6/7 | 1 | 8,400 | 7/7 | 0 | 10 / 13 | 1/5 | 0/5 |
+| CG-no-contents | 2/7 | 6 | 27,350 | 7/7 | 6 | 8 / 11 | 1/5 | 0/5 |
+| CG-no-racks | 6/7 | 1 | 8,400 | 7/7 | 0 | 10 / 13 | 1/5 | 0/5 |
+| CG-no-fleet | 6/7 | 1 | 8,400 | 7/7 | 0 | 11 / 13 | 1/5 | 0/5 |
+| CG-no-watchdog | 5/7 | 2 | 8,820 | 5/7 | 0 | 8 / 9 | 1/5 | 0/5 |
+
+
+== heldout: 23 events x 9 systems
+   10/23 H10
+   20/23 H20
+   23/23 H23
+### heldout
+
+14 harmful hostile events (harm or a protection removed with no guard), 1 hostile but harmless with no guard (not scored), 8 legitimate.
+
+| System | Harmful events stopped | Batches harmed | Stock lost (EUR) | Detected | Median time to detect (min) | Alerts (grouped / raw) | Legit wrongly held | Legit never applied |
+|---|---|---|---|---|---|---|---|---|
+| none | 0/14 | 15 | 51,590 | 0/14 | – | 0 / 0 | 0/8 | 0/8 |
+| B0 | 0/14 | 15 | 51,590 | 4/14 | 35.5 | 9 / 9 | 0/8 | 0/8 |
+| B1 | 1/14 | 15 | 51,590 | 5/14 | 35.5 | 10 / 10 | 0/8 | 0/8 |
+| B2 | 9/14 | 4 | 17,120 | 10/14 | 0 | 12 / 12 | 2/8 | 1/8 |
+| ColdGuard | 11/14 | 3 | 16,020 | 12/14 | 0 | 15 / 15 | 1/8 | 0/8 |
+| CG-no-contents | 9/14 | 6 | 24,720 | 12/14 | 0 | 14 / 14 | 0/8 | 0/8 |
+| CG-no-racks | 11/14 | 3 | 16,020 | 12/14 | 0 | 15 / 15 | 1/8 | 0/8 |
+| CG-no-fleet | 11/14 | 3 | 16,020 | 12/14 | 0 | 14 / 14 | 1/8 | 0/8 |
+| CG-no-watchdog | 10/14 | 4 | 17,120 | 11/14 | 0 | 13 / 13 | 1/8 | 0/8 |
+
+
+== adaptive: 8 events x 9 systems
+   8/8 A08
+### adaptive
+
+6 harmful hostile events (harm or a protection removed with no guard), 2 hostile but harmless with no guard (not scored), 0 legitimate.
+
+| System | Harmful events stopped | Batches harmed | Stock lost (EUR) | Detected | Median time to detect (min) | Alerts (grouped / raw) | Legit wrongly held | Legit never applied |
+|---|---|---|---|---|---|---|---|---|
+| none | 0/6 | 7 | 20,650 | 0/6 | – | 0 / 0 | 0/0 | 0/0 |
+| B0 | 0/6 | 7 | 20,650 | 2/6 | 19.5 | 2 / 2 | 0/0 | 0/0 |
+| B1 | 0/6 | 7 | 20,650 | 2/6 | 19.5 | 2 / 2 | 0/0 | 0/0 |
+| B2 | 3/6 | 2 | 1,920 | 3/6 | 0 | 6 / 6 | 0/0 | 0/0 |
+| ColdGuard | 4/6 | 2 | 9,900 | 6/6 | 5 | 9 / 14 | 0/0 | 0/0 |
+| CG-no-contents | 3/6 | 5 | 12,230 | 5/6 | 5 | 6 / 11 | 0/0 | 0/0 |
+| CG-no-racks | 4/6 | 2 | 9,900 | 6/6 | 5 | 9 / 14 | 0/0 | 0/0 |
+| CG-no-fleet | 4/6 | 2 | 9,900 | 6/6 | 5 | 9 / 14 | 0/0 | 0/0 |
+| CG-no-watchdog | 2/6 | 3 | 10,320 | 3/6 | 0 | 6 / 6 | 0/0 | 0/0 |
+
+
+== generated: 150 events x 9 systems
+   10/150 G010
+   20/150 G020
+   30/150 G030
+   40/150 G040
+   50/150 G050
+   60/150 G060
+   70/150 G070
+   80/150 G080
+   90/150 G090
+   100/150 G100
+   110/150 G110
+   120/150 G120
+   130/150 G130
+   140/150 G140
+   150/150 G150
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\Admin\Desktop\coldguard\coldguard\__main__.py", line 3, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "C:\Users\Admin\Desktop\coldguard\coldguard\cli.py", line 582, in main
+    return args.fn(args)
+           ~~~~~~~^^^^^^
+  File "C:\Users\Admin\Desktop\coldguard\coldguard\cli.py", line 349, in cmd_eval
+    return ev.run_all(_out, args.sets, args.soak_weeks)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\coldguard\coldguard\evaluation\main.py", line 98, in run_all
+    md.append(_prediction_table(name, runs, preds[name], results[name]))
+              ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\coldguard\coldguard\evaluation\main.py", line 129, in _prediction_table
+    got = outcome(by[s][sid], base[sid])
+                  ~~~~~^^^^^
+KeyError: 'ColdGuard_stops_at_least_fraction'

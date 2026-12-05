@@ -94,11 +94,12 @@ def run_all(out, sets=None, soak_weeks=4) -> int:
             results[name] = {"summary": summary, "misses": report.misses(runs), "events": report.per_event(runs)}
             md.append(report.table(summary, f"{name} set"))
             md.append(report.misses_table(results[name]["misses"], f"ColdGuard's misses and false holds ({name})"))
-            if name in preds:
+            if name in ("heldout", "adaptive"):          # per-event predictions; the generated set's are aggregate
                 md.append(_prediction_table(name, runs, preds[name], results[name]))
             if name == "generated":
                 md.append(_generated_check(summary, preds["generated"]))
             out(report.table(summary, name))
+            report.dump(EVAL / "results" / f"{name}.json", results[name])     # keep each set even if a later one fails
         if soak_weeks:
             from coldguard.evaluation.soak import run_soak
             out(f"\n== soak: {soak_weeks} weeks x 3 stores (several minutes)")

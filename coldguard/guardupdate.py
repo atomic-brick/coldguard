@@ -11,8 +11,6 @@ the cheapest way around it. So the guard's own updates pass the same kind of gat
   lifeboat   install keeps the running version as the fallback; after install a known-answer self-test runs
              (a harmful change must be blocked, within the release's decide timeout). If it fails, the store
              rolls back to the fallback automatically.
-
-Fallback lifeboat and staged rollout: E. White, Making Embedded Systems (2nd ed.), ch. 10, Updating Code.
 """
 
 from __future__ import annotations

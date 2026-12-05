@@ -2,7 +2,7 @@
 
 C7  A signed vendor update says *who* sent it, not *what it endangers*. It must also be a release the vendor
     published, with the published image hash, not a silent downgrade, and leave every controller a fallback
-    image (E. White, Making Embedded Systems, 2nd ed., ch. 10). The gate follows
+    image. The gate follows
     Update -> SETS params -> ControllerModel -> Controllers -> Units -> Batches -> Requirements,
     runs the same contents check on every unit it would reach, and enforces a staged rollout
     (one store, then 5%, then all).
@@ -55,7 +55,7 @@ def _v(version: str) -> tuple:
 
 
 def _firmware(conn, update: dict, in_stage_sites, stage) -> tuple[list, list, list, list]:
-    """Making Embedded Systems (2nd ed.), ch. 10, Updating Code: a published version, the right image hash, no silent downgrade, and a
+    """Firmware rules: a published version, the right image hash, no silent downgrade, and a
     lifeboat. Returns (block reasons, hold reasons, notes, controllers in stage)."""
     block, hold, notes = [], [], []
     rel = {r["model"]: r for r in conn.execute(Q_RELEASE, {"vendor": update["vendor"], "version": str(update.get("version")),

@@ -2,8 +2,7 @@
 
 ColdGuard's checks work on named parameters (setpoint_c, defrost_max_min, ...), never on register numbers or a
 vendor's protocol. An adapter turns those names into a particular device's reads and writes, so a new controller
-family (OpenPLC on Day 6, a real vendor protocol later) is one new class and the checks don't change. Keeping
-hardware behind a small interface is the adapter pattern in E. White, Making Embedded Systems (2nd ed.), ch. 2.
+family (OpenPLC on Day 6, a real vendor protocol later) is one new class and the checks don't change.
 """
 
 from __future__ import annotations

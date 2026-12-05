@@ -1,4 +1,4 @@
-"""Items from E. White, Making Embedded Systems (2nd ed.): update gate with versions, hashes and a fallback image;
+"""Robustness features: update gate with versions, hashes and a fallback image;
 fail closed with standard error codes; a heartbeat that watches the guard itself; versioned, checked messages;
 the guard's own updates with rollback; a controller adapter layer."""
 

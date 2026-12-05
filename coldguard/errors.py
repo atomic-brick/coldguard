@@ -1,4 +1,4 @@
-"""A small, standard set of error codes (E. White, Making Embedded Systems, 2nd ed., ch. 3, Dealing with Errors), aligned with Relate's exit codes.
+"""A small, standard set of error codes, aligned with Relate's exit codes.
 
 Every refusal the gateway sends carries one of these in its `code` field, and the CLI exits with the matching
 number, so a script can treat ColdGuard and Relate the same way. HOLD is not an error (HTTP 202): the change is

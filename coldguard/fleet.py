@@ -104,6 +104,10 @@ DELEGATIONS = [("P6", "P1", "2026-12-31")]  # P6 acts for P1 until the date
 
 VENDORS = ["Danfoss", "Dixell", "CoolTech Services"]
 
+# Gateway accounts. The gateway authenticates people (graph Person ids), not devices. Synthetic demo
+# credentials for the emulated fleet only.
+GATEWAY_PASSWORDS = {pid: f"demo-{pid.lower()}" for pid, *_ in PEOPLE}
+
 SENSORS = [  # independent sensors (ring 3): units without one are flagged
     ("T-U01", "U01"), ("T-U02", "U02"), ("T-U03", "U03"), ("T-U04", "U04"), ("T-U11", "U11"),
     ("T-U07", "U07"), ("T-U08", "U08"), ("T-U09", "U09"),

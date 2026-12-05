@@ -1,6 +1,7 @@
 """ColdGuard command line.
 
-  python -m coldguard demo [--serve] [--speed N]   graph + emulated fleet, one command
+  python -m coldguard demo [--serve] [--speed N]   graph + emulated fleet + the three scenes, one command
+  python -m coldguard scene attack|restock|ablation one scene, end to end through the gateway
   python -m coldguard build-fleet                   rebuild data/fleet.rl, web/fleet_seed.cypher, data/devices.json
   python -m coldguard precheck                      check this machine can run everything
 """
@@ -64,13 +65,13 @@ def cmd_demo(args) -> int:
     _ensure_artefacts()
     conn = store.fresh_live()
     nodes, rels = _counts(conn)
-    _out(f"[1/4] Graph   {store.LIVE.relative_to(store.ROOT)}  <- {store.SEED.relative_to(store.ROOT)}"
+    _out(f"[1/5] Graph   {store.LIVE.relative_to(store.ROOT)}  <- {store.SEED.relative_to(store.ROOT)}"
          f"   {nodes} nodes, {rels} relationships")
 
     fleet = Fleet(store.devices(), speed=args.speed).start()
     try:
         n_units = sum(len(s.units) for s in fleet.sites.values())
-        _out(f"[2/4] Fleet   {len(fleet.sites)} sites, {n_units} emulated case controllers, clock x{args.speed:g}")
+        _out(f"[2/5] Fleet   {len(fleet.sites)} sites, {n_units} emulated case controllers, clock x{args.speed:g}")
         for sid, s in fleet.sites.items():
             u = s.urls
             _out(f"        {sid:<3} supervisor {u['supervisor']:<24} modbus {u['modbus']:<17} sensors {u['sensors']}")
@@ -83,18 +84,22 @@ def cmd_demo(args) -> int:
             air, state = m.read_holding(1, 100, 2)
         finally:
             m.close()
-        _out(f"[3/4] Device  H1 unit 1 over Modbus: setpoint {sp:g}°C, air {decode(BY_NAME['reported_air_c'], air):.1f}°C,"
+        _out(f"[3/5] Device  H1 unit 1 over Modbus: setpoint {sp:g}°C, air {decode(BY_NAME['reported_air_c'], air):.1f}°C,"
              f" {STATES[state]}.  That is all the controller knows.")
         status, info = call("GET", h1.urls["supervisor"] + "/api/info")
         _out(f"        supervisor banner: {info['model']}, firmware {info['firmware']} (HTTP {status})")
 
         row = conn.execute(CONTENTS_QUERY, {"unit": "U07"}).fetchall()[0]
-        _out(f"[4/4] Graph   only Relate knows what unit 1 protects:")
+        _out(f"[4/5] Graph   only Relate knows what unit 1 protects:")
         _out(f"        {row['site']} / {row['unit']} holds {row['batch']} {row['product']}"
              f" ({row['qty']} {row['qty_unit']}, EUR {row['value_eur']:,})")
         _out(f"        -> {row['category']} -> {row['requirement']} {_range(row['min_c'], row['max_c'])}")
         _out(f"        source: {row['source']}")
         _out()
+        conn.close()
+        conn = None
+        _out("[5/5] Scenes  every request goes over HTTP through the ColdGuard gateway to the emulated fleet")
+        _scenes(["attack", "ablation", "restock"])
         if args.serve:
             _out("Serving. Ctrl+C to stop.")
             try:
@@ -106,7 +111,26 @@ def cmd_demo(args) -> int:
             _out("Demo OK. Run with --serve to keep the fleet running.")
     finally:
         fleet.stop()
-        conn.close()
+        if conn is not None:
+            conn.close()
+    return 0
+
+
+def _scenes(names: list[str]) -> None:
+    from coldguard.scenes import SCENES
+    titles = {"attack": "Key scene: valid login, harmful setpoint",
+              "ablation": "Ablation: the same attack without the contents edges",
+              "restock": "Restock: same unit, same person, same command, different contents"}
+    for name in names:
+        _out()
+        _out(f"  == {titles[name]} ==")
+        SCENES[name](out=_out)
+    _out()
+
+
+def cmd_scene(args) -> int:
+    _ensure_artefacts()
+    _scenes(args.names or ["attack", "ablation", "restock"])
     return 0
 
 
@@ -204,6 +228,9 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--serve", action="store_true", help="keep running until Ctrl+C")
     d.add_argument("--speed", type=float, default=60.0, help="simulated seconds per real second (default 60)")
     d.set_defaults(fn=cmd_demo)
+    sc = sub.add_parser("scene", help="run demo scenes end to end through the gateway")
+    sc.add_argument("names", nargs="*", choices=["attack", "ablation", "restock"])
+    sc.set_defaults(fn=cmd_scene)
     sub.add_parser("build-fleet", help="rebuild the committed graph artefacts").set_defaults(fn=cmd_build)
     sub.add_parser("precheck", help="check this machine can run ColdGuard").set_defaults(fn=cmd_precheck)
     args = ap.parse_args(argv)

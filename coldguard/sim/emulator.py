@@ -83,7 +83,7 @@ class SiteEmulator:
         if self._threads:          # idempotent: a second serve_forever per socket races on close
             return self
         for srv in (self.modbus, self.http, self.sensor_http):
-            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
             t.start()
             self._threads.append(t)
         if clock:

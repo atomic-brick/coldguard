@@ -184,7 +184,7 @@ class ModbusServer(socketserver.ThreadingTCPServer):
 
     def start(self) -> "ModbusServer":
         if getattr(self, "_thread", None) is None:
-            self._thread = threading.Thread(target=self.serve_forever, daemon=True)
+            self._thread = threading.Thread(target=self.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
             self._thread.start()
         return self
 

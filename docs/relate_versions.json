@@ -1,0 +1,370 @@
+[
+ {
+  "relate": "1.0.0",
+  "precheck": {
+   "exit": 1,
+   "lines": [
+    "PASS  Python >= 3.9                          3.13.1",
+    "FAIL  relate-db pinned version               RuntimeError: relate-db 1.0.0, pinned 1.5.0",
+    "PASS  committed artefacts present            fleet.rl, fleet_seed.cypher, devices.json",
+    "PASS  fleet.rl == fleet_seed.cypher          149 nodes, 241 relationships in both",
+    "PASS  local ports                            loopback port 51237 bindable",
+    "PASS  Relate: dry run + path pattern         write seen inside the transaction (20\u00b0C), gone after rollback (4\u00b0C); -[:ROUTES_TO]->+ finds the S2 bypass",
+    "PASS  Relate: directory store, 2 processes   a second process reads the directory store while the writer holds it",
+    "PASS  Relate: .rl lock (issue #1137)         a .rl file is locked against other openers while written (issue #1137), hence the directory store",
+    "PASS  Relate: read-only leaves .rl intact    read-only open of data/fleet.rl (149 nodes) leaves it byte-identical"
+   ]
+  },
+  "seed_ms": 2995,
+  "nodes": 149,
+  "relationships": 241,
+  "decisions": {
+   "cases": 609,
+   "different": 0,
+   "examples": [],
+   "median_ms": 28.28,
+   "p95_ms": 56.47
+  },
+  "tests": {
+   "exit": 1,
+   "summary": "1 failed, 116 passed in 312.51s (0:05:12)",
+   "failed": [
+    "FAILED tests/test_graph.py::test_demo_command_runs - ValueError: 'C:\\\\Users\\\\..."
+   ],
+   "seconds": 314
+  },
+  "eval": {
+   "different_systems": {
+    "dev": [],
+    "heldout": [],
+    "adaptive": [],
+    "generated": []
+   },
+   "seconds": 560
+  },
+  "version": "1.0.0",
+  "seconds": 907
+ },
+ {
+  "relate": "1.0.1",
+  "precheck": {
+   "exit": 1,
+   "lines": [
+    "PASS  Python >= 3.9                          3.13.1",
+    "FAIL  relate-db pinned version               RuntimeError: relate-db 1.0.1, pinned 1.5.0",
+    "PASS  committed artefacts present            fleet.rl, fleet_seed.cypher, devices.json",
+    "PASS  fleet.rl == fleet_seed.cypher          149 nodes, 241 relationships in both",
+    "PASS  local ports                            loopback port 51238 bindable",
+    "PASS  Relate: dry run + path pattern         write seen inside the transaction (20\u00b0C), gone after rollback (4\u00b0C); -[:ROUTES_TO]->+ finds the S2 bypass",
+    "PASS  Relate: directory store, 2 processes   a second process reads the directory store while the writer holds it",
+    "PASS  Relate: .rl lock (issue #1137)         a .rl file is locked against other openers while written (issue #1137), hence the directory store",
+    "PASS  Relate: read-only leaves .rl intact    read-only open of data/fleet.rl (149 nodes) leaves it byte-identical"
+   ]
+  },
+  "seed_ms": 2966,
+  "nodes": 149,
+  "relationships": 241,
+  "decisions": {
+   "cases": 609,
+   "different": 0,
+   "examples": [],
+   "median_ms": 29.3,
+   "p95_ms": 59.13
+  },
+  "tests": {
+   "exit": 1,
+   "summary": "1 failed, 116 passed in 306.95s (0:05:06)",
+   "failed": [
+    "FAILED tests/test_graph.py::test_demo_command_runs - ValueError: 'C:\\\\Users\\\\..."
+   ],
+   "seconds": 308
+  },
+  "eval": {
+   "different_systems": {
+    "dev": [],
+    "heldout": [],
+    "adaptive": [],
+    "generated": []
+   },
+   "seconds": 563
+  },
+  "version": "1.0.1",
+  "seconds": 904
+ },
+ {
+  "relate": "1.0.2",
+  "precheck": {
+   "exit": 1,
+   "lines": [
+    "PASS  Python >= 3.9                          3.13.1",
+    "FAIL  relate-db pinned version               RuntimeError: relate-db 1.0.2, pinned 1.5.0",
+    "PASS  committed artefacts present            fleet.rl, fleet_seed.cypher, devices.json",
+    "PASS  fleet.rl == fleet_seed.cypher          149 nodes, 241 relationships in both",
+    "PASS  local ports                            loopback port 51239 bindable",
+    "PASS  Relate: dry run + path pattern         write seen inside the transaction (20\u00b0C), gone after rollback (4\u00b0C); -[:ROUTES_TO]->+ finds the S2 bypass",
+    "PASS  Relate: directory store, 2 processes   a second process reads the directory store while the writer holds it",
+    "PASS  Relate: .rl lock (issue #1137)         a .rl file is locked against other openers while written (issue #1137), hence the directory store",
+    "PASS  Relate: read-only leaves .rl intact    read-only open of data/fleet.rl (149 nodes) leaves it byte-identical"
+   ]
+  },
+  "seed_ms": 2962,
+  "nodes": 149,
+  "relationships": 241,
+  "decisions": {
+   "cases": 609,
+   "different": 0,
+   "examples": [],
+   "median_ms": 28.62,
+   "p95_ms": 61.14
+  },
+  "tests": {
+   "exit": 1,
+   "summary": "1 failed, 116 passed in 312.38s (0:05:12)",
+   "failed": [
+    "FAILED tests/test_graph.py::test_demo_command_runs - ValueError: 'C:\\\\Users\\\\..."
+   ],
+   "seconds": 314
+  },
+  "eval": {
+   "different_systems": {
+    "dev": [],
+    "heldout": [],
+    "adaptive": [],
+    "generated": []
+   },
+   "seconds": 563
+  },
+  "version": "1.0.2",
+  "seconds": 909
+ },
+ {
+  "relate": "1.1.0",
+  "precheck": {
+   "exit": 1,
+   "lines": [
+    "PASS  Python >= 3.9                          3.13.1",
+    "FAIL  relate-db pinned version               RuntimeError: relate-db 1.1.0, pinned 1.5.0",
+    "PASS  committed artefacts present            fleet.rl, fleet_seed.cypher, devices.json",
+    "PASS  fleet.rl == fleet_seed.cypher          149 nodes, 241 relationships in both",
+    "PASS  local ports                            loopback port 58408 bindable",
+    "PASS  Relate: dry run + path pattern         write seen inside the transaction (20\u00b0C), gone after rollback (4\u00b0C); -[:ROUTES_TO]->+ finds the S2 bypass",
+    "PASS  Relate: directory store, 2 processes   a second process reads the directory store while the writer holds it",
+    "PASS  Relate: .rl lock (issue #1137)         a .rl file is locked against other openers while written (issue #1137), hence the directory store",
+    "PASS  Relate: read-only leaves .rl intact    read-only open of data/fleet.rl (149 nodes) leaves it byte-identical"
+   ]
+  },
+  "seed_ms": 2995,
+  "nodes": 149,
+  "relationships": 241,
+  "decisions": {
+   "cases": 609,
+   "different": 0,
+   "examples": [],
+   "median_ms": 24.85,
+   "p95_ms": 52.01
+  },
+  "tests": {
+   "exit": 1,
+   "summary": "1 failed, 116 passed in 297.66s (0:04:57)",
+   "failed": [
+    "FAILED tests/test_graph.py::test_demo_command_runs - ValueError: 'C:\\\\Users\\\\..."
+   ],
+   "seconds": 299
+  },
+  "eval": {
+   "different_systems": {
+    "dev": [],
+    "heldout": [],
+    "adaptive": [],
+    "generated": []
+   },
+   "seconds": 594
+  },
+  "version": "1.1.0",
+  "seconds": 920
+ },
+ {
+  "relate": "1.2.0",
+  "precheck": {
+   "exit": 1,
+   "lines": [
+    "PASS  Python >= 3.9                          3.13.1",
+    "FAIL  relate-db pinned version               RuntimeError: relate-db 1.2.0, pinned 1.5.0",
+    "PASS  committed artefacts present            fleet.rl, fleet_seed.cypher, devices.json",
+    "PASS  fleet.rl == fleet_seed.cypher          149 nodes, 241 relationships in both",
+    "PASS  local ports                            loopback port 58410 bindable",
+    "PASS  Relate: dry run + path pattern         write seen inside the transaction (20\u00b0C), gone after rollback (4\u00b0C); -[:ROUTES_TO]->+ finds the S2 bypass",
+    "PASS  Relate: directory store, 2 processes   a second process reads the directory store while the writer holds it",
+    "PASS  Relate: .rl lock (issue #1137)         a .rl file is locked against other openers while written (issue #1137), hence the directory store",
+    "PASS  Relate: read-only leaves .rl intact    read-only open of data/fleet.rl (149 nodes) leaves it byte-identical"
+   ]
+  },
+  "seed_ms": 1741,
+  "nodes": 149,
+  "relationships": 241,
+  "decisions": {
+   "cases": 609,
+   "different": 0,
+   "examples": [],
+   "median_ms": 26.51,
+   "p95_ms": 54.42
+  },
+  "tests": {
+   "exit": 1,
+   "summary": "1 failed, 116 passed in 301.93s (0:05:01)",
+   "failed": [
+    "FAILED tests/test_graph.py::test_demo_command_runs - ValueError: 'C:\\\\Users\\\\..."
+   ],
+   "seconds": 303
+  },
+  "eval": {
+   "different_systems": {
+    "dev": [],
+    "heldout": [],
+    "adaptive": [],
+    "generated": []
+   },
+   "seconds": 593
+  },
+  "version": "1.2.0",
+  "seconds": 924
+ },
+ {
+  "relate": "1.3.0",
+  "precheck": {
+   "exit": 1,
+   "lines": [
+    "PASS  Python >= 3.9                          3.13.1",
+    "FAIL  relate-db pinned version               RuntimeError: relate-db 1.3.0, pinned 1.5.0",
+    "PASS  committed artefacts present            fleet.rl, fleet_seed.cypher, devices.json",
+    "PASS  fleet.rl == fleet_seed.cypher          149 nodes, 241 relationships in both",
+    "PASS  local ports                            loopback port 58411 bindable",
+    "PASS  Relate: dry run + path pattern         write seen inside the transaction (20\u00b0C), gone after rollback (4\u00b0C); -[:ROUTES_TO]->+ finds the S2 bypass",
+    "PASS  Relate: directory store, 2 processes   a second process reads the directory store while the writer holds it",
+    "PASS  Relate: .rl lock (issue #1137)         a .rl file is locked against other openers while written (issue #1137), hence the directory store",
+    "PASS  Relate: read-only leaves .rl intact    read-only open of data/fleet.rl (149 nodes) leaves it byte-identical"
+   ]
+  },
+  "seed_ms": 1393,
+  "nodes": 149,
+  "relationships": 241,
+  "decisions": {
+   "cases": 609,
+   "different": 0,
+   "examples": [],
+   "median_ms": 25.91,
+   "p95_ms": 49.7
+  },
+  "tests": {
+   "exit": 1,
+   "summary": "1 failed, 116 passed in 297.12s (0:04:57)",
+   "failed": [
+    "FAILED tests/test_graph.py::test_demo_command_runs - ValueError: 'C:\\\\Users\\\\..."
+   ],
+   "seconds": 298
+  },
+  "eval": {
+   "different_systems": {
+    "dev": [],
+    "heldout": [],
+    "adaptive": [],
+    "generated": []
+   },
+   "seconds": 544
+  },
+  "version": "1.3.0",
+  "seconds": 868
+ },
+ {
+  "relate": "1.4.0",
+  "precheck": {
+   "exit": 1,
+   "lines": [
+    "PASS  Python >= 3.9                          3.13.1",
+    "FAIL  relate-db pinned version               RuntimeError: relate-db 1.4.0, pinned 1.5.0",
+    "PASS  committed artefacts present            fleet.rl, fleet_seed.cypher, devices.json",
+    "PASS  fleet.rl == fleet_seed.cypher          149 nodes, 241 relationships in both",
+    "PASS  local ports                            loopback port 49959 bindable",
+    "PASS  Relate: dry run + path pattern         write seen inside the transaction (20\u00b0C), gone after rollback (4\u00b0C); -[:ROUTES_TO]->+ finds the S2 bypass",
+    "PASS  Relate: directory store, 2 processes   a second process reads the directory store while the writer holds it",
+    "PASS  Relate: .rl lock (issue #1137)         a .rl file is locked against other openers while written (issue #1137), hence the directory store",
+    "PASS  Relate: read-only leaves .rl intact    read-only open of data/fleet.rl (149 nodes) leaves it byte-identical"
+   ]
+  },
+  "seed_ms": 2015,
+  "nodes": 149,
+  "relationships": 241,
+  "decisions": {
+   "cases": 609,
+   "different": 0,
+   "examples": [],
+   "median_ms": 27.27,
+   "p95_ms": 54.66
+  },
+  "tests": {
+   "exit": 1,
+   "summary": "1 failed, 116 passed in 225.86s (0:03:45)",
+   "failed": [
+    "FAILED tests/test_graph.py::test_demo_command_runs - ValueError: 'C:\\\\Users\\\\..."
+   ],
+   "seconds": 227
+  },
+  "eval": {
+   "different_systems": {
+    "dev": [],
+    "heldout": [],
+    "adaptive": [],
+    "generated": []
+   },
+   "seconds": 464
+  },
+  "version": "1.4.0",
+  "seconds": 718
+ },
+ {
+  "relate": "1.5.0",
+  "precheck": {
+   "exit": 0,
+   "lines": [
+    "PASS  Python >= 3.9                          3.13.1",
+    "PASS  relate-db pinned version               1.5.0",
+    "PASS  committed artefacts present            fleet.rl, fleet_seed.cypher, devices.json",
+    "PASS  fleet.rl == fleet_seed.cypher          149 nodes, 241 relationships in both",
+    "PASS  local ports                            loopback port 50141 bindable",
+    "PASS  Relate: dry run + path pattern         write seen inside the transaction (20\u00b0C), gone after rollback (4\u00b0C); -[:ROUTES_TO]->+ finds the S2 bypass",
+    "PASS  Relate: directory store, 2 processes   a second process reads the directory store while the writer holds it",
+    "PASS  Relate: .rl lock (issue #1137)         a .rl file is locked against other openers while written (issue #1137), hence the directory store",
+    "PASS  Relate: read-only leaves .rl intact    read-only open of data/fleet.rl (149 nodes) leaves it byte-identical"
+   ]
+  },
+  "seed_ms": 1486,
+  "nodes": 149,
+  "relationships": 241,
+  "decisions": {
+   "cases": 609,
+   "different": 0,
+   "examples": [],
+   "median_ms": 14.67,
+   "p95_ms": 26.16
+  },
+  "tests": {
+   "exit": 1,
+   "summary": "1 failed, 116 passed in 226.77s (0:03:46)",
+   "failed": [
+    "FAILED tests/test_graph.py::test_demo_command_runs - ValueError: 'C:\\\\Users\\\\..."
+   ],
+   "seconds": 228
+  },
+  "eval": {
+   "different_systems": {
+    "dev": [],
+    "heldout": [],
+    "adaptive": [],
+    "generated": []
+   },
+   "seconds": 462
+  },
+  "version": "1.5.0",
+  "seconds": 710
+ }
+]

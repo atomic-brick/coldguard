@@ -43,6 +43,14 @@ def _out(msg: str = "") -> None:
     print(msg, flush=True)
 
 
+def _rel(p):
+    """A path relative to the repo, or as it is if it lies outside (COLDGUARD_RUNTIME)."""
+    try:
+        return p.relative_to(store.ROOT)
+    except ValueError:
+        return p
+
+
 def _counts(conn) -> tuple[int, int]:
     n = conn.execute("MATCH (n) RETURN count(n) AS c").fetchall()[0]["c"]
     r = conn.execute("MATCH ()-[r]->() RETURN count(r) AS c").fetchall()[0]["c"]
@@ -75,7 +83,7 @@ def cmd_demo(args) -> int:
     _ensure_artefacts()
     conn = store.fresh_live()
     nodes, rels = _counts(conn)
-    _out(f"[1/5] Graph   {store.LIVE.relative_to(store.ROOT)}  <- {store.SEED.relative_to(store.ROOT)}"
+    _out(f"[1/5] Graph   {_rel(store.LIVE)}  <- {_rel(store.SEED)}"
          f"   {nodes} nodes, {rels} relationships")
 
     fleet = Fleet(store.devices(), speed=args.speed).start()
@@ -357,7 +365,7 @@ def cmd_aggregate(args) -> int:
                             "ORDER BY source, verdict").fetchall()
     finally:
         conn.close()
-    _out(f"Merged {len(stores)} stores into {dest.relative_to(store.ROOT)}: {n['nodes']} nodes, {n['relationships']} relationships")
+    _out(f"Merged {len(stores)} stores into {_rel(dest)}: {n['nodes']} nodes, {n['relationships']} relationships")
     for r in rows:
         _out(f"   {r['source']:<10} {r['verdict']:<11} {r['n']}")
     return 0
@@ -377,8 +385,8 @@ def cmd_eval(args) -> int:
 # ---- build-fleet ------------------------------------------------------------------------------------
 def cmd_build(args) -> int:
     counts = store.build()
-    _out(f"built {store.FLEET_RL.relative_to(store.ROOT)}, {store.SEED.relative_to(store.ROOT)},"
-         f" {store.DEVICES.relative_to(store.ROOT)}: {counts['nodes']} nodes, {counts['rels']} relationships")
+    _out(f"built {_rel(store.FLEET_RL)}, {_rel(store.SEED)},"
+         f" {_rel(store.DEVICES)}: {counts['nodes']} nodes, {counts['rels']} relationships")
     return 0
 
 
@@ -405,7 +413,7 @@ def cmd_precheck(args) -> int:
         return v
 
     def artefacts():
-        missing = [str(p.relative_to(store.ROOT)) for p in (store.FLEET_RL, store.SEED, store.DEVICES) if not p.exists()]
+        missing = [str(_rel(p)) for p in (store.FLEET_RL, store.SEED, store.DEVICES) if not p.exists()]
         if missing:
             raise FileNotFoundError(", ".join(missing) + " (run: python -m coldguard build-fleet)")
         return "fleet.rl, fleet_seed.cypher, devices.json"

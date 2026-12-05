@@ -422,8 +422,10 @@ pushed demo.
 Tested in Chromium only so far: Firefox and Safari still to check. **OpenPLC tier done** (`plc/`): U07 on a real
 OpenPLC Runtime v3 running `refrigeration.st` (hardware-in-the-loop with our thermal model), same behaviour as the
 emulated controller (`tools/plc_parity.py`), and the gateway and watchdog work on it unchanged (`scene openplc`).
-The docker compose recipe is written but not run (no Docker here). Multi-version runs, the #1137 repro and the
-rig are next. OpenPLC CVEs (§14) are still unverified and not used.
+The docker compose recipe is written but not run (no Docker here). **Multi-version runs done (Dec 6,
+[RELATE_VERSIONS.md](RELATE_VERSIONS.md)):** all eight releases 1.0.0–1.5.0 give the same 609 decisions, the same
+evaluation on all four sets and 117/117 tests; #1137 reproduces on every release (`tools/relate_1137_repro.py`).
+The rig is next. OpenPLC CVEs (§14) are still unverified and not used.
 
 ---
 

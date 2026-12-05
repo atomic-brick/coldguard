@@ -114,6 +114,8 @@ Restock U07 with drinks and the same 20°C change is allowed (`python -m coldgua
 - The decision record lives in the graph: `(:Evaluation)-[:OF]->(:Change)-[:ON]->(:Unit)`,
   `(:Evaluation)-[:CITES]->(evidence)`, `(:Approval)`, `(:Incident)`.
 - One thread owns each connection (Relate connections are thread-affine): `coldguard/graphworker.py`.
+- Every Relate release, 1.0.0 to 1.5.0, gives the same 609 decisions, evaluation and tests; issue #1137
+  reproduces on all of them: [docs/RELATE_VERSIONS.md](docs/RELATE_VERSIONS.md) (`tools/relate_versions.py`).
 
 ## Is this CPAC?
 

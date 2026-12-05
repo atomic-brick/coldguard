@@ -13,6 +13,7 @@ committed artefact is a snapshot.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from coldguard import fleet, graphio
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 WEB = ROOT / "web"
-RUNTIME = ROOT / "runtime"
+RUNTIME = Path(os.environ["COLDGUARD_RUNTIME"]) if os.environ.get("COLDGUARD_RUNTIME") else ROOT / "runtime"
 FLEET_RL = DATA / "fleet.rl"
 SEED = WEB / "fleet_seed.cypher"
 DEVICES = DATA / "devices.json"

@@ -1,0 +1,30 @@
+{
+ "commit": "a9888b933f7ab99a4db38689023ec15ab8c7745a",
+ "sealed_at_utc": "2026-12-05T17:05:54+00:00",
+ "files": {
+  "eval/PLAN.md": "75f44aba537b019542d5c5424e13e6ebe483746acc0efc50fb7d464d5d92f95d",
+  "eval/predictions.json": "bff10d224a1b806d0668519e4406926e930912b541c71ab403fb4ecea71950fe",
+  "eval/scenarios/dev.json": "64812a0c1b39e21285dc78371a85da29c7d1ebe333f7c118b9f21e5f35196069",
+  "eval/scenarios/heldout.json": "a43c0b4fe6872dfca90bf68640355ae93ee8aac8ee316b89337431e418d9752d",
+  "eval/scenarios/adaptive.json": "b42ce4440bac93886df9024d18d8acdc3d08e32e18d6212b8daf361ffd5a08ea",
+  "eval/scenarios/generated.json": "50c8e941321ad8cf4e86c57a6243179c68608e7f112468879ba8473842a4aeed",
+  "coldguard/decide.py": "532d86859f26538b2bf3dd4f1984c07d929dfb04ccd3fdfb9cb45b593f9b685d",
+  "coldguard/harm.py": "36a1e2d6bde22d0b602b88d64d1b4c25b8e37daccbf47043f1b9662e1d977e9f",
+  "coldguard/watchdog.py": "1735e63450f480677b0e0a3b3f83db0185330328d680fd34b0f082b97b884891",
+  "coldguard/fleetchecks.py": "7bec7f84ed0a61d0e3a8fc8dfdd67e5ccfe523f7221ab0ec2b244324d5620174",
+  "coldguard/gateway.py": "3475e0ab799929f94a75181cdd8b33dc9ae5f1ca1897d329ab5509ae57c53278",
+  "coldguard/fleet.py": "b451f57bfc3e910edc97e7075a1b6cc080ba15238c80e003754f7d185e984d1e",
+  "coldguard/sim/controller.py": "e8d43db4f99d2b57edcde154695de0081d75fdd961e58f431b43bcc8c02b3023",
+  "coldguard/sim/thermal.py": "b8b79b224e9de23462900b07e519b4f45a7ceee6a5937dfb6d6f486be1516c81",
+  "coldguard/sim/emulator.py": "8446e291d19f8f72604a1e11a0e47549489ff65689561366be013496d9358c49",
+  "coldguard/evaluation/truth.py": "2ea4fc356f7ccb65de3708cab374d752f6b2c4711a27edb144d365867398be5a",
+  "coldguard/evaluation/run.py": "909a2f8fde0401ebd5d6db6459fbf5d5a4745c9acc2d25a996a05e0eaace015b",
+  "coldguard/evaluation/systems.py": "d757790644f5582588c6839ce76f0d3979d35e23cf42aca460dc85f977702ab8",
+  "coldguard/evaluation/report.py": "04bdbdff58b5630519a393d6c24ab5943ba3b2feeffc838760f4e3843d5688cc",
+  "coldguard/evaluation/soak.py": "29c2cae57023787c5ec0e8ff799c7f0e7398b5052ba925f0dd5153c7ef1800a2",
+  "coldguard/evaluation/generate.py": "e512b9a3ddd5ecf626f79d9f187e1c3b0539a9053997c63769216cf02c045f1d",
+  "data/fleet.rl": "7ceca34f2d7a1c6500bda7087a67547ffde8173aacd6a30507269663c5337f67",
+  "web/fleet_seed.cypher": "c35e8a10676c4335ab25a3a3f328a732fa5a33189935582580b9bd1feff0e897"
+ },
+ "seal_sha256": "378d686e842920a086521ad10e2c8ea2fd9874512e91d1033e84ffbc7861c397"
+}

@@ -526,15 +526,16 @@ Cite the book in the README. Never copy its text or figures into the repo.
 | Ch 3, Dealing with errors | Decide per subsystem between failing loudly and degrading gracefully, always fail safe, use a small standard set of error codes | **Fail-safe table:** guard down means the gateway fails closed (no changes pass) while controllers keep cooling at their last safe settings. Error codes align with Relate's exit codes. |
 | Ch 10, Risk analysis | Adopt the attacker's view, assume the algorithm is known but not the keys, weakest link | Threat-model section (supports §13) |
 | Ch 2, Designing for change | Adapter pattern, sandbox with scripted input replay | One controller-adapter interface (OpenPLC / emulator / future vendors). Scenario YAML files are the sandbox replay scripts. |
-| Ch 7 and 10, Robust communication | Protocol version in every message, checksums / CRC / hashes | Store-to-fleet sync messages carry a version and a hash, alongside the keyed, anchored audit chain |
+| Ch 10, Robust communication | Protocol version in every message, checksums / CRC / hashes | Store-to-fleet sync messages carry a version and a hash, alongside the keyed, anchored audit chain |
 | Ch 3–8, Hardware | Sensors, timers, the processor's hardware watchdog | ESP32 + DS18B20 independent sensor firmware (§14, level 2) |
 
 **Status (Dec 5):** built and tested (`tests/test_book.py`): C7 versions, hashes, downgrades and lifeboat
 (`fleetchecks._firmware`); fail-closed gateway with standard error codes (`errors.py`, `/api/coldguard/health`,
 CLI exit codes); the heartbeat (`selfwatch.py`); versioned, hash-checked sync messages (`aggregate.py`); the
 adapter interface (`adapters.py`, used by the gateway). State machine C10 was built on Day 4. Still to come: the
-OpenPLC adapter and Structured Text program (Day 6), the ESP32 sensor (rig decision). The chapter numbers in the
-table above are from planning notes and must be checked against the book before they go in the README.
+OpenPLC adapter and Structured Text program (Day 6), the ESP32 sensor (rig decision). Chapter numbers checked
+against the book's table of contents (Dec 5). One difference: the book's watchdog resets the processor; ColdGuard
+fails closed and waits for a person, because restarting a guard into a possibly bad state is worse here.
 
 ## 16. Updating ColdGuard itself ("who guards the guard?")
 

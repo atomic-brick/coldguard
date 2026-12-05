@@ -110,7 +110,7 @@ AGENTS = [  # agent, name, acts for, until, operations
 
 VENDORS = ["Danfoss", "Dixell", "CoolTech Services"]
 
-# Firmware releases each vendor has published, per controller model (after E. White, Making Embedded Systems, 2nd ed.: version and
+# Firmware releases each vendor has published, per controller model (E. White, Making Embedded Systems, 2nd ed., ch. 10, Updating Code: version and
 # hash checks before applying an update, and a lifeboat image to fall back to). Synthetic: the image hashes are
 # SHA-256 of a label, standing in for the hash of a real image.
 RELEASES = [(EKC202.name, v) for v in ("1.0", "2.1", "2.2", "2.3", "3.0", "9.9")] +            [(XR60CX.name, v) for v in ("1.0", "1.1")]

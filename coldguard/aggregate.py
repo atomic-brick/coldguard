@@ -9,7 +9,7 @@ by stable key. Running it twice gives the same result (MERGE, not CREATE).
 Each site's records travel as one message: `{"protocol": "coldguard-sync/1", source, rev, payload, sha256}`.
 The receiver refuses a message whose protocol major version it doesn't speak or whose hash doesn't match its
 content, so a newer gateway can't silently feed an older aggregator and a corrupted or edited message never
-merges (versioned, checked messages between devices: E. White, Making Embedded Systems, 2nd ed.).
+merges (E. White, Making Embedded Systems, 2nd ed., ch. 10, Robust Communication).
 """
 
 from __future__ import annotations

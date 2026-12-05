@@ -1,4 +1,4 @@
-"""Who watches the watchdog: ColdGuard's own heartbeat (after E. White, Making Embedded Systems, 2nd ed., on watchdogs:
+"""Who watches the watchdog: ColdGuard's own heartbeat (E. White, Making Embedded Systems, 2nd ed., ch. 6, Watchdog:
 kick the watchdog only when every part of the system has shown it is working, not from one timer loop).
 
 `SelfWatch.check_once()` runs every probe:

@@ -12,8 +12,7 @@ the cheapest way around it. So the guard's own updates pass the same kind of gat
              (a harmful change must be blocked, within the release's decide timeout). If it fails, the store
              rolls back to the fallback automatically.
 
-Fallback images and a self-test before trusting new code follow E. White, Making Embedded Systems (2nd ed.),
-on updating code in the field.
+Fallback lifeboat and staged rollout: E. White, Making Embedded Systems (2nd ed.), ch. 10, Updating Code.
 """
 
 from __future__ import annotations

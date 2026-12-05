@@ -84,7 +84,8 @@ still unverified.
 **OpenPLC.** v3 is archived / end of life — fits the "legacy" story. Pin a commit; avoid `--privileged`.
 Default login confirmed Day 1; CVE IDs still to confirm on NVD.
 
-**Still unverified:** the hackathon rules page (Devpost 403s), OpenPLC CVEs on NVD, Reg. 853/2004 points,
+**Devpost overview verified Dec 5** (built-in browser; only the fetch tool got 403): judges, criteria and
+submission checklist, now in §10 and §18. **Still unverified:** the full rules page (user reads it), OpenPLC CVEs on NVD, Reg. 853/2004 points,
 Reg. 37/2005, and the "50°C after six hours" timescale. (The `openplc/openplc` login was confirmed Day 1.)
 
 ---
@@ -314,7 +315,7 @@ We do **not** scan or touch any real device. ColdGuard is decision support, not 
 |---|---|
 | B0: today | Per-unit high-temperature alarm only (fires after warming) |
 | B1: authority only | Valid credential or signature means allowed |
-| B2: flat rules | Window + fixed thresholds, no graph |
+| B2: flat rules | Window + fixed per-unit ranges, no graph. This is the fixed-range baseline in the spirit of CPAC (ACSAC 2016); call it that, never a reimplementation of CPAC |
 | **ColdGuard** | Full graph checks |
 
 **Ablations:** ColdGuard without rack edges, without contents limits, and without fleet correlation.
@@ -408,22 +409,25 @@ pushed demo.
 |---|---|---|---|
 | 1 ✅ | Dec 3–5 | **Done (`docs/DAY1_RESULTS.md`).** Project, git, private GitHub repo. Relate 1.5.0 (Python + CLI) and OpenPLC v3 installed and verified. Schema and policy seed. | — |
 | 2 ✅ | Dec 5–6 | **Done (`docs/DAY2_RESULTS.md`).** **Zero-install core path.** Emulated controllers (HTTP supervisor + Modbus/TCP case controllers) driven by the benchmark-derived thermal model with ambient and heater terms. Fleet generator. Runtime directory store → `relate clone` → committed `data/fleet.rl` → exported `web/fleet_seed.cypher`. `python -m coldguard demo` skeleton. | `pip install -e .` + one command starts a fleet on a clean venv |
-| 3 | Dec 6 | **The key scene, end to end.** Gateway (real HTTP/Modbus proxy, 12 operation classes, clean request rebuild, ceiling BLOCK). Decision core: dry run in a rolled-back transaction, C1–C5, C9, alarm integrity, verdict + status + evidence path + allowed range + time-to-harm. Contents-edge ablation switch. | Valid login → setpoint 50°C → harm path to red-cell batch → BLOCK; same replay with contents edges off → ALLOW |
-| 4 | Dec 7 | **Explore and defend.** Watchdog (independent sensor, denial-of-view, REVERT / ESCALATE, restart delay, slow drift). C6, C7, C8, C10, C11, break-glass with disjoint approvers. Keyed audit chain with checkpoints; `coldguard why <verdict>`; read-only MCP config; **`coldguard precheck`** (verifies every Relate claim on the judge's machine). **JUDGES.md tour v1.** Python fleet aggregator (U4). | A stranger can follow JUDGES.md from clone to "why was unit 7 blocked?" in < 5 min |
-| 5 | Dec 8 | **Evaluation.** Dev / held-out / generated scenario sets; benign soak; adaptive attacks; sealed bundle hashed and **anchored publicly before the run**; B0–B2 + no-guard; ablations; event-level metrics; honest misses. **Rig decision deadline.** | Results table + honest-misses table committed |
+| 3 | Dec 6 | **The key scene, end to end.** Gateway (real HTTP/Modbus proxy, 12 operation classes, clean request rebuild, ceiling BLOCK). Decision core: dry run in a rolled-back transaction, C1–C5, C9, alarm integrity, verdict + status + evidence path + allowed range + time-to-harm. Contents-edge ablation switch. | Valid login → setpoint 50°C → harm path to red-cell batch → BLOCK; same replay with contents edges off → ALLOW. **Restock scene:** same unit, same person, same command (`setpoint 12°C`): BLOCK while U07 holds red cells, ALLOW after it is restocked with canned drinks, and no policy edit in between |
+| 4 | Dec 7 | **Explore and defend.** Watchdog (independent sensor, denial-of-view, REVERT / ESCALATE, restart delay, slow drift). C6, C7, C8, C10, C11, break-glass with disjoint approvers. Keyed audit chain with checkpoints; `coldguard why <verdict>`; read-only MCP config; **`coldguard precheck`** (verifies every Relate claim on the judge's machine). **JUDGES.md tour v1**, including the related-work paragraph (CPAC, TSV, EPPIPS; claim the combination). **Agent scene:** a scripted MCP client playing an ops agent (no LLM or API key at runtime) asks the read-only MCP for U07's allowed range, gets BLOCK with the evidence path when it overreaches, then retries within range and is allowed. Python fleet aggregator (U4). | A stranger can follow JUDGES.md from clone to "why was unit 7 blocked?" in < 5 min |
+| 5 | Dec 8 | **Evaluation.** Dev / held-out / generated scenario sets; benign soak; adaptive attacks; sealed bundle hashed and **anchored publicly before the run**; B0–B2 + no-guard (B2 = fixed-range baseline: report where it misses or false-holds and the graph doesn't); ablations; event-level metrics; honest misses. **Rig decision deadline.** | Results table + honest-misses table committed |
 | 6 | Dec 9 | **Second tier and showcase.** Browser UI (WASM + seed script, recorded-verdict fallback; Chrome/Firefox/Safari). OpenPLC tier: Structured Text refrigeration program, adapter, `docker compose up`. Hardware rig integration. Multi-version runs (U5) and the issue #1137 Windows repro. | Browser demo live on GitHub Pages; OpenPLC store answers through the gateway |
 | 7 | Dec 10 | **Hardening.** Mutation tests, planted-bug containment matrix, CI on 3 OSes including a clean-machine quick-start timer, water example, OpenPLC CVEs checked on NVD. **Draft Devpost submission saved. Screen recordings of every scene banked.** `tools/precheck.py` for the §10 checklist. Relate version-drift check. | CI green on 3 OSes; draft saved |
-| 8 | Dec 11 | README first screen + hackathon template, video (≤ 1:50), Devpost text, AI disclosure, **`relate` topic**, repo made public. **Final submit by 18:00 IST.** | Submitted |
+| 8 | Dec 11 | README first screen + **Devpost README template** (Use case · How it uses Relate: mode, why this mode, what the graph models · Setup and run · Where the data lives), related-work line citing CPAC/TSV, agent-safety framing, video (≤ 1:50; one recorded session with a real coding agent over MCP is optional), Devpost text, AI disclosure, **`relate` topic**, repo made public. **Final submit by 18:00 IST.** | Submitted |
 | — | Dec 12 before 7:30 AM IST | Buffer only. | — |
 
 ---
 
-## 10. Submission checklist (from the official rules)
+## 10. Submission checklist (verified on relate.devpost.com, Dec 5)
+Devpost's test: *judges should be able to clone it, run it, and see your graph without asking you anything.*
 - [ ] Public GitHub repo with the topics **`relate`** (required) and `relate-neo4j-hackathon`
 - [ ] README: use case · how it uses Relate (mode + why + what the graph models) · setup and run · where the data lives
 - [ ] Persistent store committed (`data/fleet.rl`)
 - [ ] Relate actually running in the code
-- [ ] Demo video of 2 minutes or less, viewable without a login
+- [ ] Demo video of 1–2 minutes, viewable without a login
+- [ ] Store-mode answer in the README: a **directory store** for the single live writer (a `.rl` file is locked against every other opener while written, issue #1137) and a **single-file** `data/fleet.rl` snapshot for judges to inspect
+- [ ] Project description: the use case and what connects to what
 - [ ] Statement of the Relate capabilities, third-party tools and **AI tools used**
 - [ ] No API keys needed (no LLM at runtime)
 - [ ] An open-source license
@@ -567,7 +571,9 @@ version still gets built; the fallback only guarantees there is always something
 | Devpost slow or down in the last hours | **Draft submission saved Dec 10. Final submit Dec 11 by 18:00 IST** (13.5 h before the deadline). |
 | Video upload stuck processing, private, or > 2:00 | Script timed to 1:50. Upload Dec 11 morning as Unlisted; open the link in a private window to test. |
 | Repo private, `relate` topic missing, store not committed | Submission checklist (§10) run by a script, `tools/precheck.py`, on Dec 10 and Dec 11. |
-| Hackathon rules misread (we could never fetch the rules page) | **The user reads the rules page today** and notes anything that contradicts §10. |
+| Hackathon rules misread | Devpost overview read Dec 5 (§10 updated). **The user still reads the full rules page** (https://relate.devpost.com/rules) and notes anything that contradicts §10. |
+| A judge who knows CPAC thinks we reinvented it | Cite CPAC/TSV first (README, JUDGES.md). Show the gap rather than argue it: the restock scene (Day 3) and the B2 fixed-range baseline (Day 5). Concede that hand-written context rules could encode contents. Our claim is that the graph derives those limits from live inventory, across racks and fleet, with path evidence. Low likelihood with this panel (§18). |
+| Judges from the AI team see no agent | Agent scene (Day 4) and agent-safety framing (Day 8): agents get credentials too, and authority isn't enough for them either. Deterministic, no API key needed. |
 | AI-tool or prior-code disclosure missing | Write the disclosure paragraph now, in the README skeleton. |
 | Laptop failure or disk loss | Private GitHub repo now, pushed daily; made public only at submission. |
 | Power or internet cut on the final night | Final submit happens a day early (above), so the last night is buffer only. |
@@ -641,13 +647,15 @@ version still gets built; the fallback only guarantees there is always something
 
 ## 18. Judging lens (official rubric wording, Dec 5). This decides priority
 
+**Panel (relate.devpost.com, Dec 5):** 8 Neo4j staff in product, developer relations and engineering (Hunger, Kollegger, Lyon, Hane, Lin, Smith, Reif, Chin). Their titles point to graphs and AI agents, not industrial control security. So: (1) the Relate story and clone-and-run matter most; (2) the agent angle matters, since the theme is *Context, Connected: agents that understand how your data connects*. The Neo4j announcement blog lists six equal criteria including "how fully you leveraged AI and agentic capabilities". Devpost's weighted rubric below governs, but show an agent anyway. (3) Explain the domain in plain words; don't assume ICS background.
+
 | Criterion | Exact wording rewards | What ColdGuard must show | Projected |
 |---|---|---|---|
 | **Relate and connected context (30)** | How effectively the project uses Relate's graph relationships for its main use case, **and how easily judges can follow the instructions, run the project, and explore it, with Relate working as described** | Every verdict is a graph query with its path as evidence; ablations measure the graph's value. **Clone → first verdict in < 5 minutes with no WSL, OpenPLC or Docker.** JUDGES.md tour; CLI `why`; read-only MCP; committed `.rl`. `coldguard precheck` proves each Relate claim on the judge's machine. Only claim tested features. | 24–28 (≈18 if setup is fiddly) |
 | **Functionality and completeness (25)** | How much of the **core use case** works | Core = change arrives → graph check → verdict with evidence → stock protected, across gateway, checks and watchdog. Extras score elsewhere. | 19–23 (≈12 if half-built) |
 | **Usefulness (20)** | A real problem, an intended user, who benefits, **and whether the project shows this clearly** | Real 2026 attacks, an unpatched critical flaw, end-of-life models; named user (cold-chain security lead). Demo shows the benefit: batch saved, silenced alarm caught, value protected. | 18–19 |
 | **Documentation and reproducibility (15)** | How clearly the README explains the project and how to try it | First screen: mission line, 3-sentence problem, GIF, copy-paste quick start. Quick start timed on a clean machine in CI. | 13–14 |
-| **Creativity (10)** | An original idea **or an inventive way to use Relate** | Lead with the inventive uses: dry runs in a rolled-back transaction; the graph path as a verdict's evidence; policy in the graph so it guards itself; one store per site snapshotted with `relate clone`; read-only MCP so an AI can audit but never change. Claim the combination, not the principle. | 8–9 |
+| **Creativity (10)** | An original idea **or an inventive way to use Relate** | Lead with the inventive uses: dry runs in a rolled-back transaction; the graph path as a verdict's evidence; policy in the graph so it guards itself; one store per site snapshotted with `relate clone`; read-only MCP so an AI can audit but never change; an agent that checks its allowed range before acting. Claim the combination, not the principle (CPAC protects the plant; ColdGuard protects what's in it). | 8–9 |
 
 **Projected total:** ~83–92 if the core is finished and easy to run; ~75–82 with full scope but fiddly
 setup. Run-ability is worth more than any single extra, which is why §9 puts it first.

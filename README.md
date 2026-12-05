@@ -1,0 +1,215 @@
+# ColdGuard
+
+**Safety shouldn't depend on what you can afford to replace.**
+*Authority isn't enough. The fridge's contents decide.*
+
+ColdGuard is a guardrail for legacy refrigeration controllers that their owners can't replace yet. It sits in
+front of them and judges every change by **what the change would endanger**, using a [Relate](https://github.com/relatedb/relate)
+graph of what is inside each fridge, and it keeps every verdict's graph path as evidence.
+
+In October 2026 attackers logged in to supermarket refrigeration systems with default passwords and pushed
+temperatures to 50 °C: Intermarché said 150 of its stores were affected, and France's C4 later linked the
+campaign to 700 supermarkets and other victims ([Claroty](https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems)).
+Many of these controllers can't be fixed: the AK-SM 800A's critical pre-auth flaws have no patch until 5.5.x
+([CISA ICSA-26-328-03](https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-03)), and several models are
+end of life. A valid login is no protection when the login is stolen, so ColdGuard asks a different question:
+*would this setpoint harm the blood, plasma or food in this unit, today?*
+
+## Try it (about 2 minutes, nothing but Python)
+
+```
+git clone https://github.com/atomic-brick/coldguard
+cd coldguard
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+pip install -e .
+python -m coldguard demo          # builds the graph, starts an emulated fleet and the gateway, runs every scene
+python -m coldguard why U07       # why was unit 7 blocked? The graph path is the answer
+```
+
+The only dependency is `relate-db==1.5.0`: no Docker, hardware, API keys or network. CI runs exactly these
+steps on Linux, Windows and macOS. They take 20–52 s there, and the full test suite passes on all three.
+**[JUDGES.md](JUDGES.md)** is a five-minute guided tour. **No install at all:** the browser demo runs the same
+decision queries on Relate's WebAssembly build (`python -m coldguard web` locally; GitHub Pages at submission).
+
+The key moment of the demo: an attacker with a contractor's phished, valid login, inside the maintenance window,
+sets blood fridge U07 to 20 °C. The controller would accept it, and an authority check passes it. ColdGuard
+blocks it:
+
+```
+BLOCK  setpoint 20°C is outside 3..5°C allowed for Red cell concentrate in U07 today; harm in 95 min
+  ok  C5  valid authority path   P4 -> contractor -> H1
+  RED C1  contents               U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc
+```
+
+Restock U07 with canned drinks and the same 20 °C change is allowed: the limit comes from the stock, not from a
+rule about U07 (`python -m coldguard scene restock`).
+
+## Use case
+
+**Who it's for:** the security or operations lead for a cold chain (a supermarket chain, a hospital blood
+bank, a pharmacy network) whose refrigeration controllers are old, exposed and not going to be replaced this
+year. ColdGuard is a *compensating control*: it protects equipment you can't replace yet, so you can upgrade on
+your own schedule instead of under attack.
+
+**What it does, in three places:**
+1. **The gateway** is the only network path to a site's controllers. It speaks the same supervisor HTTP API and
+   Modbus/TCP the site already uses, authenticates people, rebuilds every request from validated fields, and
+   asks the graph before anything reaches a controller: ALLOW (applied), HOLD (needs an approver) or BLOCK.
+2. **The watchdog** polls each controller and an independent sensor. A change made around the gateway is
+   judged by the same checks and reverted. A controller that lies about its temperature is caught by the
+   sensor. Repeated fights escalate to a person instead of looping.
+3. **The update gate** applies the same graph to vendor firmware and to ColdGuard's own releases: a correctly
+   signed update that would harm plasma at one site, or a new guard release that drops a check, is held.
+
+**The checks** are Cypher queries over the graph, each returning its path as evidence:
+
+| Check | Question the graph answers |
+|---|---|
+| C1 contents | Which batches are in this unit, what do their rules allow, and when would this setpoint harm them? |
+| C2 shared rack | Is a unit on the same rack already defrosting with stock in it? |
+| C3 site | Would half the site be defrosting at once? |
+| C4 window | Is it inside this store's maintenance window? |
+| C5 authority | Is there a path person or agent → role → store for this operation, with delegations unexpired? |
+| C6 fleet | Has the identical change just hit other units or sites (a fleet-wide attack pattern)? |
+| C7 updates | Signed by the right key, hash matching, fallback image kept, staged rollout? |
+| C9 reachability | Is there a network route to the controller that skips the gateway? |
+| C10 states | Is this state change allowed from the state the unit is in? |
+| R2 allow-list | Is this operation allowed on this controller model, and every field within its range? |
+
+## How it uses Relate
+
+**Mode: embedded, in-process, through the Python binding (`relate-db` 1.5.0).** There is no database server.
+Each site's gateway and watchdog share one process with one writer thread
+([graphworker.py](coldguard/graphworker.py)), which is how a guard on a store's local box should work: it keeps
+protecting the site when the internet or the cloud is down. Also used: the WebAssembly build in the browser
+demo, `relate serve --mcp stdio --read-only` for AI clients, and `relate clone` for snapshots.
+
+**Store mode** (Devpost asked):
+- **Live store: a directory store, one writer.** A `.rl` file being written is locked against every other
+  opener, even read-only ones ([relate issue #1137](https://github.com/relatedb/relate/issues/1137); our
+  standalone repro is [tools/relate_1137_repro.py](tools/relate_1137_repro.py), and it reproduces on every
+  release 1.0.0–1.5.0). A directory store lets a dashboard or an MCP server read while the gateway writes.
+- **Snapshot: a single file, [data/fleet.rl](data/fleet.rl)**, committed so you can open and inspect the graph
+  without running anything. It is also exported as Cypher ([web/fleet_seed.cypher](web/fleet_seed.cypher)).
+
+**What the graph models** (149 nodes, 241 relationships, three sites):
+
+```
+(:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(:Unit)-[:HOLDS]->(:Batch)-[:OF]->(:Product)-[:IN]->(:Category)-[:REQUIRES]->(:Requirement)
+(:Controller)-[:CONTROLS]->(:Unit)          (:Controller)-[:IS_MODEL]->(:ControllerModel)<-[:ALLOWED_FOR]-(:Operation)
+(:Person)-[:HAS_ROLE]->(:Role)-[:MAY_CHANGE {ops}]->(:Store)     (:Agent)-[:ACTS_FOR {until, ops}]->(:Person)
+(:NetNode)-[:ROUTES_TO]->(:NetNode)         (:Unit)-[:MONITORED_BY]->(:Sensor)          (:State)-[:CAN_GO_TO]->(:State)
+(:Controller)-[:RUNS]->(:Version)-[:HAS_FALLBACK]->(:Version)    (:GuardInstance)-[:PROTECTS]->(:Store)
+decisions:  (:Evaluation)-[:OF]->(:Change)-[:ON]->(:Unit),  (:Evaluation)-[:CITES]->(evidence)
+```
+
+**Inventive uses of Relate:**
+- **Dry runs in a rolled-back transaction.** A change is written into the graph, judged as the graph would then
+  be, and rolled back ([decide.py](coldguard/decide.py) `decide()`), so checks see the world after the change.
+- **The path is the verdict's evidence.** Every check returns the graph path it relied on, and the path is stored
+  with the decision. `why U07` prints it, and `verify-audit` recomputes the keyed decision log.
+- **Variable-length paths do the security work.** `-[:ROUTES_TO]->+` finds a route around the gateway (C9).
+  `-[:ACTS_FOR|DELEGATED_BY*0..1]->` makes an AI agent's authority a path through the human who delegated it,
+  with an expiry and a narrower list of operations.
+- **The policy guards itself.** Roles, operations and limits live in the graph, so weakening them is itself a
+  change the graph judges, and ColdGuard's own releases go through the same update gate.
+- **Read-only MCP.** An AI agent can audit the graph (`read_cypher`, `get_schema`) but never change it. The agent
+  scene shows an operations agent asking for U07's allowed range before acting.
+- **Edge-first.** One store per site, snapshotted with `relate clone`, merged into a fleet view by our own job
+  ([aggregate.py](coldguard/aggregate.py)), because Relate has no Relate-to-Relate sync.
+
+`python -m coldguard precheck` proves each of these Relate claims on your machine before you rely on them.
+
+## Where the data lives
+
+| What | Where |
+|---|---|
+| The fleet graph (snapshot, committed) | [data/fleet.rl](data/fleet.rl); as Cypher in [web/fleet_seed.cypher](web/fleet_seed.cypher); built by [coldguard/fleet.py](coldguard/fleet.py) |
+| Emulated devices (3 sites, 11 controllers) | [data/devices.json](data/devices.json) |
+| Policy (roles, operations, states) | [coldguard/policy_seed.cypher](coldguard/policy_seed.cypher) |
+| Live stores while running | `runtime/` (directory stores, one per scene or site; git-ignored, rebuilt from the snapshot) |
+| Decision logs (keyed hash chains) | `runtime/audit/` |
+| Evaluation: sealed plan, predictions, scenarios, results | [eval/](eval/) |
+
+All data is **synthetic**: the sites, people, stock and values are invented. The rules the stock is checked
+against are real and cited in the graph (for example the EDQM blood guide's 2–6 °C for red cells).
+
+## Does it work? Results
+
+- **Sealed evaluation** ([docs/EVALUATION.md](docs/EVALUATION.md)). Predictions were sealed and publicly
+  timestamped before the run.
+  - ColdGuard stopped **all 11 in-scope harmful events** on the held-out set and wrongly held 1 of 8
+    legitimate changes.
+  - The best fixed-range baseline stopped 9 and wrongly held 2. Today's protection, the controller's own alarm,
+    stopped none.
+  - With the contents edges removed from the graph, ColdGuard falls from 51 of 51 to 15 of 51 on the generated
+    set: the graph is doing the work.
+  - **87 of 93 predictions were right.**
+- **Planted bugs** ([docs/PLANTED.md](docs/PLANTED.md)). We planted 11 flaws in our own emulator.
+  - All 11 work with no guard, and 10 are stopped at the gateway.
+  - Around the gateway, the watchdog catches 9 and misses 2.
+  - The matrix found two real bugs in ColdGuard, both now fixed.
+- **Mutation tests** ([docs/MUTATION.md](docs/MUTATION.md)): 48 deliberate faults in the decision core, from
+  the XACML fault model, and which tests catch each one.
+- **Every Relate release** ([docs/RELATE_VERSIONS.md](docs/RELATE_VERSIONS.md)). 1.0.0 to 1.5.0 give the same
+  609 decisions, the same evaluation and 117/117 tests.
+- **Real controller software** ([plc/](plc/)). Unit U07 also runs on an unmodified OpenPLC Runtime v3 with our
+  Structured Text program. The gateway blocks the attack and the watchdog reverts a write made straight to the
+  PLC.
+
+## Is this a new idea?
+
+The principle isn't. Judging a command by its physical effect, not only by who sent it, was shown by CPAC
+(ACSAC 2016) for power grids and by TSV (NDSS 2014) for controller code. We build on that. What ColdGuard adds
+is *where the limits come from*. CPAC protects the plant itself. ColdGuard protects **what's inside it**, and
+reads the limits from the graph: Unit → Batch → Product → Category → Requirement. When the contents change, the
+limits change with them, with no rule to rewrite. We found no prior system combining contents-derived limits,
+shared-rack and fleet context, one engine across gateway, watchdog and updates, and graph paths kept as
+evidence. More in [docs/RELATED_WORK.md](docs/RELATED_WORK.md).
+
+**Same idea, other fleets.** [examples/water/](examples/water/) applies it to a chlorine dosing pump. A pump
+rate that is fine at daytime flow is over twice the US limit (40 CFR 141.65) at night-time flow. A fixed pump
+range allows it; the graph, which knows the flow and who drinks the water, blocks it.
+
+## Limits (read these)
+
+- **Not a safety system.** It's a hackathon prototype and an argument. The thermal model is illustrative,
+  derived from a published supermarket refrigeration benchmark, and is not a certified food- or blood-safety
+  calculation.
+- **Emulated fleet.** The controllers, supervisors and sensors are emulated (plus one real OpenPLC runtime).
+  They don't reproduce any vendor's product.
+- **Out of scope:** physical access, a compromised gateway host, tampering with both a controller and its
+  independent sensor, and malicious firmware that our pre-install checks can't see.
+- **Known misses** are listed, not hidden:
+  - [EVALUATION.md](docs/EVALUATION.md#limits) and the misses table there;
+  - [PLANTED.md](docs/PLANTED.md#what-the-misses-mean): a legitimate change that triggers a hidden flaw gets
+    through, and the watchdog doesn't yet watch alarm-notification settings.
+- **Units without an independent sensor** can only be watched for configuration drift. ColdGuard lists them.
+
+## Safety and ethics
+
+ColdGuard is defensive. It is not designed to attack anything, and the repository contains no exploit code for
+any real product. Attacks in the demo are replays of documented *configuration* changes against our own
+emulators and our own local OpenPLC runtime. The tools that touch OpenPLC refuse any host but localhost. The
+public OpenPLC CVEs were checked on NVD and against our pinned commit, not reproduced.
+
+## Built with
+
+- **Relate** `relate-db` 1.5.0 (Python), `@relate/relate-wasm` 1.5.0 (browser), the `relate` CLI (MCP, clone).
+- **OpenPLC Runtime v3** (pinned commit `b5d4135`; end of life) for the real-controller tier.
+- pytest, pymodbus (interoperability test only), Node (browser parity check), OpenTimestamps (sealing the
+  evaluation).
+- **Embedded engineering practice** from Elecia White, *Making Embedded Systems* (2nd ed., O'Reilly). It shaped
+  the update gate, the fail-safe, the error codes and the heartbeat ([docs/SCOPE.md](docs/SCOPE.md) §15).
+
+**AI tools used.** The project was designed and written with **Claude Code** (Anthropic's Claude), working
+with the project owner, who directed the scope, made the decisions and reviewed the work. The research notes,
+code, tests, scenario sets and documentation were drafted with it. The evaluation's held-out and adaptive
+scenarios were written by the same AI assistant that wrote the checks, which
+[EVALUATION.md](docs/EVALUATION.md#limits) states as a limit. **No AI or LLM runs at runtime.** ColdGuard needs
+no API key, and the "agent" in the agent scene is a scripted client.
+
+## License
+
+[Apache-2.0](LICENSE).

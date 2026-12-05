@@ -398,19 +398,23 @@ coldguard/
 
 ---
 
-## 9. Build plan (today is Dec 3)
+## 9. Build plan (reordered Dec 5 around the official rubric; see §18)
 
-| Day | Date | Work |
-|---|---|---|
-| 1 ✅ | Dec 3–5 | **Done (see `docs/DAY1_RESULTS.md`; OpenPLC CVEs on NVD still open).** Set up the project folder and git repo. Install Relate (Python + CLI) and **OpenPLC v3 in WSL Ubuntu**. Verify transactions and rollback, path patterns, MCP, WASM, clone/pull/sync, and which versions. Confirm the thermal-model paper, the OpenPLC CVE IDs and the temperature limits, with sources. Write the schema. |
-| 2 | Dec 5 | Refrigeration program in Structured Text running on OpenPLC. Emulated controllers with the published thermal model. Fleet generator (OpenPLC stores plus emulated stores). Commit the `.rl` stores. |
-| 3 | Dec 6 | Gateway (real HTTP and Modbus proxy, allow-list, clean request rebuild). Checks C1–C5 and C9 in Cypher. Dry-run transactions, verdicts, time-to-harm. |
-| 4 | Dec 7 | Watchdog (polling, REVERT, compressor restart delay). C6 fleet correlation, C7 update gate, C8 exposure triage. Alarm-integrity check, ESCALATE outcome, slow-drift detection. Keyed audit chain with anchored checkpoints, and replay. Python fleet aggregator (U4). |
-| 5 | Dec 8 | Planted and real bugs. Scenario corpus. **Sealed predictions committed.** Evaluation runs, baselines B0–B2, ablations, oracle, random fleets, multi-version runs (U5). Honest-misses table. |
-| 6 | Dec 9 | Browser UI on WASM (attack replay, temperature chart, path view, "attack it yourself"). MCP server. Judge tour. Hardware rig integration if the user builds it. |
-| 7 | Dec 10 | Mutation tests, CI on 3 operating systems, cold-start CI, docker compose, GitHub Pages. Water-treatment example. |
-| 8 | Dec 11 | README in the hackathon template, video script and recording, Devpost text, **`relate` topic tag**. The user submits in the evening IST. |
-| — | Dec 12 before 7:30 AM IST | Buffer only. |
+Order rule: **run-ability and the core use case first, then depth, then extras.** Every extra still ships;
+it just never starts before the core scene works end to end. Every day ends with a working, committed,
+pushed demo.
+
+| Day | Date | Work | End-of-day tripwire |
+|---|---|---|---|
+| 1 ✅ | Dec 3–5 | **Done (`docs/DAY1_RESULTS.md`).** Project, git, private GitHub repo. Relate 1.5.0 (Python + CLI) and OpenPLC v3 installed and verified. Schema and policy seed. | — |
+| 2 | Dec 5–6 | **Zero-install core path.** Emulated controllers (HTTP supervisor + Modbus/TCP case controllers) driven by the benchmark-derived thermal model with ambient and heater terms. Fleet generator. Runtime directory store → `relate clone` → committed `data/fleet.rl` → exported `web/fleet_seed.cypher`. `python -m coldguard demo` skeleton. | `pip install -e .` + one command starts a fleet on a clean venv |
+| 3 | Dec 6 | **The key scene, end to end.** Gateway (real HTTP/Modbus proxy, 12 operation classes, clean request rebuild, ceiling BLOCK). Decision core: dry run in a rolled-back transaction, C1–C5, C9, alarm integrity, verdict + status + evidence path + allowed range + time-to-harm. Contents-edge ablation switch. | Valid login → setpoint 50°C → harm path to red-cell batch → BLOCK; same replay with contents edges off → ALLOW |
+| 4 | Dec 7 | **Explore and defend.** Watchdog (independent sensor, denial-of-view, REVERT / ESCALATE, restart delay, slow drift). C6, C7, C8, C10, C11, break-glass with disjoint approvers. Keyed audit chain with checkpoints; `coldguard why <verdict>`; read-only MCP config; **`coldguard precheck`** (verifies every Relate claim on the judge's machine). **JUDGES.md tour v1.** Python fleet aggregator (U4). | A stranger can follow JUDGES.md from clone to "why was unit 7 blocked?" in < 5 min |
+| 5 | Dec 8 | **Evaluation.** Dev / held-out / generated scenario sets; benign soak; adaptive attacks; sealed bundle hashed and **anchored publicly before the run**; B0–B2 + no-guard; ablations; event-level metrics; honest misses. **Rig decision deadline.** | Results table + honest-misses table committed |
+| 6 | Dec 9 | **Second tier and showcase.** Browser UI (WASM + seed script, recorded-verdict fallback; Chrome/Firefox/Safari). OpenPLC tier: Structured Text refrigeration program, adapter, `docker compose up`. Hardware rig integration. Multi-version runs (U5) and the issue #1137 Windows repro. | Browser demo live on GitHub Pages; OpenPLC store answers through the gateway |
+| 7 | Dec 10 | **Hardening.** Mutation tests, planted-bug containment matrix, CI on 3 OSes including a clean-machine quick-start timer, water example, OpenPLC CVEs checked on NVD. **Draft Devpost submission saved. Screen recordings of every scene banked.** `tools/precheck.py` for the §10 checklist. Relate version-drift check. | CI green on 3 OSes; draft saved |
+| 8 | Dec 11 | README first screen + hackathon template, video (≤ 1:50), Devpost text, AI disclosure, **`relate` topic**, repo made public. **Final submit by 18:00 IST.** | Submitted |
+| — | Dec 12 before 7:30 AM IST | Buffer only. | — |
 
 ---
 
@@ -632,3 +636,24 @@ version still gets built; the fallback only guarantees there is always something
 | Already ~1 day behind | Every day ends with a **working, committed demo** (main is never broken). Core order holds: gateway → checks → watchdog → eval → UI → extras. |
 | Conversation context or a session is lost | All decisions live in the repo (`SCOPE.md`, `DAY*_RESULTS.md`); commit at the end of every chunk. |
 | Token budget runs out mid-day | Work in chunks; each chunk leaves a runnable state and a results note. |
+
+---
+
+## 18. Judging lens (official rubric wording, Dec 5). This decides priority
+
+| Criterion | Exact wording rewards | What ColdGuard must show | Projected |
+|---|---|---|---|
+| **Relate and connected context (30)** | How effectively the project uses Relate's graph relationships for its main use case, **and how easily judges can follow the instructions, run the project, and explore it, with Relate working as described** | Every verdict is a graph query with its path as evidence; ablations measure the graph's value. **Clone → first verdict in < 5 minutes with no WSL, OpenPLC or Docker.** JUDGES.md tour; CLI `why`; read-only MCP; committed `.rl`. `coldguard precheck` proves each Relate claim on the judge's machine. Only claim tested features. | 24–28 (≈18 if setup is fiddly) |
+| **Functionality and completeness (25)** | How much of the **core use case** works | Core = change arrives → graph check → verdict with evidence → stock protected, across gateway, checks and watchdog. Extras score elsewhere. | 19–23 (≈12 if half-built) |
+| **Usefulness (20)** | A real problem, an intended user, who benefits, **and whether the project shows this clearly** | Real 2026 attacks, an unpatched critical flaw, end-of-life models; named user (cold-chain security lead). Demo shows the benefit: batch saved, silenced alarm caught, value protected. | 18–19 |
+| **Documentation and reproducibility (15)** | How clearly the README explains the project and how to try it | First screen: mission line, 3-sentence problem, GIF, copy-paste quick start. Quick start timed on a clean machine in CI. | 13–14 |
+| **Creativity (10)** | An original idea **or an inventive way to use Relate** | Lead with the inventive uses: dry runs in a rolled-back transaction; the graph path as a verdict's evidence; policy in the graph so it guards itself; one store per site snapshotted with `relate clone`; read-only MCP so an AI can audit but never change. Claim the combination, not the principle. | 8–9 |
+
+**Projected total:** ~83–92 if the core is finished and easy to run; ~75–82 with full scope but fiddly
+setup. Run-ability is worth more than any single extra, which is why §9 puts it first.
+
+**Two tiers in the README:**
+- **Tier 1 (every judge):** `pip install -e .` then `python -m coldguard demo`; emulated fleet; committed
+  `data/fleet.rl`; JUDGES.md tour; browser demo on GitHub Pages (no install at all).
+- **Tier 2 (optional for the judge, not for us):** real controller software, `docker compose up` (OpenPLC v3),
+  and the hardware rig in the video.

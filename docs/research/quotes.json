@@ -1,0 +1,41 @@
+{
+ "note": "Exact quotes behind factual claims in the README, docs and scenes. tools/check_quotes.py fetches each source and fails unless every quote appears in it verbatim (after whitespace and ligature normalisation). A claim without a passing quote here is not stated as fact.",
+ "quotes": [
+  {"id": "dr-owners-reluctant", "claim": "Supermarket owners are reluctant to let demand-response controls change medium-temperature case setpoints",
+   "source": "Deru, Hirsch, Clark, Anthony (NREL, BPA), Field Testing and Modeling of Supermarket Refrigeration Systems as a Demand Response Resource, ACEEE Summer Study 2016",
+   "url": "https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf", "page": 1,
+   "quote": "Store owners are reluctant to allow MT case set point changes"},
+  {"id": "dr-why-off-limits", "claim": "Because medium-temperature products have narrow limits",
+   "source": "Deru et al., ACEEE 2016", "url": "https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf", "page": 3,
+   "quote": "All MT cases were off limits for set point changes because these products have a narrow temperature range between freezing on the low end and spoilage at the high end"},
+  {"id": "dr-remote-setpoints", "claim": "In the field test, case setpoints were changed remotely by digital signal",
+   "source": "Deru et al., ACEEE 2016", "url": "https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf", "page": 4,
+   "quote": "It also allowed many tests to be run remotely and on short notice"},
+  {"id": "dr-load-shed", "claim": "Measured load shed in the field test",
+   "source": "Deru et al., ACEEE 2016", "url": "https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf",
+   "quote": "The highest average load shed was 9.0 kW from test 2"},
+  {"id": "dr-algorithm-raises-setpoint", "claim": "A demand-response control algorithm raises a display case's setpoint during an energy event (lab study, one case)",
+   "source": "Wheeler, Ghatpande, Faramarzi, Bulk (NREL) and Catano Montoya et al. (Emerson), Efficient Refrigerated Display Cases: Can They Flex Their Power?, ACEEE 2026",
+   "url": "https://www.aceee.org/wp-content/uploads/2026/10/efficient-refrigerated-display-cases-can-they-flex.pdf",
+   "quote": "During the energy event, the algorithm can increase the setpoint to shed load"},
+  {"id": "dr-owner-concern", "claim": "Medium-temperature cases were left out of the earlier field test because of the owner's concern",
+   "source": "Wheeler et al., ACEEE 2026", "url": "https://www.aceee.org/wp-content/uploads/2026/10/efficient-refrigerated-display-cases-can-they-flex.pdf", "page": 1,
+   "quote": "not used due to concern from the supermarket owner and lack of control capabilities"},
+  {"id": "ems-setpoint-management", "claim": "A supermarket energy-management vendor lists setpoint management and demand response among its services (feature list, not usage data)",
+   "source": "John Wallace, Emerson Climate Technologies Retail Solutions, Energy Efficiency and Grid Services for C-Stores & Supermarkets, VOLTTRON Technical Conference, July 2015",
+   "url": "https://www.energy.gov/sites/prod/files/2015/08/f25/17.%20Emerson_VolttronTechnicalConferenceJuly2015%28Wallace%29.pdf", "page": 2,
+   "quote": "Setpoint Management Food Quality Reports Energy & Maintenance Reports Demand Response"},
+  {"id": "aksm-night-setback", "claim": "Danfoss's AK-SM 800A supervisor runs night-setback schedules for its case controllers",
+   "source": "Danfoss, User Guide AK-System Manager AK-SM 800A series, BC337629891709en-000201 (2021.03)",
+   "url": "https://assets.danfoss.com/documents/175240/BC337629891709en-000201.pdf", "page": 28,
+   "quote": "Night Setback (Generic controllers - i.e. AK-CC)"},
+  {"id": "aksm-night-signal", "claim": "The supervisor sends a night-setback signal to the controllers",
+   "source": "Danfoss AK-SM 800A user guide", "url": "https://assets.danfoss.com/documents/175240/BC337629891709en-000201.pdf", "page": 53,
+   "quote": "the night setback signal from the AK-SM will allow the controller to vary the output"}
+ ],
+ "unverified": [
+  "What a case controller does with night setback (raises the thermostat reference by an offset): seen only in a search snippet of an AK-CC manual, not opened.",
+  "Industry commentary that US supermarkets rarely use demand response (ACHR News): page blocked by a bot check, not opened.",
+  "NREL report 65009 (nrel.gov did not resolve; OSTI returned a web page): the ACEEE 2016 paper by the same authors was used instead."
+ ]
+}

@@ -82,6 +82,7 @@ PEOPLE = [  # person, name, role, works_for (vendor or None)
     ("P5", "Cold-chain security lead", "security_lead", None),
     ("P6", "Night-shift supervisor, Supermarket A", "shift_supervisor", None),
     ("P7", "Vendor release engineer", "vendor_engineer", "Danfoss"),
+    ("P8", "Vendor release engineer (Dixell)", "vendor_engineer", "Dixell"),
 ]
 
 # role -> scope nodes it may change, and which operations
@@ -108,6 +109,25 @@ AGENTS = [  # agent, name, acts for, until, operations
 ]
 
 VENDORS = ["Danfoss", "Dixell", "CoolTech Services"]
+
+# Firmware releases each vendor has published, per controller model (after E. White, Making Embedded Systems, 2nd ed.: version and
+# hash checks before applying an update, and a lifeboat image to fall back to). Synthetic: the image hashes are
+# SHA-256 of a label, standing in for the hash of a real image.
+RELEASES = [(EKC202.name, v) for v in ("1.0", "2.1", "2.2", "2.3", "3.0", "9.9")] +            [(XR60CX.name, v) for v in ("1.0", "1.1")]
+# Dual-bank controllers keep the previous image when they install a new one, so they always have a fallback.
+# Synthetic assumption, stated in the README: the emulated EKC 202s are dual-bank, the XR60CXs are not.
+DUAL_BANK = {EKC202.name: True, XR60CX.name: False}
+
+# ColdGuard's own releases ("who guards the guard?", SCOPE §16): each release lists the checks it contains, so a
+# release that drops one is visible as a graph diff. One guard instance per store.
+GUARD_CHECKS = ["R2", "C1", "C2", "C3", "C4", "C5", "C6", "C9", "C10", "AI"]
+GUARD_RELEASES = [("0.9", GUARD_CHECKS), ("1.0", GUARD_CHECKS)]
+GUARD_SIGNER_ROLE = "security_lead"
+
+
+def image_sha256(product: str, version: str) -> str:
+    import hashlib
+    return hashlib.sha256(f"{product}|{version}|synthetic-image".encode()).hexdigest()
 
 # Gateway accounts. The gateway authenticates people (graph Person ids), not devices. Synthetic demo
 # credentials for the emulated fleet only.
@@ -203,6 +223,21 @@ CREATE (a)-[:ROUTES_TO {via: r.via}]->(b);
 UNWIND $windows AS w MATCH (s:Store {id: w.site})
 CREATE (s)-[:HAS_WINDOW]->(:Window {id: w.id, days: w.days, start: w.start, end: w.end});
 
+UNWIND $releases AS r MATCH (cm:ControllerModel {name: r.model})-[:MADE_BY]->(v:Vendor)
+CREATE (v)-[:PUBLISHED]->(:Version {id: r.id, product: r.model, version: r.version, sha256: r.sha256})-[:FOR_MODEL]->(cm);
+
+UNWIND $controllers AS c MATCH (ctl:Controller {id: c.id}), (r:Version {id: c.model + '@' + c.firmware})
+SET ctl.dual_bank = c.dual_bank
+CREATE (ctl)-[:RUNS]->(r)
+FOREACH (_ IN CASE WHEN c.dual_bank THEN [1] ELSE [] END | CREATE (ctl)-[:HAS_FALLBACK]->(r));
+
+UNWIND $guard_releases AS g
+CREATE (:Version {id: 'ColdGuard@' + g.version, product: 'ColdGuard', version: g.version, sha256: g.sha256,
+                  checks: g.checks});
+
+UNWIND $sites AS s MATCH (st:Store {id: s.id}), (cur:Version {id: 'ColdGuard@1.0'}), (fb:Version {id: 'ColdGuard@0.9'})
+CREATE (gi:GuardInstance {id: 'GI-' + s.id})-[:PROTECTS]->(st), (gi)-[:RUNS]->(cur), (gi)-[:HAS_FALLBACK]->(fb);
+
 UNWIND $models AS m MATCH (cm:ControllerModel {name: m.name}), (o:Operation)
 WHERE o.name IN m.ops CREATE (o)-[:ALLOWED_FOR]->(cm);
 """
@@ -232,7 +267,11 @@ def params() -> dict:
         "sites": SITES,
         "racks": RACKS,
         "units": [{"id": u, "rack": r, "address": a, "kind": k, "setpoint": sp} for u, r, a, k, _, sp in UNITS],
-        "controllers": [{"id": f"CTL-{u}", "unit": u, "model": m.name, "firmware": "1.0"} for u, _, _, _, m, _ in UNITS],
+        "controllers": [{"id": f"CTL-{u}", "unit": u, "model": m.name, "firmware": "1.0",
+                         "dual_bank": DUAL_BANK[m.name]} for u, _, _, _, m, _ in UNITS],
+        "releases": [{"id": f"{m}@{v}", "model": m, "version": v, "sha256": image_sha256(m, v)} for m, v in RELEASES],
+        "guard_releases": [{"version": v, "checks": c, "sha256": image_sha256("ColdGuard", v)}
+                           for v, c in GUARD_RELEASES],
         "supervisors": SUPERVISORS,
         "products": [{"name": n, "category": c} for n, c in PRODUCTS],
         "batches": [{"id": b, "unit": u, "product": p, "qty": q, "qty_unit": qu, "value_eur": v}

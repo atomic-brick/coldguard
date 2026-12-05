@@ -65,4 +65,4 @@ def test_cellular_modem_bypasses_the_gateway(seeded):
 def test_demo_command_runs(capsys):
     assert cli.main(["demo", "--speed", "600"]) == 0
     out = capsys.readouterr().out
-    assert "135 nodes" in out and "edqm_rbc" in out and "Demo OK" in out
+    assert "149 nodes" in out and "edqm_rbc" in out and "Demo OK" in out

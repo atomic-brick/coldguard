@@ -1,0 +1,12 @@
+{
+  "id": "UPD-EKC-2.3-T",
+  "version": "2.3",
+  "vendor": "Danfoss",
+  "signed_by": "P7",
+  "targets": ["EKC 202 (emulated)"],
+  "sets": {},
+  "image_sha256": "4f1c0ffee0000000000000000000000000000000000000000000000000000000",
+  "stage": "canary",
+  "stores": ["H1"],
+  "note": "Synthetic. A published version and a valid signer, but the image's hash is not the one the vendor published."
+}

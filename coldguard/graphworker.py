@@ -10,7 +10,16 @@ from __future__ import annotations
 import queue
 import threading
 from concurrent.futures import Future
+from concurrent.futures import TimeoutError as FutureTimeout
 from typing import Any, Callable
+
+
+class GraphUnavailable(RuntimeError):
+    pass
+
+
+class GraphTimeout(GraphUnavailable):
+    pass
 
 
 class GraphWorker:
@@ -46,11 +55,22 @@ class GraphWorker:
                 fut.set_exception(e)
         conn.close()
 
-    def call(self, fn: Callable, *args, **kwargs):
-        """Run fn(conn, *args, **kwargs) on the graph thread and return its result."""
+    @property
+    def alive(self) -> bool:
+        return self._thread.is_alive()
+
+    def call(self, fn: Callable, *args, timeout: float | None = None, **kwargs):
+        """Run fn(conn, *args, **kwargs) on the graph thread and return its result.
+        With `timeout`, raise GraphTimeout if it hasn't finished in time (the work may still complete later)."""
+        if not self.alive:
+            raise GraphUnavailable("the graph thread is not running")
         fut: Future = Future()
         self._q.put((fn, args, kwargs, fut))
-        return fut.result()
+        try:
+            return fut.result(timeout)
+        except FutureTimeout:
+            fut.cancel()
+            raise GraphTimeout(f"the graph did not answer within {timeout:g} s") from None
 
     def close(self) -> None:
         self._q.put(None)

@@ -1,6 +1,8 @@
 """Fleet-level checks: C7 update gate, C8 exposure triage, C11 policy-weakening check.
 
-C7  A signed vendor update says *who* sent it, not *what it endangers*. The gate follows
+C7  A signed vendor update says *who* sent it, not *what it endangers*. It must also be a release the vendor
+    published, with the published image hash, not a silent downgrade, and leave every controller a fallback
+    image (E. White, Making Embedded Systems, 2nd ed., on updating code). The gate follows
     Update -> SETS params -> ControllerModel -> Controllers -> Units -> Batches -> Requirements,
     runs the same contents check on every unit it would reach, and enforces a staged rollout
     (one store, then 5%, then all).
@@ -33,6 +35,58 @@ RETURN u.id AS unit, u.kind AS kind, u.setpoint_c AS setpoint_c, st.id AS site, 
 ORDER BY site, unit
 """
 Q_SIGNER = "MATCH (p:Person {id: $p})-[:WORKS_FOR]->(v:Vendor {name: $v}) RETURN p.id AS id"
+Q_RELEASE = """
+MATCH (:Vendor {name: $vendor})-[:PUBLISHED]->(r:Version {version: $version})-[:FOR_MODEL]->(cm:ControllerModel)
+WHERE cm.name IN $models RETURN cm.name AS model, r.id AS id, r.sha256 AS sha256
+"""
+Q_FIRMWARE = """
+MATCH (cm:ControllerModel)<-[:IS_MODEL]-(ctl:Controller)-[:CONTROLS]->(u:Unit)<-[:COOLS]-(:Rack)<-[:HAS_RACK]-(st:Store)
+WHERE cm.name IN $models
+OPTIONAL MATCH (ctl)-[:RUNS]->(run:Version)
+OPTIONAL MATCH (ctl)-[:HAS_FALLBACK]->(fb:Version)
+RETURN ctl.id AS controller, u.id AS unit, st.id AS site, coalesce(ctl.dual_bank, false) AS dual_bank,
+       run.version AS running, fb.version AS fallback
+ORDER BY controller
+"""
+
+
+def _v(version: str) -> tuple:
+    return tuple(int(x) for x in str(version).split(".") if x.isdigit())
+
+
+def _firmware(conn, update: dict, in_stage_sites, stage) -> tuple[list, list, list, list]:
+    """Making Embedded Systems (2nd ed.) on updating code: a published version, the right image hash, no silent downgrade, and a
+    lifeboat. Returns (block reasons, hold reasons, notes, controllers in stage)."""
+    block, hold, notes = [], [], []
+    rel = {r["model"]: r for r in conn.execute(Q_RELEASE, {"vendor": update["vendor"], "version": str(update.get("version")),
+                                                           "models": update["targets"]}).fetchall()}
+    missing = [m for m in update["targets"] if m not in rel]
+    if missing:
+        block.append(f"version {update.get('version')} is not a release {update['vendor']} published for {', '.join(missing)}")
+    claimed = update.get("image_sha256")
+    if claimed:
+        bad = [m for m, r in rel.items() if r["sha256"] != claimed]
+        if bad:
+            block.append(f"image hash {claimed[:12]}... does not match the published release for {', '.join(bad)} "
+                         "(tampered or wrong image)")
+    elif rel:
+        notes.append("no image hash supplied: checked against the published release (the gateway hashes an uploaded image)")
+    ctls = [c for c in conn.execute(Q_FIRMWARE, {"models": update["targets"]}).fetchall()
+            if stage == "all" or c["site"] in in_stage_sites]
+    new = _v(update.get("version", "0"))
+    for c in ctls:
+        if c["running"] and _v(c["running"]) > new:
+            if not update.get("rollback"):
+                block.append(f"{c['controller']} runs {c['running']}: installing {update.get('version')} is a downgrade "
+                             "(set rollback only to return to the fallback image)")
+            elif c["fallback"] != update.get("version"):
+                block.append(f"rollback to {update.get('version')} but {c['controller']}'s fallback image is "
+                             f"{c['fallback'] or 'none'}")
+    no_boat = [c["controller"] for c in ctls if not c["dual_bank"] and c["running"] != update.get("version")]
+    if no_boat:
+        hold.append(f"no lifeboat: {', '.join(no_boat[:4])}{' ...' if len(no_boat) > 4 else ''} would have no "
+                    "fallback image after installing (single-bank); held for a reviewed, on-site install")
+    return block, hold, notes, ctls
 Q_STAGES = "MATCH (:Update {id: $id})-[r:ROLLED_OUT_TO]->(st:Store) RETURN r.stage AS stage, st.id AS site"
 
 
@@ -65,6 +119,11 @@ def assess_update(conn, update: dict, *, at: datetime, audit=None, record: bool 
             verdict = "BLOCK"
             reasons.append("the canary stage is exactly one store")
 
+    fw_block, fw_hold, fw_notes, fw_ctls = _firmware(conn, update, stores, stage)
+    if fw_block:
+        verdict = "BLOCK"
+        reasons += fw_block
+
     blast = conn.execute(Q_BLAST, {"models": update["targets"]}).fetchall()
     in_stage = [u for u in blast if stage == "all" or u["site"] in stores]
     by_op: dict[str, dict] = {}
@@ -93,10 +152,15 @@ def assess_update(conn, update: dict, *, at: datetime, audit=None, record: bool 
     elif verdict == "ALLOW" and by_op:
         verdict = "HOLD"
         reasons.append(f"changes safety parameters ({', '.join(sorted(sets))}); held for review before {stage}")
+    if verdict == "ALLOW" and fw_hold:
+        verdict = "HOLD"
+    if verdict != "BLOCK":
+        reasons += fw_hold
 
     sites = sorted({u["site"] for u in blast})
     result = {"update": update["id"], "verdict": verdict, "stage": stage,
               "headline": "; ".join(reasons) or f"no safety parameters changed; {stage} rollout allowed",
+              "notes": fw_notes, "controllers": [c["controller"] for c in fw_ctls],
               "blast_radius": {"sites": sites, "units": [u["unit"] for u in blast], "batches": sorted(batches),
                                "value_eur": value}, "units": units_out}
     if record:
@@ -121,6 +185,20 @@ def _record_update(conn, update, result, at, audit) -> None:
                               change_status="applied" if result["verdict"] == "ALLOW" else result["verdict"].lower(),
                               person=update["signed_by"], unit=None, site=None, cites=cites)
         if result["verdict"] == "ALLOW":
+            # install: the new image runs; a dual-bank controller keeps the old one as its fallback
+            conn.execute("""
+                UNWIND $ctls AS cid
+                MATCH (ctl:Controller {id: cid})-[:IS_MODEL]->(cm:ControllerModel)
+                MATCH (new:Version {product: cm.name, version: $version})
+                OPTIONAL MATCH (ctl)-[run:RUNS]->(old:Version)
+                OPTIONAL MATCH (ctl)-[fb:HAS_FALLBACK]->(:Version)
+                WITH ctl, new, old, run, fb WHERE old IS NULL OR old <> new
+                DELETE run, fb
+                CREATE (ctl)-[:RUNS]->(new)
+                SET ctl.firmware = new.version
+                FOREACH (_ IN CASE WHEN ctl.dual_bank AND old IS NOT NULL THEN [1] ELSE [] END |
+                         CREATE (ctl)-[:HAS_FALLBACK]->(old))
+                """, {"ctls": result.get("controllers", []), "version": str(update.get("version"))})
             conn.execute("""
                 MATCH (up:Update {id: $id}) UNWIND $stores AS s MATCH (st:Store {id: s})
                 CREATE (up)-[:ROLLED_OUT_TO {stage: $stage, at: datetime($at)}]->(st)

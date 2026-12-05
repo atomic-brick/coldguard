@@ -529,6 +529,13 @@ Cite the book in the README. Never copy its text or figures into the repo.
 | Ch 7 and 10, Robust communication | Protocol version in every message, checksums / CRC / hashes | Store-to-fleet sync messages carry a version and a hash, alongside the keyed, anchored audit chain |
 | Ch 3–8, Hardware | Sensors, timers, the processor's hardware watchdog | ESP32 + DS18B20 independent sensor firmware (§14, level 2) |
 
+**Status (Dec 5):** built and tested (`tests/test_book.py`): C7 versions, hashes, downgrades and lifeboat
+(`fleetchecks._firmware`); fail-closed gateway with standard error codes (`errors.py`, `/api/coldguard/health`,
+CLI exit codes); the heartbeat (`selfwatch.py`); versioned, hash-checked sync messages (`aggregate.py`); the
+adapter interface (`adapters.py`, used by the gateway). State machine C10 was built on Day 4. Still to come: the
+OpenPLC adapter and Structured Text program (Day 6), the ESP32 sensor (rig decision). The chapter numbers in the
+table above are from planning notes and must be checked against the book before they go in the README.
+
 ## 16. Updating ColdGuard itself ("who guards the guard?")
 
 SolarWinds Orion was itself an IT monitoring tool. Guards are prime targets, so ColdGuard's own updates pass through ColdGuard.
@@ -541,7 +548,14 @@ SolarWinds Orion was itself an IT monitoring tool. Guards are prime targets, so 
 | Relate version upgrade | Relate migrates a store on its first writable open by a newer release, so: pin the version, snapshot with `relate clone` first, run the full eval on the new version (reuses U5), then roll out store by store. |
 | Cloud or update server down | The store guard keeps running its current version offline. Protection never depends on getting an update. |
 
-**Demo scene:** push "ColdGuard v1.1", which silently drops the shared-rack check (C2). ColdGuard holds its own update and shows the removed rule plus the insulin batches it would have left exposed.
+**Demo scene:** push "ColdGuard v1.1", which silently drops the shared-rack check (C2). ColdGuard holds its own update and shows the removed rule plus the batches it would have left exposed.
+
+**Status (Dec 5):** built (`guardupdate.py`, scene `guard-update`). v1.1 without C2 is held, listing the 4
+batches on shared racks at S1; the same manifest edited after signing is blocked on its hash; two approvers with
+independent paths release it and S1 then runs 1.1, and the gateway really skips C2 there. v1.2 with a broken
+decision timeout fails its known-answer self-test at the S2 canary and rolls back to 1.0 by itself. A release
+signed by anyone but a security lead is blocked; an open incident at a target store holds it and no approval
+overrides that. The Relate-upgrade row is a procedure, not code.
 
 ## 11. Same engine, other fleets (README table. Not built unless noted.)
 

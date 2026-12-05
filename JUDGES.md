@@ -74,19 +74,24 @@ Restock U07 with drinks and the same 20°C change is allowed (`python -m coldgua
 | `python -m coldguard scene lying` | compromised firmware reports 4°C; an independent sensor reads 7°C; flagged | `watchdog.py` |
 | `python -m coldguard scene approvals` | a HOLD approved by someone else; break-glass needs a reason and two approvers with disjoint authority paths | `decide.py` `approve` |
 | `python -m coldguard scene agent` | an AI operations agent reads the graph over read-only MCP, overreaches, gets the allowed range back, corrects itself; its delegation is a graph path `(:Agent)-[:ACTS_FOR {until, ops}]->(:Person)` | `coldguard/agent.py` |
+| `python -m coldguard scene guard-update` | ColdGuard's own release 1.1 drops the shared-rack check: held, with the exposed batches listed; a broken 1.2 fails its self-test and rolls back | `coldguard/guardupdate.py` |
+| `python -m coldguard scene failsafe` | the graph hangs, the heartbeat misses, every gateway refuses with 503 until a person clears it | `coldguard/selfwatch.py` |
 | `python -m coldguard triage` | which supervisor to fix first (exposure × what sits behind it) | `coldguard/fleetchecks.py` |
 | `python -m coldguard update-gate examples/update_defrost_2.1.json` | a correctly signed vendor update blocked because it would harm plasma at one site | `fleetchecks.py` |
 | `python -m coldguard update-gate examples/update_firmware_2.2.json` | staged rollout: skipping the canary is blocked | `fleetchecks.py` |
+| `python -m coldguard update-gate examples/update_tampered_2.3.json` | a published version from a valid signer, but the image hash is wrong: blocked | `fleetchecks.py` |
+| `python -m coldguard update-gate examples/update_xr60_1.1.json` | a single-bank controller would have no fallback image after the update: held | `fleetchecks.py` |
 | `python -m coldguard policy-check examples/policy_weakened.cypher` | a policy edit that quietly weakens two protections | `fleetchecks.py` |
 | `python -m coldguard verify-audit` | recomputes every decision log from its key; an edited or deleted entry breaks it | `coldguard/audit.py` |
 | `python -m coldguard aggregate` | merges every site store into one fleet view (Relate has no Relate-to-Relate sync, so this is our merge job) | `coldguard/aggregate.py` |
 | `python -m coldguard mcp-config` | a config to point your own MCP client (Claude Desktop, etc.) at the graph, read-only | `cli.py` |
 
-`update-gate` and `policy-check` exit with 1 when the verdict is not ALLOW. That is intended.
+`update-gate` and `policy-check` exit 0 for ALLOW, 3 for HOLD and 6 for BLOCK (6 is Relate's validation_error;
+3 is unused by Relate). Gateway refusals carry the same names in a `code` field (`coldguard/errors.py`).
 
 ## Where Relate does the work
 
-- The graph: `data/fleet.rl` (single file, committed, 135 nodes / 197 relationships) and
+- The graph: `data/fleet.rl` (single file, committed, 149 nodes / 241 relationships) and
   `web/fleet_seed.cypher` (the same graph as Cypher). Built by `coldguard/fleet.py`.
 - Every decision is Cypher over that graph: `coldguard/decide.py` (queries `Q_*` at the top).
 - Every change is first applied inside a transaction, judged, then rolled back: `decide.py` `decide()`.

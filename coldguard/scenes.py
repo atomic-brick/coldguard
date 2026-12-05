@@ -274,4 +274,67 @@ def agent(out: Callable[[str], None] = print) -> dict:
         return {"verdicts": verdicts, "channel": bot.channel}
 
 
-SCENES.update({"bypass": bypass, "lying": lying, "approvals": approvals, "agent": agent})
+def guard_update(out: Callable[[str], None] = print) -> dict:
+    """ColdGuard's own updates: a release that drops a check is held; a broken release rolls itself back."""
+    from coldguard import guardupdate as gu
+    with environment("guard-update") as env:
+        fleet, gw, worker = env
+        full = fleet_data.GUARD_CHECKS
+        no_c2 = [c for c in full if c != "C2"]
+        out(f"  Every store runs ColdGuard 1.0 (fallback 0.9). Checks: {', '.join(full)}.")
+        r11 = gu.release("1.1", no_c2, "P5", "canary", ["S1"])
+        out("  Release 1.1, signed by security lead P5, 'faster decisions'. Its manifest no longer lists C2.")
+        a = worker.call(gu.install, r11, SCENE_TIME)
+        out(f"      -> {a['verdict']}  {a['headline']}")
+        out(f"         exposed: {', '.join(a['exposed']['C2']['batches'])} on {', '.join(a['exposed']['C2']['units'])}")
+        forged = {**gu.release("1.1", full, "P5", "canary", ["S1"]), "checks": no_c2}
+        out("  The same release with the manifest edited after signing:")
+        out(f"      -> {worker.call(gu.assess, forged)['verdict']}  {worker.call(gu.assess, forged)['headline']}")
+        out("  P1 (store manager) and P4 (contractor) review the exposure and approve:")
+        a = worker.call(gu.install, r11, SCENE_TIME, approvals=["P1", "P4"])
+        paths = "; ".join(" -> ".join(p) for p in a["approved_by"])
+        out(f"      independent paths: {paths}")
+        out(f"      S1 self-test: {a['installed'][0]['self_test']}. S1 now runs {worker.call(gu.running, 'S1')['running']}.")
+        r12 = gu.release("1.2", full, "P5", "canary", ["S2"], config={"decide_timeout_s": 0.0})
+        out("  Release 1.2 keeps every check but ships a broken decision timeout. Canary at S2:")
+        b = worker.call(gu.install, r12, SCENE_TIME)
+        rb = b["rolled_back"][0]
+        out(f"      self-test failed ({rb['self_test']}) -> rolled back; S2 runs {rb['now_running']} again")
+        return {"held": a["dropped"], "s1": worker.call(gu.running, "S1")["running"], "s2": rb["now_running"]}
+
+
+def failsafe(out: Callable[[str], None] = print) -> dict:
+    """The guard watches itself: when the graph stops answering, every gateway fails closed until a person clears it."""
+    import threading
+    import time as _time
+    from coldguard.selfwatch import SelfWatch
+    with environment("failsafe") as env:
+        fleet, gw, worker = env
+        env.poll()
+        h1 = gw.sites["H1"]
+        url, p3 = h1.urls["supervisor"], _login(h1, LAB_MANAGER)
+        sw = SelfWatch(gw, worker, env.watchdog, timeout_s=0.0)
+        first = sw.check_once()
+        out(f"  Heartbeat: {'beat' if first['beat'] else 'missed'} (graph, {len(gw.sites)} gateways and the watchdog "
+            "all answer)")
+        out("  The graph hangs (simulated: a 3-second job blocks its only connection).")
+        hang = threading.Thread(target=lambda: worker.call(lambda c: _time.sleep(3)), daemon=True)
+        hang.start()
+        _time.sleep(0.1)
+        beat = sw.check_once()
+        out(f"  Heartbeat: missed ({'; '.join(beat['failures'])}) -> every gateway fails closed")
+        s, b = call("POST", url + "/api/units/U07/params", {"setpoint_c": 4.5}, p3)
+        out(f"  P3 sets U07 to 4.5°C -> HTTP {s} {b.get('code')}: {b.get('error')}")
+        hang.join()
+        beat = sw.check_once()
+        out(f"  The graph answers again; heartbeat probes pass ({not beat['failures']}) but it stays closed: "
+            f"{beat['tripped'] is not None}")
+        sw.clear("P5")
+        out("  P5 checks and clears the fail-safe.")
+        s2, b2 = call("POST", url + "/api/units/U07/params", {"setpoint_c": 4.5}, p3)
+        out(f"  P3 sets U07 to 4.5°C -> HTTP {s2} {b2['verdict']}")
+        return {"refused": s, "code": b.get("code"), "after_clear": b2["verdict"]}
+
+
+SCENES.update({"bypass": bypass, "lying": lying, "approvals": approvals, "agent": agent,
+               "guard-update": guard_update, "failsafe": failsafe})

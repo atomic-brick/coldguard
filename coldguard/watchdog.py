@@ -21,6 +21,8 @@ Units without an independent sensor are listed as unverifiable: for them only dr
 
 from __future__ import annotations
 
+import time
+
 import json
 from datetime import datetime, timedelta
 
@@ -59,6 +61,7 @@ def _to_config(raw: list[int]) -> dict:
 class Watchdog:
     def __init__(self, fleet, worker, *, audit=None, start: datetime = datetime(2026, 12, 10, 7, 30)):
         self.fleet, self.worker, self.audit, self.start = fleet, worker, audit, start
+        self.last_poll_wall: float | None = None
         self.reverts: dict[str, list[datetime]] = {}
         self.dov: dict[str, int] = {}
         self.cusum: dict[str, float] = {}
@@ -105,6 +108,7 @@ class Watchdog:
 
     # ---- one poll ---------------------------------------------------------------------------------------
     def poll(self) -> list[dict]:
+        self.last_poll_wall = time.monotonic()      # the self-watchdog checks this is fresh
         events = []
         for site, emu in self.fleet.sites.items():
             at = self.now(site)

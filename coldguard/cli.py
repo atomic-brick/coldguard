@@ -27,7 +27,7 @@ import time
 from importlib import metadata
 from pathlib import Path
 
-from coldguard import __version__, graphio, store
+from coldguard import __version__, errors, graphio, store
 
 CONTENTS_QUERY = """
 MATCH (st:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit {id: $unit})-[:HOLDS]->(b:Batch)-[:OF]->(p:Product)
@@ -125,7 +125,7 @@ def cmd_demo(args) -> int:
     return 0
 
 
-SCENE_ORDER = ["attack", "ablation", "restock", "bypass", "lying", "approvals", "agent"]
+SCENE_ORDER = ["attack", "ablation", "restock", "bypass", "lying", "approvals", "agent", "guard-update", "failsafe"]
 
 
 def _scenes(names: list[str]) -> None:
@@ -136,7 +136,9 @@ def _scenes(names: list[str]) -> None:
               "bypass": "Bypass: a change that never passes the gateway (watchdog)",
               "lying": "Lying controller: only the independent sensor tells the truth (watchdog)",
               "approvals": "Approvals and break-glass: independent authority paths",
-              "agent": "AI agent: reads the graph over read-only MCP, acts through the gateway"}
+              "agent": "AI agent: reads the graph over read-only MCP, acts through the gateway",
+              "guard-update": "ColdGuard's own updates: dropped checks are held, a broken release rolls back",
+              "failsafe": "Self-watchdog: the guard fails closed when it can't judge"}
     for name in names:
         _out()
         _out(f"  == {titles[name]} ==")
@@ -268,7 +270,7 @@ def cmd_update_gate(args) -> int:
     finally:
         conn.close()
         shutil.rmtree(tmp, ignore_errors=True)
-    return 0 if r["verdict"] == "ALLOW" else 1
+    return errors.exit_code(errors.for_verdict(r["verdict"]))
 
 
 def cmd_policy_check(args) -> int:
@@ -284,7 +286,7 @@ def cmd_policy_check(args) -> int:
     finally:
         conn.close()
         shutil.rmtree(tmp, ignore_errors=True)
-    return 0 if r["verdict"] == "ALLOW" else 1
+    return errors.exit_code(errors.for_verdict(r["verdict"]))
 
 
 def cmd_verify_audit(args) -> int:

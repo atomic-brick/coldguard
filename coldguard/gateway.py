@@ -20,7 +20,9 @@ from http.server import ThreadingHTTPServer
 from typing import Callable
 
 from coldguard import decide as core
-from coldguard.graphworker import GraphWorker
+from coldguard import errors, guardupdate
+from coldguard.adapters import ModbusAdapter
+from coldguard.graphworker import GraphTimeout, GraphWorker
 from coldguard.protocols import modbus
 from coldguard.protocols.registers import BY_ADDRESS, BY_NAME, REGISTERS, decode
 from coldguard.sim.controller import Config
@@ -53,6 +55,8 @@ class SiteGateway:
         self.lock = threading.Lock()          # decide -> apply -> record is atomic per site
         self.decisions: list[core.Decision] = []
         self.audit = audit
+        self.failsafe: str | None = None      # set by the self-watchdog; while set, nothing passes (fail closed)
+        self.decide_timeout_s = 10.0
         self.held: dict[str, tuple[core.Decision, Callable[[], object]]] = {}   # evaluation id -> (decision, apply)
         rows = worker.call(lambda c: c.execute(Q_ADDRESSES, {"site": site_id}).fetchall())
         self.address_of = {r["unit"]: r["address"] for r in rows}
@@ -111,15 +115,9 @@ class SiteGateway:
         return modbus.ModbusClient(host, int(port))
 
     def read_config(self, unit: str) -> Config:
-        m = self._mb()
-        try:
-            raw = m.read_holding(self.address_of[unit], 0, len(CONFIG_REGS))
-        finally:
-            m.close()
-        vals = {r.name: decode(r, v) for r, v in zip(CONFIG_REGS, raw)}
+        with ModbusAdapter(self.upstream["modbus"]) as dev:
+            vals = dev.read_config(self.address_of[unit])
         vals["alarm_enabled"] = bool(vals["alarm_enabled"])
-        for k in ("defrost_interval_min", "defrost_max_min", "alarm_delay_min", "comp_min_off_min"):
-            vals[k] = int(vals[k])
         return Config(**vals)
 
     # ---- the guarded write ------------------------------------------------------------------------------
@@ -127,12 +125,26 @@ class SiteGateway:
                 *, source: str = "gateway"):
         """Judge one change and apply it only on ALLOW. Returns (decision, upstream result or None)."""
         with self.lock:
+            if self.failsafe:                         # fail closed: nothing passes until a person clears it
+                raise Refused(errors.http("GUARD_UNAVAILABLE"), errors.body(
+                    "GUARD_UNAVAILABLE", f"ColdGuard is in its fail-safe state ({self.failsafe}); no change is "
+                    "applied and the controllers keep their last approved settings"))
             current = self.read_config(unit) if unit in self.address_of else None
             extra = {}
             if op == "set_alarm_notify":
                 extra["notify"] = self._up("GET", "/api/notify")[1]
             p = core.Proposal(person, op, self.site, unit, params, at=self.clock(), source=source)
-            d = self.worker.call(core.decide, p, current=current, ablate=self.ablate, extra=extra)
+            try:
+                def _judge(conn):          # the checks this store's installed ColdGuard release runs
+                    return core.decide(conn, p, current=current, extra=extra,
+                                       ablate=frozenset(self.ablate) | guardupdate.ablations(conn, self.site))
+                d = self.worker.call(_judge, timeout=self.decide_timeout_s)
+            except GraphTimeout as e:
+                raise Refused(errors.http("TIMEOUT"), errors.body("TIMEOUT", f"{e}; nothing was applied")) from None
+            except Exception as e:                    # any failure to judge is a refusal, never a pass
+                raise Refused(errors.http("GUARD_UNAVAILABLE"), errors.body(
+                    "GUARD_UNAVAILABLE", f"the guard could not judge this change ({type(e).__name__}); "
+                    "nothing was applied")) from None
             result, applied = None, False
             try:
                 if d.verdict == "ALLOW":
@@ -213,7 +225,10 @@ class SiteGateway:
             finally:
                 m.close()
 
-        d, _ = self.guarded(self.modbus_person or f"modbus:{self.site}", op, unit, params, apply, source="modbus")
+        try:
+            d, _ = self.guarded(self.modbus_person or f"modbus:{self.site}", op, unit, params, apply, source="modbus")
+        except Refused as e:                  # the guard couldn't judge: refuse, never pass the write through
+            raise modbus.ModbusError(modbus.DEVICE_FAILURE, e.body.get("error", "guard unavailable")) from None
         if d.verdict != "ALLOW":
             raise modbus.ModbusError(modbus.ILLEGAL_FUNCTION, d.headline)   # refused by policy
         return None
@@ -225,11 +240,13 @@ def _handler(gw: SiteGateway):
             h = self.headers.get("Authorization", "")
             person = gw.person_for(h[7:] if h.startswith("Bearer ") else None)
             if person is None:
-                self._send(401, {"error": "log in to the ColdGuard gateway"})
+                self._send(401, errors.body("BAD_REQUEST", "log in to the ColdGuard gateway"))
             return person
 
         def do_GET(self):
             path = self.path
+            if path == "/api/coldguard/health":   # answered even in fail-safe: the heartbeat checks we're alive
+                return self._send(200, {"ok": gw.failsafe is None, "failsafe": gw.failsafe, "site": gw.site})
             if path == "/api/info":
                 status, body = gw._up("GET", path)
                 return self._send(status, {**(body or {}), "guarded_by": "ColdGuard gateway"})
@@ -258,19 +275,19 @@ def _handler(gw: SiteGateway):
                 try:
                     r = gw.approve(str(body.get("evaluation", "")), person, str(body.get("reason", "")))
                 except (core.NotApproved, core.StaleDecision) as e:
-                    return self._send(409, {"error": str(e)})
+                    return self._send(errors.http("CONFLICT"), errors.body("CONFLICT", str(e)))
                 return self._send(200, r)
             try:
                 op, unit, params, upstream_path, clean = _parse(gw, parts, body)
             except Refused as e:
                 return self._send(e.status, e.body)
             except (KeyError, TypeError, ValueError) as e:
-                return self._send(400, {"error": f"malformed request: {e}"})
+                return self._send(errors.http("BAD_REQUEST"), errors.body("BAD_REQUEST", f"malformed request: {e}"))
 
             def apply():
                 status, r = gw._up("POST", upstream_path, clean)
                 if status != 200:
-                    raise Refused(502, {"error": "supervisor refused", "upstream": r})
+                    raise Refused(errors.http("UPSTREAM"), errors.body("UPSTREAM", "supervisor refused", upstream=r))
                 return r
 
             try:
@@ -280,7 +297,7 @@ def _handler(gw: SiteGateway):
             out = d.to_dict()
             if d.verdict == "ALLOW":
                 return self._send(200, {**out, "result": result})
-            return self._send(202 if d.verdict == "HOLD" else 403, out)
+            return self._send(202, out) if d.verdict == "HOLD" else self._send(errors.http("REFUSED"), {**out, "code": "REFUSED"})
 
     return H
 
@@ -357,6 +374,15 @@ class Gateway:
     def stop(self) -> None:
         for g in self.sites.values():
             g.stop()
+
+    def set_failsafe(self, reason: str) -> None:
+        """Fail closed at every site: nothing is judged or applied until a person clears it."""
+        for g in self.sites.values():
+            g.failsafe = reason
+
+    def clear_failsafe(self) -> None:
+        for g in self.sites.values():
+            g.failsafe = None
 
     def __enter__(self):
         return self.start()

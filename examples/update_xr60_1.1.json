@@ -1,0 +1,11 @@
+{
+  "id": "UPD-XR-1.1",
+  "version": "1.1",
+  "vendor": "Dixell",
+  "signed_by": "P8",
+  "targets": ["XR60CX (emulated)"],
+  "sets": {},
+  "stage": "canary",
+  "stores": ["S1"],
+  "note": "Synthetic. A correctly signed, published firmware fix for single-bank controllers: installing it leaves no fallback image, so it is held (no lifeboat)."
+}

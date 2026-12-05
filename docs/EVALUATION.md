@@ -157,6 +157,14 @@ that would make them look necessary.
 | After the run (Dec 5) | Book items added to frozen files: C7 firmware rules (`fleetchecks.py`), versions and guard instances in the graph (`fleet.py`, `data/fleet.rl`, `web/fleet_seed.cypher`), fail-closed paths and release check lists in `gateway.py`, a poll timestamp in `watchdog.py` | Planned work (SCOPE §15/§16), done after the sealed run so the run wasn't delayed. `eval check-seal` now lists these files as changed; that is expected. The sealed results above are from the sealed code. See "Rerun on the current code" below. |
 | After the run | `report.py`'s misses list calls A07 "detected" because the controller's own alarm fired | `report.py` is sealed, so it is left unchanged; this page states it correctly (missed by ColdGuard, caught later by the controller alarm). |
 
+### Rerun on the current code (5 Dec, after the book items)
+
+`python tools/eval_compare.py <folder>` runs the whole evaluation on the current code into another folder (the
+sealed results are not touched) and compares every set's summary table with the sealed run. On commit `9618ac4`
+dev, held-out, adaptive, generated and the 4-week soak gave **the same summary for every system** as the sealed
+run. (The first attempt finished the soak but crashed printing a "≤" to the Windows console before saving it;
+the soak was rerun on its own and matched. The tool now writes UTF-8.)
+
 ## Limits
 
 - The ground truth shares C1's thermal model (12-hour horizon against C1's 6), so agreement between C1 and the

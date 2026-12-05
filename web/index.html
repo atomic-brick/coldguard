@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColdGuard: a guard that knows what's in the fridge</title>
+<meta name="description" content="ColdGuard judges every change to a refrigeration controller by what the unit holds. Runs on Relate in your browser.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>ColdGuard</h1>
+  <p class="tag">A stolen password can still set a blood fridge to 20&nbsp;°C. ColdGuard asks the graph what's inside first.</p>
+  <p id="status" class="status">Loading the graph into Relate (WebAssembly)…</p>
+</header>
+
+<main>
+<section class="story">
+  <h2>The attack</h2>
+  <p>Thursday 07:30. An attacker has contractor P4's real password (phished). They log in to the hospital's
+     refrigeration gateway and set blood fridge <b>U07</b> to <b>20&nbsp;°C</b>. The login is valid, the contractor
+     really may change setpoints at this site, it's inside the maintenance window, and the controller accepts
+     anything up to 50&nbsp;°C. Every rule a typical system checks says yes.</p>
+  <p>ColdGuard follows the graph from the fridge to what it holds:
+     <code>U07 → batch B17 → red cell concentrate → blood_red_cells → EDQM 2–6&nbsp;°C</code>.</p>
+  <div class="quick">
+    <button data-scene="attack">Run the attack: U07 → 20 °C</button>
+    <button data-scene="ablation">Same attack, graph without contents edges</button>
+    <button data-scene="restock">Restock U07 with canned drinks, then 20 °C</button>
+    <button data-scene="reset" class="ghost">Reset the graph</button>
+  </div>
+</section>
+
+<section class="try">
+  <h2>Try any change</h2>
+  <form id="form">
+    <label>Who <select id="person"></select></label>
+    <label>Unit <select id="unit"></select></label>
+    <label>Setpoint °C <input id="sp" type="number" step="0.5" value="20"></label>
+    <label class="check"><input id="ablate" type="checkbox"> hide contents edges</label>
+    <button type="submit">Send to ColdGuard</button>
+  </form>
+  <div id="result" class="result" hidden></div>
+</section>
+
+<section class="ask">
+  <h2>Ask the graph</h2>
+  <p>The same Cypher the decision core runs. Read queries only; reset the graph any time.</p>
+  <div class="examples" id="examples"></div>
+  <textarea id="cypher" rows="6" spellcheck="false"></textarea>
+  <div class="row"><button id="run">Run query</button><span id="qinfo" class="muted"></span></div>
+  <div id="table" class="table"></div>
+</section>
+
+<section class="about">
+  <h2>What runs here</h2>
+  <ul>
+    <li>The fleet graph (149 nodes, 241 relationships: stores, racks, units, batches, products, temperature
+        requirements, people, roles, controllers, network routes) loaded into <b>Relate</b>'s WebAssembly build,
+        in memory, in this tab. Nothing is sent anywhere.</li>
+    <li>The setpoint rules of ColdGuard's decision core (controller range, authority path, maintenance window,
+        safe state, contents limit, gateway-bypass finding), using the core's own Cypher. They give the same
+        verdict as the Python core in all 605 cases we compare (every unit, 11 setpoints, 5 people).</li>
+    <li>Not here: the thermal model (how long until goods are harmed), fleet correlation, the gateway, the
+        watchdog. "Time to harm" below comes from the Python core, recorded.</li>
+    <li>Everything is synthetic: emulated controllers, made-up stores and stock. Requirements cite their
+        sources (EDQM, WHO, EU regulation) in the graph.</li>
+  </ul>
+  <p class="muted">Source and the full system: see the repository README. <span id="versions"></span></p>
+</section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

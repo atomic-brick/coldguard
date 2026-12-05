@@ -42,6 +42,21 @@ It builds the graph, starts the emulated fleet and the gateway, then runs every 
 a stolen contractor login, inside the maintenance window, sets unit U07 to 20°C. The controller would accept
 it. ColdGuard blocks it because of what is *inside* U07.
 
+### In the browser (no install)
+
+```
+python -m coldguard web          # then open http://127.0.0.1:8000/
+```
+
+The fleet graph loads into Relate's WebAssembly build (`@relate/relate-wasm` 1.5.0) in the tab, in under a
+second, and the setpoint rules run there on the decision core's own Cypher. Buttons replay the attack, the
+ablation and the restock; any person, unit and setpoint can be tried; an "Ask the graph" box runs read queries.
+`tools/web_parity.mjs` checks the browser's verdicts against the Python core: same verdict, check outcomes, paths
+and allowed range in all 605 cases (every unit, 11 setpoints, 5 people). Not in the browser: the thermal model
+(time to harm is shown as recorded from the Python core), fleet correlation, the gateway and the watchdog.
+`?recorded` shows only the recorded verdicts, which is also what appears if WebAssembly can't start.
+Tested in Chromium (desktop and phone width, light and dark).
+
 ## 4. Ask why (about 2 s)
 
 ```

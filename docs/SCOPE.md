@@ -417,6 +417,11 @@ pushed demo.
 | 8 | Dec 11 | README first screen + **Devpost README template** (Use case · How it uses Relate: mode, why this mode, what the graph models · Setup and run · Where the data lives), related-work "Short" block from `docs/RELATED_WORK.md`, agent-safety framing, video (≤ 1:50; one recorded session with a real coding agent over MCP is optional), Devpost text, AI disclosure, **`relate` topic**, repo made public. **Final submit by 18:00 IST.** | Submitted |
 | — | Dec 12 before 7:30 AM IST | Buffer only. | — |
 
+**Day 6 status (Dec 5):** browser demo built (`web/`, `python -m coldguard web`; parity with the Python core in
+605/605 cases; recorded-verdict fallback; Pages workflow ready, run at submission when the repo is public).
+Tested in Chromium only so far: Firefox and Safari still to check. OpenPLC, multi-version runs, #1137 repro and
+the rig are next.
+
 ---
 
 ## 10. Submission checklist (verified on relate.devpost.com, Dec 5)

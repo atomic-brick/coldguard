@@ -16,6 +16,7 @@ from coldguard.evaluation import main as ev  # noqa: E402
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")     # Windows consoles default to cp1252
     out = Path(sys.argv[1]).resolve()
     weeks = int(sys.argv[sys.argv.index("--soak-weeks") + 1]) if "--soak-weeks" in sys.argv else 4
     if out.exists():

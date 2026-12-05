@@ -5,3 +5,5 @@ __pycache__/
 .relate.writer
 runtime/
 *.egg-info/
+
+web/node_modules/

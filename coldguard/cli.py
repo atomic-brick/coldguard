@@ -9,6 +9,7 @@
   python -m coldguard verify-audit [SCENE]          recompute a scene's audit chain from key_0
   python -m coldguard mcp-config                    MCP client config for read-only access to the graph
   python -m coldguard aggregate                     merge every scene store into one fleet view (U4)
+  python -m coldguard web [--port 8000]             serve the browser demo (Relate in WebAssembly) locally
   python -m coldguard build-fleet                   rebuild data/fleet.rl, web/fleet_seed.cypher, data/devices.json
   python -m coldguard precheck                      check this machine can run everything
 """
@@ -308,6 +309,26 @@ def cmd_verify_audit(args) -> int:
     return 1 if bad else 0
 
 
+def cmd_web(args) -> int:
+    import functools
+    import http.server
+    web = store.ROOT / "web"
+    if not (web / "vendor" / "relate" / "relate_bg.wasm").exists():
+        _out("web/vendor/relate is missing: run  npm ci --prefix web  then  python tools/build_web.py")
+        return 1
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    handler = functools.partial(Quiet, directory=str(web))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler) as srv:
+        _out(f"Browser demo: http://127.0.0.1:{args.port}/   (Ctrl+C to stop; ?recorded shows the recorded verdicts)")
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            pass
+    return 0
+
+
 def cmd_mcp_config(args) -> int:
     import json
     target = Path(args.store).resolve() if args.store else store.FLEET_RL
@@ -572,6 +593,9 @@ def main(argv: list[str] | None = None) -> int:
     mc.add_argument("--store")
     mc.set_defaults(fn=cmd_mcp_config)
     sub.add_parser("aggregate", help="merge scene stores into one fleet view").set_defaults(fn=cmd_aggregate)
+    wb = sub.add_parser("web", help="serve the browser demo locally")
+    wb.add_argument("--port", type=int, default=8000)
+    wb.set_defaults(fn=cmd_web)
     ev = sub.add_parser("eval", help="the evaluation: seal the plan and predictions, check the seal, run it")
     ev.add_argument("action", choices=["seal", "check-seal", "run"])
     ev.add_argument("--sets", nargs="*", choices=["dev", "heldout", "adaptive", "generated"])

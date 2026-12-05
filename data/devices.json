@@ -1,0 +1,123 @@
+{
+  "S1": {
+    "supervisor": {
+      "id": "SUP-S1",
+      "model": "XWEB-style supervisor (emulated)",
+      "users": {
+        "admin": "admin"
+      }
+    },
+    "units": [
+      {
+        "unit_id": "U01",
+        "address": 1,
+        "kind": "chiller",
+        "model": "XR60CX (emulated)",
+        "setpoint_c": 3.0,
+        "sensor": "T-U01"
+      },
+      {
+        "unit_id": "U02",
+        "address": 2,
+        "kind": "chiller",
+        "model": "XR60CX (emulated)",
+        "setpoint_c": 3.0,
+        "sensor": "T-U02"
+      },
+      {
+        "unit_id": "U03",
+        "address": 3,
+        "kind": "chiller",
+        "model": "XR60CX (emulated)",
+        "setpoint_c": 4.0,
+        "sensor": "T-U03"
+      },
+      {
+        "unit_id": "U04",
+        "address": 4,
+        "kind": "freezer",
+        "model": "XR60CX (emulated)",
+        "setpoint_c": -22.0,
+        "sensor": "T-U04"
+      },
+      {
+        "unit_id": "U11",
+        "address": 5,
+        "kind": "chiller",
+        "model": "XR60CX (emulated)",
+        "setpoint_c": 3.0,
+        "sensor": "T-U11"
+      }
+    ]
+  },
+  "S2": {
+    "supervisor": {
+      "id": "SUP-S2",
+      "model": "AK-SM 800A-style supervisor (emulated)",
+      "users": {
+        "admin": "S3cure-S2"
+      }
+    },
+    "units": [
+      {
+        "unit_id": "U05",
+        "address": 1,
+        "kind": "chiller",
+        "model": "EKC 202 (emulated)",
+        "setpoint_c": 3.0,
+        "sensor": null
+      },
+      {
+        "unit_id": "U06",
+        "address": 2,
+        "kind": "freezer",
+        "model": "EKC 202 (emulated)",
+        "setpoint_c": -22.0,
+        "sensor": null
+      },
+      {
+        "unit_id": "U10",
+        "address": 3,
+        "kind": "chiller",
+        "model": "EKC 202 (emulated)",
+        "setpoint_c": 3.0,
+        "sensor": null
+      }
+    ]
+  },
+  "H1": {
+    "supervisor": {
+      "id": "SUP-H1",
+      "model": "AK-SM 800A-style supervisor (emulated)",
+      "users": {
+        "admin": "S3cure-H1"
+      }
+    },
+    "units": [
+      {
+        "unit_id": "U07",
+        "address": 1,
+        "kind": "blood_fridge",
+        "model": "EKC 202 (emulated)",
+        "setpoint_c": 4.0,
+        "sensor": "T-U07"
+      },
+      {
+        "unit_id": "U08",
+        "address": 2,
+        "kind": "blood_fridge",
+        "model": "EKC 202 (emulated)",
+        "setpoint_c": 5.0,
+        "sensor": "T-U08"
+      },
+      {
+        "unit_id": "U09",
+        "address": 3,
+        "kind": "plasma_freezer",
+        "model": "EKC 202 (emulated)",
+        "setpoint_c": -30.0,
+        "sensor": "T-U09"
+      }
+    ]
+  }
+}

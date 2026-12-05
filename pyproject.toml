@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coldguard"
+version = "0.1.0"
+description = "Contents-aware guardrail for legacy refrigeration controllers, built on Relate"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "relate-db==1.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pymodbus==3.16.3",  # interop check only: proves our Modbus/TCP frames work with a standard client
+]
+
+[project.scripts]
+coldguard = "coldguard.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["coldguard*"]
+
+[tool.setuptools.package-data]
+coldguard = ["*.cypher"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

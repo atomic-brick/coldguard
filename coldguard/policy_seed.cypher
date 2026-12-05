@@ -56,6 +56,8 @@ UNWIND [
    source:'EDQM Guide 22nd ed. §4.2.4 (with agitation)'},
   {cat:'blood_plasma', id:'edqm_ffp', min_c:-80.0, max_c:-25.0, tol_c:7.0, max_excursion_min:null,
    source:'EDQM Guide 22nd ed. §4.2.5 (≤ −25°C 36 months, −18 to −25°C 3 months)'},
+  {cat:'beverages', id:'quality_beverages', min_c:0.0, max_c:25.0, tol_c:0.0, max_excursion_min:null,
+   source:'Illustrative quality limit for canned drinks (not a regulation)'},
   {cat:'insulin', id:'fda_insulin', min_c:2.0, max_c:8.0, tol_c:0.0, max_excursion_min:null,
    source:'FDA insulin storage: unopened 2–8°C, discard if frozen'}
 ] AS r

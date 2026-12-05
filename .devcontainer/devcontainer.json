@@ -1,0 +1,11 @@
+{
+  "name": "ColdGuard",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install -e '.[dev]' && python -m coldguard precheck || true",
+  "forwardPorts": [],
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python"]
+    }
+  }
+}

@@ -4,3 +4,4 @@ __pycache__/
 .relate.lock
 .relate.writer
 runtime/
+*.egg-info/

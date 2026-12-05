@@ -47,12 +47,18 @@ def make_controller(spec: dict, t_amb: float = 22.0) -> CaseController:
 
 class SiteEmulator:
     def __init__(self, site_id: str, spec: dict, *, speed: float = 60.0, host: str = "127.0.0.1",
-                 t_amb: float = 22.0):
+                 t_amb: float = 22.0, plc: dict | None = None):
+        """plc: {unit_id: "host:port"} puts those units on a real OpenPLC runtime (coldguard/sim/plc.py)."""
         self.site_id, self.host, self.speed = site_id, host, speed
         self.supervisor = dict(spec["supervisor"])
         self.users = dict(self.supervisor.pop("users"))
         self.lock = threading.RLock()
         self.units = {u["unit_id"]: make_controller(u, t_amb) for u in spec["units"]}
+        for uid, endpoint in (plc or {}).items():
+            if uid in self.units:
+                from coldguard.sim.plc import PLCController
+                spec_u = next(u for u in spec["units"] if u["unit_id"] == uid)
+                self.units[uid] = PLCController(spec_u, endpoint, t_amb)
         self.by_address = {c.address: c for c in self.units.values()}
         if len(self.by_address) != len(self.units):
             raise ValueError(f"{site_id}: duplicate Modbus address")
@@ -101,6 +107,9 @@ class SiteEmulator:
         if self._clock:
             self._clock.join(timeout=5)
         self._threads.clear()
+        for c in self.units.values():
+            if hasattr(c, "close"):
+                c.close()
 
     def _run_clock(self, period: float = 0.25) -> None:
         last = time.monotonic()
@@ -346,8 +355,8 @@ def _supervisor_handler(site: SiteEmulator):
 class Fleet:
     """All sites' emulators, started together."""
 
-    def __init__(self, devices: dict, *, speed: float = 60.0, host: str = "127.0.0.1"):
-        self.sites = {sid: SiteEmulator(sid, spec, speed=speed, host=host) for sid, spec in devices.items()}
+    def __init__(self, devices: dict, *, speed: float = 60.0, host: str = "127.0.0.1", plc: dict | None = None):
+        self.sites = {sid: SiteEmulator(sid, spec, speed=speed, host=host, plc=plc) for sid, spec in devices.items()}
 
     def start(self, clock: bool = True) -> "Fleet":
         for s in self.sites.values():

@@ -19,7 +19,7 @@ from coldguard import store
 from coldguard.gateway import Gateway
 from coldguard.graphworker import GraphWorker
 from coldguard.protocols.modbus import ModbusClient
-from coldguard.protocols.registers import BY_NAME, decode
+from coldguard.protocols.registers import BY_NAME, decode, encode
 from coldguard.sim.emulator import Fleet, call
 from coldguard.watchdog import Watchdog
 
@@ -44,14 +44,14 @@ class Env:
 
 
 @contextlib.contextmanager
-def environment(name: str = "test", ablate: frozenset = frozenset(), speed: float = 60.0):
+def environment(name: str = "test", ablate: frozenset = frozenset(), speed: float = 60.0, plc: dict | None = None):
     path = store.RUNTIME / "scenes" / name
     audit_dir = store.RUNTIME / "audit" / name
     if audit_dir.exists():
         shutil.rmtree(audit_dir)
     chain = audit.Chain(audit_dir)
     worker = GraphWorker(lambda: store.fresh_live(path))
-    fleet = Fleet(store.devices(), speed=speed).start(clock=False)
+    fleet = Fleet(store.devices(), speed=speed, plc=plc).start(clock=False)
     gw = Gateway(fleet, worker, fleet_data.GATEWAY_PASSWORDS, store.devices(), clock=lambda: SCENE_TIME,
                  ablate=ablate, audit=chain).start()
     dog = Watchdog(fleet, worker, audit=chain, start=SCENE_TIME)
@@ -336,5 +336,60 @@ def failsafe(out: Callable[[str], None] = print) -> dict:
         return {"refused": s, "code": b.get("code"), "after_clear": b2["verdict"]}
 
 
-SCENES.update({"bypass": bypass, "lying": lying, "approvals": approvals, "agent": agent,
+PLC_ENDPOINT = "127.0.0.1:502"
+
+
+def _plc_setpoint(endpoint: str = PLC_ENDPOINT) -> float:
+    host, port = endpoint.rsplit(":", 1)
+    m = ModbusClient(host, int(port))
+    try:
+        return decode(BY_NAME["setpoint_c"], m.read_holding(1, 0, 1)[0])
+    finally:
+        m.close()
+
+
+def openplc(out: Callable[[str], None] = print, endpoint: str = PLC_ENDPOINT) -> dict:
+    """U07's controller is a real OpenPLC runtime running plc/refrigeration.st (hardware-in-the-loop)."""
+    from coldguard.sim.plc import PLCUnavailable
+    try:
+        ctx = environment("openplc", plc={"U07": endpoint})
+        env = ctx.__enter__()
+    except (PLCUnavailable, OSError) as e:
+        out(f"  Skipped: {e}. Start OpenPLC and run  python tools/openplc_load.py  (see plc/README.md).")
+        return {"skipped": str(e)}
+    try:
+        fleet, gw, worker = env
+        u07 = fleet.sites["H1"].units["U07"]
+        out(f"  U07 (blood fridge, 42 bags of red cells) is controlled by OpenPLC Runtime v3 at {endpoint},")
+        out("  running our Structured Text program. ColdGuard's thermal model plays the fridge around it.")
+        env.poll(30)
+        out(f"  30 min later: air {u07.true_air_c:.1f}°C, {u07.state}, compressor {'on' if u07.compressor else 'off'}, "
+            f"setpoint in the PLC {_plc_setpoint(endpoint):g}°C, restart delay {u07.cfg.comp_min_off_min} min "
+            "(written by the watchdog)")
+        h1 = gw.sites["H1"]
+        url = h1.urls["supervisor"] + "/api/units/U07/params"
+        s1, b1 = call("POST", url, {"setpoint_c": 20}, _login(h1, STOLEN))
+        out(f"  Stolen contractor login, U07 -> 20°C through the gateway: HTTP {s1} {b1['verdict']}  {b1['headline']}")
+        out(f"      setpoint in the PLC: {_plc_setpoint(endpoint):g}°C")
+        s2, b2 = call("POST", url, {"setpoint_c": 4.5}, _login(h1, LAB_MANAGER))
+        out(f"  Lab manager P3, U07 -> 4.5°C: HTTP {s2} {b2['verdict']}; setpoint in the PLC: {_plc_setpoint(endpoint):g}°C")
+        out(f"  Attacker skips the gateway and writes 20°C straight to the PLC's own Modbus port ({endpoint}):")
+        host, port = endpoint.rsplit(":", 1)
+        m = ModbusClient(host, int(port))
+        try:
+            m.write_single(1, 0, encode(BY_NAME["setpoint_c"], 20.0))
+        finally:
+            m.close()
+        out(f"      setpoint in the PLC: {_plc_setpoint(endpoint):g}°C")
+        events = [e for e in env.poll(5) if e["unit"] == "U07"]
+        _events(out, events)
+        after = _plc_setpoint(endpoint)
+        out(f"  Setpoint in the PLC after the watchdog's poll: {after:g}°C. Air {u07.true_air_c:.1f}°C.")
+        return {"verdicts": [b1["verdict"], b2["verdict"]], "watchdog": [e["verdict"] for e in events],
+                "plc_setpoint": after}
+    finally:
+        ctx.__exit__(None, None, None)
+
+
+SCENES.update({"bypass": bypass, "lying": lying, "approvals": approvals, "agent": agent, "openplc": openplc,
                "guard-update": guard_update, "failsafe": failsafe})

@@ -127,6 +127,7 @@ def cmd_demo(args) -> int:
 
 
 SCENE_ORDER = ["attack", "ablation", "restock", "bypass", "lying", "approvals", "agent", "guard-update", "failsafe"]
+OPTIONAL_SCENES = ["openplc"]          # needs a local OpenPLC runtime (plc/README.md); not part of `demo`
 
 
 def _scenes(names: list[str]) -> None:
@@ -139,7 +140,8 @@ def _scenes(names: list[str]) -> None:
               "approvals": "Approvals and break-glass: independent authority paths",
               "agent": "AI agent: reads the graph over read-only MCP, acts through the gateway",
               "guard-update": "ColdGuard's own updates: dropped checks are held, a broken release rolls back",
-              "failsafe": "Self-watchdog: the guard fails closed when it can't judge"}
+              "failsafe": "Self-watchdog: the guard fails closed when it can't judge",
+              "openplc": "OpenPLC tier: U07 on a real PLC runtime, through the gateway and around it"}
     for name in names:
         _out()
         _out(f"  == {titles[name]} ==")
@@ -172,7 +174,7 @@ def _scene_stores() -> list[Path]:
     root = store.RUNTIME / "scenes"
     if not root.exists():
         return []
-    return sorted((p for p in root.iterdir() if p.is_dir() and p.name in SCENE_ORDER), key=lambda p: p.stat().st_mtime)
+    return sorted((p for p in root.iterdir() if p.is_dir() and p.name in SCENE_ORDER + OPTIONAL_SCENES), key=lambda p: p.stat().st_mtime)
 
 
 def cmd_why(args) -> int:
@@ -573,7 +575,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--speed", type=float, default=60.0, help="simulated seconds per real second (default 60)")
     d.set_defaults(fn=cmd_demo)
     sc = sub.add_parser("scene", help="run demo scenes end to end through the gateway")
-    sc.add_argument("names", nargs="*", choices=SCENE_ORDER)
+    sc.add_argument("names", nargs="*", choices=SCENE_ORDER + OPTIONAL_SCENES)
     sc.set_defaults(fn=cmd_scene)
     w = sub.add_parser("why", help="explain the decisions about a unit, a site or an evaluation id")
     w.add_argument("key", help="a unit (U07), a site (H1) or an evaluation id (EV-000001)")

@@ -1,0 +1,20 @@
+# OpenPLC Runtime v3, unmodified, built from its own Dockerfile at a pinned commit (the repo is archived).
+# Ports are bound to this machine only. No --privileged.
+#   docker compose -f plc/docker-compose.yml up -d --build
+#   python tools/openplc_load.py            # uploads, compiles and starts plc/refrigeration.st
+#   python -m coldguard scene openplc
+# Status: written from OpenPLC's Dockerfile, not yet run (no Docker on the development machine; the tested
+# path is the WSL install in plc/README.md).
+services:
+  openplc:
+    build:
+      context: https://github.com/thiagoralves/OpenPLC_v3.git#b5d41356dab4aeadca0dd7ca64ba542f870b595d
+    container_name: coldguard-openplc
+    ports:
+      - "127.0.0.1:8080:8080"   # OpenPLC web UI (factory login openplc/openplc: change it on anything but a lab)
+      - "127.0.0.1:502:502"     # Modbus/TCP
+    volumes:
+      - openplc-data:/docker_persistent
+    restart: "no"
+volumes:
+  openplc-data:

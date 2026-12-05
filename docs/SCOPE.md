@@ -419,8 +419,11 @@ pushed demo.
 
 **Day 6 status (Dec 5):** browser demo built (`web/`, `python -m coldguard web`; parity with the Python core in
 605/605 cases; recorded-verdict fallback; Pages workflow ready, run at submission when the repo is public).
-Tested in Chromium only so far: Firefox and Safari still to check. OpenPLC, multi-version runs, #1137 repro and
-the rig are next.
+Tested in Chromium only so far: Firefox and Safari still to check. **OpenPLC tier done** (`plc/`): U07 on a real
+OpenPLC Runtime v3 running `refrigeration.st` (hardware-in-the-loop with our thermal model), same behaviour as the
+emulated controller (`tools/plc_parity.py`), and the gateway and watchdog work on it unchanged (`scene openplc`).
+The docker compose recipe is written but not run (no Docker here). Multi-version runs, the #1137 repro and the
+rig are next. OpenPLC CVEs (§14) are still unverified and not used.
 
 ---
 

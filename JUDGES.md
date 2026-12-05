@@ -91,6 +91,7 @@ Restock U07 with drinks and the same 20°C change is allowed (`python -m coldgua
 | `python -m coldguard scene agent` | an AI operations agent reads the graph over read-only MCP, overreaches, gets the allowed range back, corrects itself; its delegation is a graph path `(:Agent)-[:ACTS_FOR {until, ops}]->(:Person)` | `coldguard/agent.py` |
 | `python -m coldguard scene guard-update` | ColdGuard's own release 1.1 drops the shared-rack check: held, with the exposed batches listed; a broken 1.2 fails its self-test and rolls back | `coldguard/guardupdate.py` |
 | `python -m coldguard scene failsafe` | the graph hangs, the heartbeat misses, every gateway refuses with 503 until a person clears it | `coldguard/selfwatch.py` |
+| `python -m coldguard scene openplc` | optional, needs OpenPLC ([plc/README.md](plc/README.md)): U07 runs on a real OpenPLC Runtime v3 with our Structured Text program; the stolen-login 20°C is blocked, a lab change lands in the PLC, and 20°C written straight to the PLC's Modbus port is reverted by the watchdog | `plc/refrigeration.st`, `coldguard/sim/plc.py` |
 | `python -m coldguard triage` | which supervisor to fix first (exposure × what sits behind it) | `coldguard/fleetchecks.py` |
 | `python -m coldguard update-gate examples/update_defrost_2.1.json` | a correctly signed vendor update blocked because it would harm plasma at one site | `fleetchecks.py` |
 | `python -m coldguard update-gate examples/update_firmware_2.2.json` | staged rollout: skipping the canary is blocked | `fleetchecks.py` |

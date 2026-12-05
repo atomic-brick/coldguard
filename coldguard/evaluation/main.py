@@ -26,9 +26,7 @@ def _sha(path: Path) -> str:
     """Text files are hashed with LF line endings, so a checkout with CRLF (Windows) gives the same hash."""
     data = path.read_bytes()
     if path.suffix != ".rl":
-        data = data.replace(b"
-", b"
-")
+        data = data.replace(b"\r\n", b"\n")
     return hashlib.sha256(data).hexdigest()
 
 

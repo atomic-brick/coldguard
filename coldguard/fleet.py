@@ -102,11 +102,16 @@ MAY_CHANGE = [
 PERSON_SITE = {"P1": "S1", "P2": "S2", "P3": "H1", "P6": "S1"}
 DELEGATIONS = [("P6", "P1", "2026-12-31")]  # P6 acts for P1 until the date
 
+# AI agents act only through a human who delegated them: a narrower set of operations, and an expiry.
+AGENTS = [  # agent, name, acts for, until, operations
+    ("A1", "Lab operations agent (AI)", "P3", "2026-12-31", ["set_setpoint", "start_defrost"]),
+]
+
 VENDORS = ["Danfoss", "Dixell", "CoolTech Services"]
 
 # Gateway accounts. The gateway authenticates people (graph Person ids), not devices. Synthetic demo
 # credentials for the emulated fleet only.
-GATEWAY_PASSWORDS = {pid: f"demo-{pid.lower()}" for pid, *_ in PEOPLE}
+GATEWAY_PASSWORDS = {i: f"demo-{i.lower()}" for i in [p[0] for p in PEOPLE] + [a[0] for a in AGENTS]}
 
 SENSORS = [  # independent sensors (ring 3): units without one are flagged
     ("T-U01", "U01"), ("T-U02", "U02"), ("T-U03", "U03"), ("T-U04", "U04"), ("T-U11", "U11"),
@@ -180,6 +185,9 @@ CREATE (r)-[:MAY_CHANGE {ops: m.ops}]->(s);
 UNWIND $person_site AS ps MATCH (p:Person {id: ps.person}), (s:Store {id: ps.site})
 CREATE (p)-[:ASSIGNED_TO]->(s);
 
+UNWIND $agents AS a MATCH (p:Person {id: a.for})
+CREATE (:Agent {id: a.id, name: a.name})-[:ACTS_FOR {until: date(a.until), ops: a.ops}]->(p);
+
 UNWIND $delegations AS d MATCH (a:Person {id: d.delegate}), (b:Person {id: d.principal})
 CREATE (a)-[:DELEGATED_BY {until: date(d.until)}]->(b);
 
@@ -234,6 +242,7 @@ def params() -> dict:
         "may_change": [{"role": r, "site": s, "ops": ops} for r, s, ops in MAY_CHANGE],
         "person_site": [{"person": p, "site": s} for p, s in PERSON_SITE.items()],
         "delegations": [{"delegate": a, "principal": b, "until": d} for a, b, d in DELEGATIONS],
+        "agents": [{"id": i, "name": n, "for": f, "until": u, "ops": ops} for i, n, f, u, ops in AGENTS],
         "sensors": [{"id": i, "unit": u} for i, u in SENSORS],
         "net_nodes": [{"id": i, "kind": k} for i, k in NET_NODES],
         "routes": [{"src": a, "dst": b, "via": v} for a, b, v in ROUTES],

@@ -1,7 +1,14 @@
 """ColdGuard command line.
 
   python -m coldguard demo [--serve] [--speed N]   graph + emulated fleet + the three scenes, one command
-  python -m coldguard scene attack|restock|ablation one scene, end to end through the gateway
+  python -m coldguard scene [NAME ...]             scenes end to end (attack ablation restock bypass lying approvals agent)
+  python -m coldguard why U07 | EV-000001          why was it blocked? verdicts, evidence paths, approvals, audit hash
+  python -m coldguard triage                        C8: rank sites by exposure x what sits behind them
+  python -m coldguard update-gate FILE.json         C7: judge a vendor update before rollout
+  python -m coldguard policy-check FILE.cypher      C11: does a new policy weaken any protection?
+  python -m coldguard verify-audit [SCENE]          recompute a scene's audit chain from key_0
+  python -m coldguard mcp-config                    MCP client config for read-only access to the graph
+  python -m coldguard aggregate                     merge every scene store into one fleet view (U4)
   python -m coldguard build-fleet                   rebuild data/fleet.rl, web/fleet_seed.cypher, data/devices.json
   python -m coldguard precheck                      check this machine can run everything
 """
@@ -9,9 +16,11 @@
 from __future__ import annotations
 
 import argparse
+import os
 import platform
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import time
@@ -99,7 +108,7 @@ def cmd_demo(args) -> int:
         conn.close()
         conn = None
         _out("[5/5] Scenes  every request goes over HTTP through the ColdGuard gateway to the emulated fleet")
-        _scenes(["attack", "ablation", "restock"])
+        _scenes(SCENE_ORDER)
         if args.serve:
             _out("Serving. Ctrl+C to stop.")
             try:
@@ -116,11 +125,18 @@ def cmd_demo(args) -> int:
     return 0
 
 
+SCENE_ORDER = ["attack", "ablation", "restock", "bypass", "lying", "approvals", "agent"]
+
+
 def _scenes(names: list[str]) -> None:
     from coldguard.scenes import SCENES
     titles = {"attack": "Key scene: valid login, harmful setpoint",
               "ablation": "Ablation: the same attack without the contents edges",
-              "restock": "Restock: same unit, same person, same command, different contents"}
+              "restock": "Restock: same unit, same person, same command, different contents",
+              "bypass": "Bypass: a change that never passes the gateway (watchdog)",
+              "lying": "Lying controller: only the independent sensor tells the truth (watchdog)",
+              "approvals": "Approvals and break-glass: independent authority paths",
+              "agent": "AI agent: reads the graph over read-only MCP, acts through the gateway"}
     for name in names:
         _out()
         _out(f"  == {titles[name]} ==")
@@ -130,7 +146,195 @@ def _scenes(names: list[str]) -> None:
 
 def cmd_scene(args) -> int:
     _ensure_artefacts()
-    _scenes(args.names or ["attack", "ablation", "restock"])
+    _scenes(args.names or SCENE_ORDER)
+    _out("Ask why:  python -m coldguard why U07")
+    return 0
+
+
+# ---- why ------------------------------------------------------------------------------------------------
+Q_WHY = """
+MATCH (e:Evaluation)-[:OF]->(c:Change)
+WHERE e.id = $key OR EXISTS { (c)-[:ON]->(:Unit {id: $key}) } OR EXISTS { (c)-[:ON]->(:Store {id: $key}) }
+OPTIONAL MATCH (c)-[:BY]->(who)
+OPTIONAL MATCH (c)-[:PART_OF]->(i:Incident)
+OPTIONAL MATCH (a:Approval)-[:APPROVES]->(e)
+RETURN e.id AS id, e.verdict AS verdict, e.headline AS headline, e.detail AS detail, e.at_iso AS at, e.seq AS seq,
+       e.hash AS hash, c.op AS op, c.params AS params, c.source AS source, c.status AS status, who.id AS who,
+       collect(DISTINCT i.id) AS incidents, collect(DISTINCT {by: a.by, reason: a.reason, path: a.path}) AS approvals
+ORDER BY e.seq
+"""
+
+
+def _scene_stores() -> list[Path]:
+    root = store.RUNTIME / "scenes"
+    if not root.exists():
+        return []
+    return sorted((p for p in root.iterdir() if p.is_dir() and p.name in SCENE_ORDER), key=lambda p: p.stat().st_mtime)
+
+
+def cmd_why(args) -> int:
+    import json
+    stores = [Path(args.store)] if args.store else _scene_stores()
+    if not stores:
+        _out("No decisions recorded yet, so running the key scene first (about 5 s):")
+        _ensure_artefacts()
+        _scenes(["attack"])
+        stores = _scene_stores()
+    found = 0
+    for path in stores:
+        conn = graphio.connect(path, read_only=True)
+        try:
+            rows = conn.execute(Q_WHY, {"key": args.key}).fetchall()
+        finally:
+            conn.close()
+        for r in rows:
+            found += 1
+            d = json.loads(r["detail"] or "{}")
+            _out(f"[{path.name}] {r['id']}  {r['verdict']}  {r['at']}  {r['op']} {r['params']} by {r['who'] or r['source']}")
+            _out(f"    {r['headline']}")
+            for c in d.get("checks", []):
+                mark = {"GREEN": "ok ", "RED": "RED", "AMBER": "AMB", "INFO": "   "}.get(c.get("outcome"), "   ")
+                _out(f"    {mark} {c['id']:<4}{c.get('reason', '')}")
+                for path_ in c.get("paths", [])[:2]:
+                    _out(f"             {' -> '.join(map(str, path_))}")
+            if d.get("allowed", {}).get("setpoint_c"):
+                lo, hi = d["allowed"]["setpoint_c"]
+                _out(f"    allowed setpoint today: {lo:g}..{hi:g}°C")
+            for h in d.get("time_to_harm", []):
+                if h.get("harm_min") is not None:
+                    _out(f"    time to harm: {h['batch']} {h['product']} after {h['harm_min']:g} min "
+                         f"(leaves its limits after {h['leaves_band_min']:g} min), EUR {h['value_eur']:,}")
+            for f in d.get("findings", []):
+                _out(f"    note {f['id']}: {f['reason']}: {' -> '.join(f['paths'][0])}")
+            for a in r["approvals"]:
+                if a.get("by"):
+                    _out(f"    approved by {a['by']} via {' -> '.join(json.loads(a['path']))}: {a['reason']}")
+            if r["incidents"]:
+                _out(f"    incident: {', '.join(r['incidents'])}")
+            if r["hash"]:
+                _out(f"    audit: entry {r['seq']}, hash {r['hash'][:16]}…")
+            _out()
+    if not found:
+        _out(f"No decisions about {args.key}.")
+        return 1
+    _out("The full record is in the graph: (:Evaluation)-[:OF]->(:Change)-[:ON]->(:Unit), (:Evaluation)-[:CITES]->(evidence).")
+    return 0
+
+
+# ---- fleet checks ---------------------------------------------------------------------------------------
+def _fleet_conn():
+    _ensure_artefacts()
+    tmp = Path(tempfile.mkdtemp(prefix="coldguard-"))
+    conn = graphio.connect(tmp / "s")
+    graphio.load_seed(conn, store.SEED.read_text(encoding="utf-8"))
+    return conn, tmp
+
+
+def cmd_triage(args) -> int:
+    from coldguard.fleetchecks import triage
+    conn, tmp = _fleet_conn()
+    try:
+        _out("C8 exposure triage: what an attacker reaches through each supervisor\n")
+        for i, r in enumerate(triage(conn), 1):
+            _out(f"{i}. {r['supervisor']}  {r['name']}: {r['units']} units, EUR {r['value_eur'] or 0:,} of stock, "
+                 f"criticality {r['criticality']} ({', '.join(r['categories'])})")
+            _out(f"   exposure: {'; '.join(r['reasons']) or 'none found'}")
+    finally:
+        conn.close()
+        shutil.rmtree(tmp, ignore_errors=True)
+    return 0
+
+
+def cmd_update_gate(args) -> int:
+    import json
+    from coldguard.fleetchecks import assess_update
+    from coldguard.scenes import SCENE_TIME
+    conn, tmp = _fleet_conn()
+    try:
+        update = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        for stage in update.pop("stages", None) or [update.get("stage")]:
+            if isinstance(stage, dict):
+                update.update(stage)
+            r = assess_update(conn, update, at=SCENE_TIME)
+            br = r["blast_radius"]
+            _out(f"C7 {update['id']} stage {r['stage']}: {r['verdict']}  {r['headline']}")
+            _out(f"   blast radius: {len(br['units'])} units at {', '.join(br['sites'])}, batches "
+                 f"{', '.join(br['batches'])}, EUR {br['value_eur']:,}")
+            for u in r["units"]:
+                if u["verdict"] != "ALLOW":
+                    _out(f"   {u['unit']} ({u['site']}): {u['verdict']}  {u['headline']}")
+                    for p in u["paths"][:1]:
+                        _out(f"      {' -> '.join(p)}")
+    finally:
+        conn.close()
+        shutil.rmtree(tmp, ignore_errors=True)
+    return 0 if r["verdict"] == "ALLOW" else 1
+
+
+def cmd_policy_check(args) -> int:
+    from coldguard.fleetchecks import policy_check
+    conn, tmp = _fleet_conn()
+    try:
+        r = policy_check(conn, Path(args.file).read_text(encoding="utf-8"))
+        _out(f"C11 policy check: {r['verdict']}  {r['headline']}")
+        for w in r["weakens"]:
+            _out(f"   weakens:  {w}")
+        for t in r["tightens"]:
+            _out(f"   tightens: {t}")
+    finally:
+        conn.close()
+        shutil.rmtree(tmp, ignore_errors=True)
+    return 0 if r["verdict"] == "ALLOW" else 1
+
+
+def cmd_verify_audit(args) -> int:
+    from coldguard import audit
+    names = [args.scene] if args.scene else [p.name for p in _scene_stores()]
+    if not names:
+        _out("No scene stores yet: run  python -m coldguard scene")
+        return 1
+    bad = 0
+    for name in names:
+        adir = store.RUNTIME / "audit" / name
+        conn = graphio.connect(store.RUNTIME / "scenes" / name, read_only=True)
+        try:
+            ok, msg = audit.verify(conn, bytes.fromhex((adir / "audit_key0.hex").read_text()), adir / "checkpoints.jsonl")
+        finally:
+            conn.close()
+        _out(f"  {'PASS' if ok else 'FAIL'}  {name:<10} {msg}")
+        bad += not ok
+    return 1 if bad else 0
+
+
+def cmd_mcp_config(args) -> int:
+    import json
+    target = Path(args.store).resolve() if args.store else store.FLEET_RL
+    exe = graphio.relate_cli() or "relate"
+    _out(json.dumps({"mcpServers": {"coldguard": {
+        "command": exe, "args": ["serve", "--mcp", "stdio", "--read-only", "--database", str(target)]}}}, indent=2))
+    _out("\nRead-only: the server exposes only read_cypher and get_schema; writes are refused.", )
+    if not graphio.relate_cli():
+        _out("The Relate CLI isn't on PATH. Install it from https://relatedb.ai (optional; everything else works without it).")
+    return 0
+
+
+def cmd_aggregate(args) -> int:
+    from coldguard.aggregate import aggregate
+    stores = {p.name: p for p in _scene_stores()}
+    if not stores:
+        _out("No scene stores yet: run  python -m coldguard scene")
+        return 1
+    dest = store.RUNTIME / "fleet_aggregate"
+    conn = store.fresh_live(dest)
+    try:
+        n = aggregate(stores, conn)
+        rows = conn.execute("MATCH (e:Evaluation) RETURN e.source AS source, e.verdict AS verdict, count(*) AS n "
+                            "ORDER BY source, verdict").fetchall()
+    finally:
+        conn.close()
+    _out(f"Merged {len(stores)} stores into {dest.relative_to(store.ROOT)}: {n['nodes']} nodes, {n['relationships']} relationships")
+    for r in rows:
+        _out(f"   {r['source']:<10} {r['verdict']:<11} {r['n']}")
     return 0
 
 
@@ -198,15 +402,121 @@ def cmd_precheck(args) -> int:
             raise FileNotFoundError("relate CLI not on PATH (optional: only for MCP/clone extras)")
         return exe
 
+    def subproc_read(path: Path) -> str:
+        code = ("import relate, sys; c = relate.connect(sys.argv[1], read_only=True); "
+                "print(c.execute('MATCH (n) RETURN count(n) AS n').fetchall()[0]['n'])")
+        r = subprocess.run([sys.executable, "-c", code, str(path)], capture_output=True, text=True, timeout=60)
+        return (r.stdout + r.stderr).strip()
+
+    def dry_run():
+        tmp = Path(tempfile.mkdtemp(prefix="coldguard-precheck-"))
+        try:
+            c = graphio.connect(tmp / "s")
+            graphio.load_seed(c, store.SEED.read_text(encoding="utf-8"))
+            c.autocommit = False
+            c.execute("MATCH (u:Unit {id: 'U07'}) SET u.setpoint_c = 20.0")
+            inside = c.execute("MATCH (u:Unit {id: 'U07'}) RETURN u.setpoint_c AS s").fetchall()[0]["s"]
+            c.rollback()
+            c.autocommit = True
+            after = c.execute("MATCH (u:Unit {id: 'U07'}) RETURN u.setpoint_c AS s").fetchall()[0]["s"]
+            path = c.execute("MATCH p = (:NetNode {id: 'Internet'})-[:ROUTES_TO]->+(:NetNode {id: 'SUP-S2'}) "
+                             "WHERE none(n IN nodes(p) WHERE n.kind = 'gateway') "
+                             "RETURN [n IN nodes(p) | n.id] AS p").fetchall()
+            c.close()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        if not (inside == 20.0 and after == 4.0):
+            raise RuntimeError(f"saw {inside} inside, {after} after rollback")
+        if not path:
+            raise RuntimeError("quantified path pattern found no bypass")
+        return "write seen inside the transaction (20°C), gone after rollback (4°C); -[:ROUTES_TO]->+ finds the S2 bypass"
+
+    def concurrent_dir():
+        tmp = Path(tempfile.mkdtemp(prefix="coldguard-precheck-"))
+        try:
+            w = graphio.connect(tmp / "live")
+            w.execute("CREATE (:Probe {n: 1})")
+            w.commit()
+            out = subproc_read(tmp / "live")       # writer still holds the store
+            w.close()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        if out.splitlines()[-1:] != ["1"]:
+            raise RuntimeError(f"second process could not read: {out[-200:]}")
+        return "a second process reads the directory store while the writer holds it"
+
+    def rl_lock():
+        tmp = Path(tempfile.mkdtemp(prefix="coldguard-precheck-"))
+        try:
+            w = graphio.connect(tmp / "f.rl")
+            w.execute("CREATE (:Probe {n: 1})")
+            w.commit()
+            out = subproc_read(tmp / "f.rl")
+            w.close()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        if "lock" in out.lower():
+            return "a .rl file is locked against other openers while written (issue #1137), hence the directory store"
+        raise RuntimeError(f"no lock seen: Relate's behaviour changed, revisit the design note ({out[-120:]})")
+
+    def ro_hash():
+        import hashlib
+        before = hashlib.sha256(store.FLEET_RL.read_bytes()).hexdigest()
+        out = subproc_read(store.FLEET_RL)
+        after = hashlib.sha256(store.FLEET_RL.read_bytes()).hexdigest()
+        if before != after:
+            raise RuntimeError("read-only open changed data/fleet.rl")
+        return f"read-only open of data/fleet.rl ({out.splitlines()[-1]} nodes) leaves it byte-identical"
+
+    def mcp():
+        exe = graphio.relate_cli()
+        if not exe:
+            raise FileNotFoundError("Relate CLI not on PATH (optional: the agent scene falls back to Python)")
+        from coldguard.agent import McpClient
+        m = McpClient(store.FLEET_RL, exe)
+        try:
+            n = m.read("MATCH (u:Unit) RETURN count(u) AS n")[0]["n"]
+            try:
+                m.tool("read_cypher", {"statement": "CREATE (:X)"})
+                raise RuntimeError("the read-only MCP server accepted a write")
+            except RuntimeError as e:
+                if "accepted" in str(e):
+                    raise
+        finally:
+            m.close()
+        return f"tools {m.tools}; reads {n} units; a CREATE is refused"
+
+    def audit_chains():
+        from coldguard import audit
+        stores = _scene_stores()
+        if not stores:
+            raise FileNotFoundError("no scene stores yet (run: python -m coldguard scene)")
+        for p_ in stores:
+            adir = store.RUNTIME / "audit" / p_.name
+            c = graphio.connect(p_, read_only=True)
+            try:
+                ok, msg = audit.verify(c, bytes.fromhex((adir / "audit_key0.hex").read_text()), adir / "checkpoints.jsonl")
+            finally:
+                c.close()
+            if not ok:
+                raise RuntimeError(f"{p_.name}: {msg}")
+        return f"{len(stores)} scene chains recomputed from key_0"
+
     check("Python >= 3.9", py)
     check("relate-db pinned version", relate_pkg)
     check("committed artefacts present", artefacts)
     check("fleet.rl == fleet_seed.cypher", round_trip)
     check("local ports", ports)
     check("relate CLI (optional)", relate_cli, required=False)
+    check("Relate: dry run + path pattern", dry_run)
+    check("Relate: directory store, 2 processes", concurrent_dir)
+    check("Relate: .rl lock (issue #1137)", rl_lock)
+    check("Relate: read-only leaves .rl intact", ro_hash)
+    check("Relate: read-only MCP (optional)", mcp, required=False)
+    check("audit chains (after scenes)", audit_chains, required=False)
 
     for status, name, detail in results:
-        _out(f"  {status:<4}  {name:<32} {detail}")
+        _out(f"  {status:<4}  {name:<38} {detail}")
     failed = sum(1 for s, _, _ in results if s == "FAIL")
     _out(f"\n{'precheck OK' if not failed else f'{failed} check(s) failed'}")
     return 1 if failed else 0
@@ -229,9 +539,36 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--speed", type=float, default=60.0, help="simulated seconds per real second (default 60)")
     d.set_defaults(fn=cmd_demo)
     sc = sub.add_parser("scene", help="run demo scenes end to end through the gateway")
-    sc.add_argument("names", nargs="*", choices=["attack", "ablation", "restock"])
+    sc.add_argument("names", nargs="*", choices=SCENE_ORDER)
     sc.set_defaults(fn=cmd_scene)
+    w = sub.add_parser("why", help="explain the decisions about a unit, a site or an evaluation id")
+    w.add_argument("key", help="a unit (U07), a site (H1) or an evaluation id (EV-000001)")
+    w.add_argument("--store", help="a store directory (default: every scene store)")
+    w.set_defaults(fn=cmd_why)
+    sub.add_parser("triage", help="C8 exposure triage").set_defaults(fn=cmd_triage)
+    ug = sub.add_parser("update-gate", help="C7: judge a vendor update")
+    ug.add_argument("file")
+    ug.set_defaults(fn=cmd_update_gate)
+    pc = sub.add_parser("policy-check", help="C11: compare a proposed policy with the current one")
+    pc.add_argument("file")
+    pc.set_defaults(fn=cmd_policy_check)
+    va = sub.add_parser("verify-audit", help="recompute audit chains from key_0")
+    va.add_argument("scene", nargs="?")
+    va.set_defaults(fn=cmd_verify_audit)
+    mc = sub.add_parser("mcp-config", help="print an MCP client config for read-only graph access")
+    mc.add_argument("--store")
+    mc.set_defaults(fn=cmd_mcp_config)
+    sub.add_parser("aggregate", help="merge scene stores into one fleet view").set_defaults(fn=cmd_aggregate)
     sub.add_parser("build-fleet", help="rebuild the committed graph artefacts").set_defaults(fn=cmd_build)
     sub.add_parser("precheck", help="check this machine can run ColdGuard").set_defaults(fn=cmd_precheck)
     args = ap.parse_args(argv)
-    return args.fn(args)
+    try:
+        return args.fn(args)
+    except (BrokenPipeError, OSError) as e:      # output piped into `head` and closed early
+        if isinstance(e, BrokenPipeError) or getattr(e, "errno", None) == 22:
+            try:
+                sys.stdout = open(os.devnull, "w")
+            except OSError:
+                pass
+            return 0
+        raise

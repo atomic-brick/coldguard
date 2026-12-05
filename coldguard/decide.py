@@ -21,6 +21,7 @@ import json
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
+from coldguard import audit as audit_mod
 from coldguard import harm
 from coldguard.protocols.registers import BY_NAME as REGISTERS
 from coldguard.sim.controller import MODELS, Config
@@ -32,7 +33,8 @@ UNIT_OPS = {"read_status", "set_setpoint", "start_defrost", "set_defrost_schedul
 WINDOW_EXEMPT = {"read_status", "start_defrost"}   # a manual defrost (iced coil) is routine at any hour
 CHECK_NAMES = {"R2": "Allow-list and field ranges", "C1": "Contents limit", "C2": "Shared rack",
                "C3": "Simultaneity", "C4": "Maintenance window", "C5": "Authority path", "AI": "Alarm integrity",
-               "C9": "Reachability (gateway bypass)"}
+               "C9": "Reachability (gateway bypass)",
+               "C6": "Fleet correlation", "C10": "State transition", "C7": "Update gate"}
 
 
 @dataclass(frozen=True)
@@ -105,9 +107,10 @@ RETURN o.risk AS risk, a IS NOT NULL AS allowed
 """
 Q_AUTHORITY = """
 MATCH (st:Store {id: $site})
-MATCH p = (a:Person {id: $person})-[:DELEGATED_BY*0..1]->(pr:Person)-[:HAS_ROLE]->(:Role)-[m:MAY_CHANGE]->(st)
-WHERE $op IN m.ops
-  AND all(d IN relationships(p) WHERE type(d) <> 'DELEGATED_BY' OR d.until >= date($today))
+MATCH p = (a {id: $person})-[:ACTS_FOR|DELEGATED_BY*0..1]->(pr:Person)-[:HAS_ROLE]->(:Role)-[m:MAY_CHANGE]->(st)
+WHERE (a:Person OR a:Agent) AND $op IN m.ops
+  AND all(d IN relationships(p) WHERE NOT type(d) IN ['DELEGATED_BY', 'ACTS_FOR'] OR d.until >= date($today))
+  AND all(d IN relationships(p) WHERE type(d) <> 'ACTS_FOR' OR $op IN d.ops)
   AND (NOT EXISTS { (pr)-[:ASSIGNED_TO]->() } OR EXISTS { (pr)-[:ASSIGNED_TO]->(st) })
 RETURN [n IN nodes(p) | coalesce(n.id, n.name)] AS path
 LIMIT 1
@@ -138,6 +141,25 @@ WHERE none(n IN nodes(p) WHERE n.kind = 'gateway')
 RETURN [n IN nodes(p) | n.id] AS path
 LIMIT 1
 """
+Q_AGENT = """
+MATCH (a:Agent {id: $agent})-[r:ACTS_FOR]->(p:Person)
+RETURN p.id AS person, r.until AS until, r.ops AS ops
+"""
+Q_STATE = """
+MATCH (u:Unit {id: $unit}) MATCH (a:State {name: coalesce(u.state, 'cooling')})
+OPTIONAL MATCH (a)-[t:CAN_GO_TO]->(:State {name: $to})
+RETURN a.name AS state, t IS NOT NULL AS ok, t.min_interval_min AS min_interval, u.state_since AS since
+"""
+Q_PATTERN = """
+MATCH (c:Change {op: $op, params: $params})-[:ON]->(t)
+WHERE c.at >= datetime($since) AND c.at <= datetime($until) AND NOT t.id IN [$target]
+MATCH (st:Store) WHERE st.id = t.id OR EXISTS { (st)-[:HAS_RACK]->(:Rack)-[:COOLS]->(t) }
+RETURN collect(DISTINCT t.id) AS targets, collect(DISTINCT st.id) AS stores, collect(c.id) AS changes
+"""
+RESTART_DELAY_MIN = 5     # minimum compressor off time. Our own engineering choice, not a vendor value
+                          # (EKC 202 ships with 0 min, XR60CX with 1 min); see docs/SCOPE.md, equipment safety
+FLEET_WINDOW_MIN = 30      # C6: identical changes this close together are one pattern
+FLEET_MIN_TARGETS = 2      # ... at this many other units or sites (so 3 including this one)
 Q_REV = "MERGE (m:Meta {id: 'graph'}) ON CREATE SET m.rev = 0, m.seq = 0 RETURN m.rev AS rev, m.seq AS seq"
 
 
@@ -196,7 +218,11 @@ def decide(conn, p: Proposal, *, current: Config | None = None, ablate: frozense
     if "authority" not in ablate and p.op != "read_status":
         path = _rows(conn, Q_AUTHORITY, site=p.site, person=p.person, op=p.op, today=p.at.date().isoformat())
         d.checks.append(Check("C5", "GREEN", "valid authority path", [path[0]["path"]]) if path else
-                        Check("C5", "RED", f"{p.person} has no authority path to {p.op} at {p.site}"))
+                        Check("C5", "RED", _no_authority(conn, p)))
+
+    # C6 fleet correlation ------------------------------------------------------------------------------
+    if "fleet" not in ablate and p.op not in ("read_status",):
+        d.checks.append(_c6(conn, p))
 
     # C4 window ----------------------------------------------------------------------------------------------
     if "window" not in ablate and p.op not in WINDOW_EXEMPT:
@@ -209,6 +235,7 @@ def decide(conn, p: Proposal, *, current: Config | None = None, ablate: frozense
             props = {k: v for k, v in p.params.items() if isinstance(v, (int, float))}
             if p.op == "start_defrost":
                 props["state"] = "defrost"
+            c10 = _c10(conn, p)
             conn.execute("MATCH (u:Unit {id: $unit}) SET u += $props", {"unit": p.unit, "props": props})
             unit_after = _rows(conn, Q_UNIT, unit=p.unit)[0]
             if p.op in {"set_setpoint"} | DEFROST_OPS:
@@ -217,6 +244,7 @@ def decide(conn, p: Proposal, *, current: Config | None = None, ablate: frozense
                 d.checks.append(_c2(conn, p, ablate))
             if p.op == "start_defrost":
                 d.checks.append(_c3(conn, p))
+            d.checks.append(c10)
         if p.op in ("set_alarm_limits", "set_alarm_notify"):
             d.checks.append(_alarm_integrity(p, current, extra or {}))
     finally:
@@ -232,6 +260,50 @@ def decide(conn, p: Proposal, *, current: Config | None = None, ablate: frozense
         d.findings.append(Check("C9", "INFO", "the supervisor is reachable without passing the gateway, so "
                                 "changes can bypass ColdGuard (the watchdog is the backstop)", [bypass[0]["path"]]))
     return _finish(d)
+
+
+def _no_authority(conn, p: Proposal) -> str:
+    agent = _rows(conn, Q_AGENT, agent=p.person)
+    if agent:
+        a = agent[0]
+        if a["until"].isoformat() < p.at.date().isoformat():
+            return f"agent {p.person}'s delegation from {a['person']} expired on {a['until']}"
+        if p.op not in a["ops"]:
+            return (f"agent {p.person} may not {p.op} on {a['person']}'s behalf "
+                    f"(delegated: {', '.join(a['ops'])})")
+        return f"agent {p.person} acts for {a['person']}, who has no authority path to {p.op} at {p.site}"
+    return f"{p.person} has no authority path to {p.op} at {p.site}"
+
+
+def _c6(conn, p: Proposal) -> Check:
+    from datetime import timedelta
+    target = p.unit or p.site
+    r = _rows(conn, Q_PATTERN, op=p.op, params=json.dumps(p.params, sort_keys=True), target=target,
+              since=(p.at - timedelta(minutes=FLEET_WINDOW_MIN)).isoformat(), until=p.at.isoformat())[0]
+    n = len(r["targets"])
+    if n >= FLEET_MIN_TARGETS:
+        return Check("C6", "RED", f"the same {p.op} {json.dumps(p.params, sort_keys=True)} reached {n} other "
+                                  f"unit(s) at {len(r['stores'])} site(s) in {FLEET_WINDOW_MIN} min: a fleet pattern",
+                     [[target, *r["targets"]]])
+    return Check("C6", "GREEN", f"{n} identical change(s) elsewhere in the last {FLEET_WINDOW_MIN} min")
+
+
+def _c10(conn, p: Proposal) -> Check:
+    to = {"start_defrost": "defrost"}.get(p.op)
+    r = _rows(conn, Q_STATE, unit=p.unit, to=to or "cooling")[0]
+    if r["state"] == "safe":
+        return Check("C10", "AMBER", f"{p.unit} is in the safe state after an incident; changes need approval",
+                     [[p.unit, "safe"]])
+    if to is None:
+        return Check("C10", "GREEN", f"no state change requested ({p.unit} is {r['state']})")
+    if not r["ok"]:
+        return Check("C10", "RED", f"{p.unit} can't go from {r['state']} to {to}", [[r["state"], to]])
+    if r["min_interval"] and r["since"] is not None:
+        waited = (p.at - r["since"].replace(tzinfo=None)).total_seconds() / 60
+        if waited < r["min_interval"]:
+            return Check("C10", "AMBER", f"{p.unit} entered {r['state']} {waited:.0f} min ago; "
+                                         f"{r['min_interval']} min minimum before {to}", [[r["state"], to]])
+    return Check("C10", "GREEN", f"{r['state']} -> {to} is an allowed transition", [[r["state"], to]])
 
 
 def _finish(d: Decision) -> Decision:
@@ -259,6 +331,9 @@ def _ring2(p: Proposal, model: str, unit) -> Check:
                                           f"({spec.setpoint_max:g}°C for {model})")
             if value < spec.setpoint_min:
                 return Check("R2", "RED", f"setpoint {value:g}°C is below the controller's range")
+        if name == "comp_min_off_min" and value < RESTART_DELAY_MIN:
+            return Check("R2", "RED", f"compressor restart delay {value:g} min is below ColdGuard's "
+                                      f"{RESTART_DELAY_MIN}-min floor (short-cycling damages the compressor)")
         if name == "defrost_term_c" and value >= spec.defrost_term_max:
             return Check("R2", "RED", f"defrost termination {value:g}°C is at the controller's ceiling "
                                       f"({spec.defrost_term_max:g}°C)")
@@ -383,47 +458,83 @@ class StaleDecision(Exception):
     pass
 
 
-def record(conn, d: Decision, *, applied: bool) -> str:
+def _next_ids(conn) -> tuple[str, str]:
+    seq = _rows(conn, "MATCH (m:Meta {id: 'graph'}) SET m.seq = m.seq + 1 RETURN m.seq AS seq")[0]["seq"]
+    return f"EV-{seq:06d}", f"CH-{seq:06d}"
+
+
+def write_evaluation(conn, audit, *, verdict: str, status: str, headline: str, detail: dict, at: datetime,
+                     op: str, params: dict, source: str, change_status: str, person: str | None,
+                     unit: str | None, site: str | None, cites: list[str] = (), apply_props: dict | None = None,
+                     incident: str | None = None) -> str:
+    """Write one Change and its Evaluation (inside the caller's transaction); seal it into the audit chain."""
+    _rows(conn, Q_REV)
+    ev, ch = _next_ids(conn)
+    detail_json = json.dumps(detail, sort_keys=True, default=str)
+    seal = audit.seal({"id": ev, "verdict": verdict, "status": status, "headline": headline,
+                       "detail": detail_json, "at": at.isoformat()}) if audit else {}
+    pj = json.dumps(params, sort_keys=True, default=str)
+    conn.execute("""
+        CREATE (c:Change {id: $ch, op: $op, params: $params, source: $source, at: datetime($at), status: $cstatus})
+        CREATE (e:Evaluation {id: $ev, verdict: $verdict, status: $status, headline: $headline, detail: $detail,
+                              at: datetime($at), at_iso: $at, seq: $seq, prev_hash: $prev, hash: $hash})
+        CREATE (e)-[:OF]->(c)
+        WITH c
+        OPTIONAL MATCH (pe) WHERE (pe:Person OR pe:Agent) AND pe.id = $person
+        FOREACH (_ IN CASE WHEN pe IS NULL THEN [] ELSE [1] END | CREATE (c)-[:BY]->(pe))
+        WITH c
+        OPTIONAL MATCH (u:Unit {id: $unit})
+        FOREACH (_ IN CASE WHEN u IS NULL THEN [] ELSE [1] END | CREATE (c)-[:ON]->(u))
+        WITH c
+        OPTIONAL MATCH (s:Store {id: $site})
+        FOREACH (_ IN CASE WHEN s IS NULL OR $unit IS NOT NULL THEN [] ELSE [1] END | CREATE (c)-[:ON]->(s))
+        """, {"ch": ch, "ev": ev, "op": op, "params": pj, "source": source, "at": at.isoformat(),
+              "cstatus": change_status, "verdict": verdict, "status": status, "headline": headline,
+              "detail": detail_json, "seq": seal.get("seq"), "prev": seal.get("prev_hash"),
+              "hash": seal.get("hash"), "person": person, "unit": unit, "site": site})
+    if cites:
+        conn.execute("""
+            MATCH (e:Evaluation {id: $ev}) UNWIND $ids AS cid
+            MATCH (n) WHERE n.id = cid OR ((n:Product OR n:Category OR n:Role) AND n.name = cid)
+            MERGE (e)-[:CITES]->(n)
+            """, {"ev": ev, "ids": sorted(set(cites))})
+    if apply_props and unit:
+        conn.execute("MATCH (u:Unit {id: $unit}) SET u += $props", {"unit": unit, "props": apply_props})
+    if incident:
+        from datetime import timedelta
+        conn.execute("""
+            MERGE (i:Incident {id: $iid}) ON CREATE SET i.pattern = $pattern, i.opened_at = datetime($at), i.status = 'open'
+            WITH i MATCH (c:Change {op: $op, params: $params}) WHERE c.at >= datetime($since)
+            MERGE (c)-[:PART_OF]->(i)
+            """, {"iid": incident, "pattern": f"{op} {pj}", "at": at.isoformat(), "op": op, "params": pj,
+                  "since": (at - timedelta(minutes=FLEET_WINDOW_MIN)).isoformat()})
+    if audit and seal["seq"] % audit_mod.CHECKPOINT_EVERY == 0:
+        cp = audit.checkpoint(at.isoformat())
+        conn.execute("CREATE (:Checkpoint {seq: $seq, head_hash: $h, at: $at})",
+                     {"seq": cp["seq"], "h": cp["head_hash"], "at": cp["at"]})
+    return ev
+
+
+def record(conn, d: Decision, *, applied: bool, audit=None) -> str:
     """Write the Change and its Evaluation. Refuses if the graph changed since the decision was made."""
     p = d.proposal
     conn.autocommit = False
     try:
-        meta = _rows(conn, Q_REV)[0]
-        if meta["rev"] != d.rev:
-            raise StaleDecision(f"graph revision moved {d.rev} -> {meta['rev']}; decide again")
-        seq = meta["seq"] + 1
-        ev, ch = f"EV-{seq:06d}", f"CH-{seq:06d}"
-        conn.execute("""
-            MATCH (m:Meta {id: 'graph'}) SET m.seq = $seq, m.rev = m.rev + CASE WHEN $applied THEN 1 ELSE 0 END
-            CREATE (c:Change {id: $ch, op: $op, params: $params, source: $source, at: datetime($at),
-                              status: $status})
-            CREATE (e:Evaluation {id: $ev, verdict: $verdict, status: $dstatus, headline: $headline,
-                                  at: datetime($at), detail: $detail, rev: $rev})
-            CREATE (e)-[:OF]->(c)
-            WITH c, e
-            OPTIONAL MATCH (pe:Person {id: $person}) FOREACH (_ IN CASE WHEN pe IS NULL THEN [] ELSE [1] END |
-                CREATE (c)-[:BY]->(pe))
-            WITH c, e
-            OPTIONAL MATCH (u:Unit {id: $unit}) FOREACH (_ IN CASE WHEN u IS NULL THEN [] ELSE [1] END |
-                CREATE (c)-[:ON]->(u))
-            WITH c, e
-            OPTIONAL MATCH (s:Store {id: $site}) FOREACH (_ IN CASE WHEN s IS NULL OR $unit IS NOT NULL THEN [] ELSE [1] END |
-                CREATE (c)-[:ON]->(s))
-            """, {"seq": seq, "applied": applied, "ch": ch, "ev": ev, "op": p.op,
-                  "params": json.dumps(p.params, sort_keys=True), "source": p.source, "at": p.at.isoformat(),
-                  "status": "applied" if applied else d.verdict.lower(), "verdict": d.verdict,
-                  "dstatus": d.status, "headline": d.headline, "detail": json.dumps(d.to_dict(), default=str),
-                  "rev": d.rev, "person": p.person, "unit": p.unit, "site": p.site})
-        cited = sorted({n for c in d.checks for path in c.paths for n in path})
-        conn.execute("""
-            MATCH (e:Evaluation {id: $ev}) UNWIND $ids AS cid
-            MATCH (n) WHERE n.id = cid OR (n:Product AND n.name = cid) OR (n:Category AND n.name = cid)
-                         OR (n:Role AND n.name = cid)
-            MERGE (e)-[:CITES]->(n)
-            """, {"ev": ev, "ids": cited})
-        if applied and p.unit:
-            props = {k: v for k, v in p.params.items() if isinstance(v, (int, float))}
-            conn.execute("MATCH (u:Unit {id: $unit}) SET u += $props", {"unit": p.unit, "props": props})
+        rev = _rows(conn, Q_REV)[0]["rev"]
+        if rev != d.rev:
+            raise StaleDecision(f"graph revision moved {d.rev} -> {rev}; decide again")
+        incident = None
+        if any(c.id == "C6" and c.outcome == "RED" for c in d.checks):
+            import hashlib
+            incident = "INC-" + hashlib.sha1(f"{p.op}{json.dumps(p.params, sort_keys=True)}".encode()).hexdigest()[:8]
+        props = {k: v for k, v in p.params.items() if isinstance(v, (int, float))} if applied else None
+        ev = write_evaluation(
+            conn, audit, verdict=d.verdict, status=d.status, headline=d.headline, detail=d.to_dict(), at=p.at,
+            op=p.op, params=p.params, source=p.source, change_status="applied" if applied else d.verdict.lower(),
+            person=p.person, unit=p.unit, site=p.site,
+            cites=[n for c in d.checks for path in c.paths for n in path], apply_props=props, incident=incident)
+        if applied:
+            conn.execute("MATCH (m:Meta {id: 'graph'}) SET m.rev = m.rev + 1")
         conn.commit()
     except BaseException:
         conn.rollback()
@@ -431,6 +542,90 @@ def record(conn, d: Decision, *, applied: bool) -> str:
     finally:
         conn.autocommit = True
     d.evaluation_id = ev
+    return ev
+
+
+Q_ANY_AUTHORITY = """
+MATCH (st:Store {id: $site})
+MATCH p = (a:Person {id: $person})-[:DELEGATED_BY*0..1]->(pr:Person)-[:HAS_ROLE]->(:Role)-[:MAY_CHANGE]->(st)
+WHERE all(d IN relationships(p) WHERE type(d) <> 'DELEGATED_BY' OR d.until >= date($today))
+  AND (NOT EXISTS { (pr)-[:ASSIGNED_TO]->() } OR EXISTS { (pr)-[:ASSIGNED_TO]->(st) })
+RETURN [n IN nodes(p) | coalesce(n.id, n.name)] AS path
+LIMIT 1
+"""
+
+
+class NotApproved(Exception):
+    pass
+
+
+def approvers_needed(d: Decision) -> int:
+    """HOLD for timing or margins: one approver. RED operations and break-glass over a BLOCK: two."""
+    if d.verdict == "BLOCK":
+        return 2
+    return 2 if any("two approvers" in c.reason for c in d.checks) else 1
+
+
+def approve(conn, d: Decision, approver: str, reason: str, at: datetime) -> dict:
+    """Add one approval to a held or blocked decision. Returns {"approvals", "needed", "complete"}."""
+    p = d.proposal
+    needed = approvers_needed(d)
+    if d.verdict == "ALLOW":
+        raise NotApproved("nothing to approve: the change was allowed")
+    if d.verdict == "BLOCK" and not reason.strip():
+        raise NotApproved("break-glass needs a written reason")
+    requester_chain = {n for c in d.checks if c.id == "C5" for path in c.paths for n in path[:-2]} | {p.person}
+    if approver in requester_chain:
+        raise NotApproved(f"{approver} is on the requester's own authority path and can't approve it")
+    path = _rows(conn, Q_ANY_AUTHORITY, site=p.site, person=approver, today=at.date().isoformat())
+    if not path:
+        raise NotApproved(f"{approver} has no authority path to {p.site} (agents can't approve)")
+    path = path[0]["path"]
+    prior = _rows(conn, "MATCH (a:Approval)-[:APPROVES]->(:Evaluation {id: $ev}) RETURN a.by AS by, a.path AS path",
+                  ev=d.evaluation_id)
+    for a in prior:
+        if a["by"] == approver:
+            raise NotApproved(f"{approver} has already approved")
+        shared = set(json.loads(a["path"])[:-1]) & set(path[:-1])
+        if shared:
+            raise NotApproved(f"not independent: {approver} and {a['by']} both reach {p.site} through "
+                              f"{', '.join(sorted(shared))}")
+    n = len(prior) + 1
+    conn.execute("""
+        MATCH (e:Evaluation {id: $ev}), (pe:Person {id: $by})
+        CREATE (a:Approval {id: $id, by: $by, reason: $reason, at: datetime($at), path: $path})
+        CREATE (a)-[:APPROVES]->(e), (a)-[:BY]->(pe)
+        """, {"ev": d.evaluation_id, "by": approver, "id": f"AP-{d.evaluation_id}-{n}", "reason": reason,
+              "at": at.isoformat(), "path": json.dumps(path)})
+    return {"approvals": n, "needed": needed, "complete": n >= needed, "path": path}
+
+
+def apply_approved(conn, d: Decision, audit, at: datetime) -> str:
+    """Record that an approved (or break-glass) change was applied. Refuses if the graph moved since."""
+    p = d.proposal
+    conn.autocommit = False
+    try:
+        rev = _rows(conn, Q_REV)[0]["rev"]
+        if rev != d.rev:
+            raise StaleDecision(f"graph revision moved {d.rev} -> {rev} since the decision; submit it again")
+        kind = "BREAK_GLASS" if d.verdict == "BLOCK" else "APPROVED"
+        by = [r["by"] for r in _rows(conn, "MATCH (a:Approval)-[:APPROVES]->(:Evaluation {id: $ev}) "
+                                           "RETURN a.by AS by ORDER BY a.id", ev=d.evaluation_id)]
+        props = {k: v for k, v in p.params.items() if isinstance(v, (int, float))}
+        ev = write_evaluation(conn, audit, verdict=kind, status="COMPLETE",
+                              headline=f"{d.verdict} on {d.evaluation_id} overridden by {' + '.join(by)}",
+                              detail={"original": d.evaluation_id, "approvers": by, "decision": d.to_dict()},
+                              at=at, op=p.op, params=p.params, source=p.source, change_status="applied",
+                              person=p.person, unit=p.unit, site=p.site, cites=by + [d.evaluation_id],
+                              apply_props=props)
+        conn.execute("MATCH (:Evaluation {id: $ev})-[:OF]->(c:Change) SET c.status = 'approved' "
+                     "WITH 1 AS x MATCH (m:Meta {id: 'graph'}) SET m.rev = m.rev + 1", {"ev": d.evaluation_id})
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    finally:
+        conn.autocommit = True
     return ev
 
 
@@ -446,11 +641,13 @@ def restock(conn, unit: str, *, remove: list[str], add: dict, person: str, at: d
             MATCH (u:Unit {id: $unit}), (p:Product {name: $product})
             CREATE (u)-[:HOLDS]->(:Batch {id: $id, qty: $qty, qty_unit: $qty_unit, value_eur: $value})-[:OF]->(p)
             """, {"unit": unit, **add})
-        conn.execute("MERGE (m:Meta {id: 'graph'}) ON CREATE SET m.rev = 0, m.seq = 0 SET m.rev = m.rev + 1, m.seq = m.seq + 1 "
+        _rows(conn, Q_REV)
+        _, ch = _next_ids(conn)
+        conn.execute("MATCH (m:Meta {id: 'graph'}) SET m.rev = m.rev + 1 "
                      "WITH m MATCH (u:Unit {id: $unit}), (pe:Person {id: $person}) "
-                     "CREATE (c:Change {id: 'CH-' + toString(m.seq), op: 'restock', source: 'inventory', "
+                     "CREATE (c:Change {id: $ch, op: 'restock', source: 'inventory', "
                      "at: datetime($at), status: 'applied', params: $params})-[:ON]->(u), (c)-[:BY]->(pe)",
-                     {"unit": unit, "person": person, "at": at.isoformat(),
+                     {"unit": unit, "person": person, "at": at.isoformat(), "ch": ch,
                       "params": json.dumps({"remove": remove, "add": add["id"]})})
         conn.commit()
     except BaseException:

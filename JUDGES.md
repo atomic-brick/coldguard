@@ -1,0 +1,105 @@
+# ColdGuard for judges: clone to "why was unit 7 blocked?" in under 5 minutes
+
+Nothing to install except Python 3.9+ and one pip package (`relate-db==1.5.0`). No Docker, no hardware,
+no API keys, no network access. The fleet (11 controllers at 3 sites) is emulated on localhost.
+
+## 1. Install (about 1 min)
+
+```
+git clone https://github.com/atomic-brick/coldguard
+cd coldguard
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -e .
+```
+
+## 2. Check this machine (about 5 s)
+
+```
+python -m coldguard precheck
+```
+
+Besides the basics, precheck proves each claim we make about Relate on your machine:
+
+| Check | What it shows |
+|---|---|
+| dry run + path pattern | a write is visible inside a transaction and gone after rollback (that is how every change is judged before it happens); `-[:ROUTES_TO]->+` finds the network route around the gateway |
+| directory store, 2 processes | a second process reads the live store while the gateway writes it |
+| `.rl` lock | a single-file store is locked while written (Relate issue #1137), which is why the live store is a directory |
+| read-only leaves `.rl` intact | `data/fleet.rl` is byte-identical after a read-only open |
+| read-only MCP (optional) | `relate serve --mcp stdio --read-only` exposes only `read_cypher`/`get_schema` and refuses a `CREATE` |
+| audit chains | every scene's decision log recomputes from its key (after you run the scenes) |
+
+The two optional rows need the Relate CLI on PATH. Everything else runs without it.
+
+## 3. The demo (about 20 s)
+
+```
+python -m coldguard demo
+```
+
+It builds the graph, starts the emulated fleet and the gateway, then runs every scene. The key moment:
+a stolen contractor login, inside the maintenance window, sets unit U07 to 20°C. The controller would accept
+it. ColdGuard blocks it because of what is *inside* U07.
+
+## 4. Ask why (about 2 s)
+
+```
+python -m coldguard why U07
+```
+
+```
+[attack] EV-000001  BLOCK  set_setpoint {"setpoint_c": 20.0} by P4
+    setpoint 20°C is outside 3..5°C allowed for Red cell concentrate in U07 today; harm in 95 min
+    ok  C5  valid authority path            P4 -> contractor -> H1
+    ok  C4  inside maintenance window W-H1
+    RED C1  ...                             U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc
+    allowed setpoint today: 3..5°C
+    time to harm: B17 Red cell concentrate after 95 min, EUR 8,400
+    audit: entry 1, hash a77cd327…
+```
+
+The authority check passes and the window check passes: a conventional guard would let this through.
+The red line is a path through the graph from the unit to the blood regulation that limits it.
+Restock U07 with drinks and the same 20°C change is allowed (`python -m coldguard scene restock`).
+
+## 5. Everything else, one command each
+
+| Command | Shows | Code |
+|---|---|---|
+| `python -m coldguard scene attack` | stolen login, 20°C BLOCK, 50°C at the controller's ceiling BLOCK | `coldguard/decide.py` |
+| `python -m coldguard scene ablation` | the same attack with the contents check switched off: ALLOW. The graph is what stops it | `decide.py` (`ablate=`) |
+| `python -m coldguard scene restock` | the limit moves with the stock | `decide.py` `restock` |
+| `python -m coldguard scene bypass` | a change made around the gateway is reverted; the watchdog escalates and stops fighting after repeated reverts | `coldguard/watchdog.py` |
+| `python -m coldguard scene lying` | compromised firmware reports 4°C; an independent sensor reads 7°C; flagged | `watchdog.py` |
+| `python -m coldguard scene approvals` | a HOLD approved by someone else; break-glass needs a reason and two approvers with disjoint authority paths | `decide.py` `approve` |
+| `python -m coldguard scene agent` | an AI operations agent reads the graph over read-only MCP, overreaches, gets the allowed range back, corrects itself; its delegation is a graph path `(:Agent)-[:ACTS_FOR {until, ops}]->(:Person)` | `coldguard/agent.py` |
+| `python -m coldguard triage` | which supervisor to fix first (exposure × what sits behind it) | `coldguard/fleetchecks.py` |
+| `python -m coldguard update-gate examples/update_defrost_2.1.json` | a correctly signed vendor update blocked because it would harm plasma at one site | `fleetchecks.py` |
+| `python -m coldguard update-gate examples/update_firmware_2.2.json` | staged rollout: skipping the canary is blocked | `fleetchecks.py` |
+| `python -m coldguard policy-check examples/policy_weakened.cypher` | a policy edit that quietly weakens two protections | `fleetchecks.py` |
+| `python -m coldguard verify-audit` | recomputes every decision log from its key; an edited or deleted entry breaks it | `coldguard/audit.py` |
+| `python -m coldguard aggregate` | merges every site store into one fleet view (Relate has no Relate-to-Relate sync, so this is our merge job) | `coldguard/aggregate.py` |
+| `python -m coldguard mcp-config` | a config to point your own MCP client (Claude Desktop, etc.) at the graph, read-only | `cli.py` |
+
+`update-gate` and `policy-check` exit with 1 when the verdict is not ALLOW. That is intended.
+
+## Where Relate does the work
+
+- The graph: `data/fleet.rl` (single file, committed, 135 nodes / 197 relationships) and
+  `web/fleet_seed.cypher` (the same graph as Cypher). Built by `coldguard/fleet.py`.
+- Every decision is Cypher over that graph: `coldguard/decide.py` (queries `Q_*` at the top).
+- Every change is first applied inside a transaction, judged, then rolled back: `decide.py` `decide()`.
+- The decision record lives in the graph: `(:Evaluation)-[:OF]->(:Change)-[:ON]->(:Unit)`,
+  `(:Evaluation)-[:CITES]->(evidence)`, `(:Approval)`, `(:Incident)`.
+- One thread owns each connection (Relate connections are thread-affine): `coldguard/graphworker.py`.
+
+## Is this CPAC?
+
+No. CPAC (ACSAC 2016) protects the plant; ColdGuard protects what is inside it, with limits that come from the
+live graph. Plain-language comparison: [docs/RELATED_WORK.md](docs/RELATED_WORK.md).
+
+## Safety note
+
+Every attack is reproduced only against our own emulators on localhost. No real device is scanned or touched,
+and there is no exploit code for any vendor product.

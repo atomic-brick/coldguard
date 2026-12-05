@@ -151,7 +151,7 @@ class SiteEmulator:
             raise modbus.ModbusError(modbus.ILLEGAL_ADDRESS)
         live = {"reported_air_c": c.reported_air_c, "state": STATE_CODE[c.state],
                 "alarm_active": int(c.alarm_active), "compressor": int(c.compressor), "cmd_start_defrost": 0}
-        value = live[reg.name] if reg.name in live else getattr(c.cfg, reg.name)
+        value = live[reg.name] if reg.name in live else getattr(c.cfg_shown or c.cfg, reg.name)
         return encode(reg, float(value))
 
     @staticmethod

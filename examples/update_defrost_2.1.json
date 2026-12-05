@@ -1,0 +1,11 @@
+{
+  "id": "UPD-EKC-2.1",
+  "version": "2.1",
+  "vendor": "Danfoss",
+  "signed_by": "P7",
+  "targets": ["EKC 202 (emulated)"],
+  "sets": {"defrost_term_c": 20.0, "defrost_max_min": 120},
+  "stage": "canary",
+  "stores": ["H1"],
+  "note": "Synthetic. A signed update that quietly raises defrost termination on every EKC 202."
+}

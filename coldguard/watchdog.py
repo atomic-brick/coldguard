@@ -1,0 +1,266 @@
+"""The watchdog: rings 3 of SCOPE §13. It catches what reached the controllers without passing the gateway.
+
+Each poll, for every unit, it reads the controller directly (Modbus, on the controller network) and the
+independent sensor (a separate device and path), and compares both with the graph:
+
+  drift          a parameter differs from the last approved value in the graph
+                 -> REVERT: write the approved value back, record it, open an incident.
+                 The model's verdict on the drifted value (C1 path, time-to-harm) is attached as evidence.
+  repeated drift more than MAX_REVERTS reverts on one unit within REVERT_WINDOW_MIN
+                 -> ESCALATE: stop fighting (automatic responses can drive a plant unsafe, Cárdenas 2011),
+                 put the unit in the `safe` state so the gateway holds further changes, alert humans.
+                 Also ESCALATE if the controller refuses the revert (lockout).
+  denial of view the controller's reported temperature disagrees with the independent sensor
+                 for DOV_POLLS polls -> ESCALATE (a lying controller can't be fixed by writing to it).
+  excursion      the sensor shows air above a held batch's limit -> ESCALATE with the batch path.
+  slow drift     one-sided CUSUM on (sensor - setpoint - diff/2) -> ESCALATE (Urbina et al. 2016).
+
+Units without an independent sensor are listed as unverifiable: for them only drift can be caught.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta
+
+from coldguard import decide as core
+from coldguard.protocols.modbus import ModbusClient, ModbusError
+from coldguard.protocols.registers import BY_NAME, REGISTERS, decode, encode
+from coldguard.sim.controller import STATES, Config
+from coldguard.sim.emulator import call
+
+CONFIG_REGS = [r for r in REGISTERS if r.address < 9]
+MAX_REVERTS = 2
+REVERT_WINDOW_MIN = 30
+DOV_C, DOV_POLLS = 2.0, 2
+CUSUM_K, CUSUM_H = 0.5, 12.0
+INT_PARAMS = ("defrost_interval_min", "defrost_max_min", "alarm_delay_min", "comp_min_off_min")
+
+Q_SITE_UNITS = """
+MATCH (:Store {id: $site})-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit)
+OPTIONAL MATCH (u)-[:MONITORED_BY]->(s:Sensor)
+RETURN u.id AS unit, u.modbus_address AS address, s.id AS sensor, properties(u) AS props
+ORDER BY unit
+"""
+
+
+def _to_config(raw: list[int]) -> dict:
+    vals = {r.name: decode(r, v) for r, v in zip(CONFIG_REGS, raw)}
+    for k in INT_PARAMS + ("alarm_enabled",):
+        vals[k] = int(vals[k])
+    return vals
+
+
+class Watchdog:
+    def __init__(self, fleet, worker, *, audit=None, start: datetime = datetime(2026, 12, 10, 7, 30)):
+        self.fleet, self.worker, self.audit, self.start = fleet, worker, audit, start
+        self.reverts: dict[str, list[datetime]] = {}
+        self.dov: dict[str, int] = {}
+        self.cusum: dict[str, float] = {}
+        self.flagged: set[tuple[str, str]] = set()
+        self.unverifiable: list[str] = []
+
+    def now(self, site: str) -> datetime:
+        return self.start + timedelta(seconds=self.fleet.sites[site].sim_time_s)
+
+    def _mb(self, site: str) -> ModbusClient:
+        host, port = self.fleet.sites[site].urls["modbus"].split(":")
+        return ModbusClient(host, int(port))
+
+    def _units(self, site: str) -> list[dict]:
+        return self.worker.call(lambda c: c.execute(Q_SITE_UNITS, {"site": site}).fetchall())
+
+    # ---- baseline: the graph learns the approved configuration of every unit ---------------------------
+    def baseline(self) -> None:
+        for site in self.fleet.sites:
+            updates = {}
+            m = self._mb(site)
+            try:
+                for u in self._units(site):
+                    cfg = _to_config(m.read_holding(u["address"], 0, len(CONFIG_REGS)))
+                    if cfg["comp_min_off_min"] < core.RESTART_DELAY_MIN:
+                        # Restart delay always on: the controller itself then never restarts the compressor
+                        # sooner, whatever ColdGuard (or anyone) writes later. Our choice, labelled as such.
+                        m.write_single(u["address"], BY_NAME["comp_min_off_min"].address, core.RESTART_DELAY_MIN)
+                        cfg["comp_min_off_min"] = core.RESTART_DELAY_MIN
+                        u["props"]["comp_min_off_min"] = None
+                    updates[u["unit"]] = {k: v for k, v in cfg.items() if u["props"].get(k) is None}
+                    if u["sensor"] is None and u["unit"] not in self.unverifiable:
+                        self.unverifiable.append(u["unit"])
+            finally:
+                m.close()
+
+            def _write(conn, updates=updates):
+                for unit, props in updates.items():
+                    conn.execute("MATCH (u:Unit {id: $u}) SET u += $p", {"u": unit, "p": props})
+            self.worker.call(_write)
+
+    # ---- one poll ---------------------------------------------------------------------------------------
+    def poll(self) -> list[dict]:
+        events = []
+        for site, emu in self.fleet.sites.items():
+            at = self.now(site)
+            sensors = call("GET", emu.urls["sensors"] + "/sensors")[1]
+            observed = {}
+            m = self._mb(site)
+            try:
+                for u in self._units(site):
+                    unit, addr, props = u["unit"], u["address"], u["props"]
+                    cfg = _to_config(m.read_holding(addr, 0, len(CONFIG_REGS)))
+                    air_raw, state_code, _alarm, _comp = m.read_holding(addr, 100, 4)
+                    reported = decode(BY_NAME["reported_air_c"], air_raw)
+                    state = STATES[state_code]
+                    truth = sensors.get(u["sensor"], {}).get("air_c") if u["sensor"] else None
+                    observed[unit] = {"state": state, "temp_c": truth if truth is not None else reported,
+                                      "prev_state": props.get("state")}
+                    drift = {k: (props[k], v) for k, v in cfg.items()
+                             if props.get(k) is not None and abs(float(props[k]) - float(v)) > 0.05}
+                    if drift:
+                        events.append(self._drift(site, unit, addr, drift, props, at, m))
+                    expected_sp = props.get("setpoint_c", cfg["setpoint_c"])
+                    if truth is not None:
+                        events += self._dov(site, unit, reported, truth, at)
+                        events += self._cusum(site, unit, truth, expected_sp, props.get("diff_c", 2.0), state, at)
+                    if state not in ("defrost", "drip"):   # air rises in every defrost; alarms are suppressed then too
+                        events += self._excursion(site, unit, truth if truth is not None else reported, at,
+                                                  trusted=truth is not None)
+            finally:
+                m.close()
+
+            def _observe(conn, observed=observed, at=at):
+                for unit, o in observed.items():
+                    since = {"state_since": at.isoformat()} if o["prev_state"] != o["state"] else {}
+                    conn.execute("MATCH (u:Unit {id: $u}) WHERE coalesce(u.state, '') <> 'safe' SET u.state = $s",
+                                 {"u": unit, "s": o["state"]})
+                    conn.execute("MATCH (u:Unit {id: $u}) SET u.temp_c = $t, u.observed_at = datetime($at)"
+                                 + (", u.state_since = datetime($since)" if since else ""),
+                                 {"u": unit, "t": o["temp_c"], "at": at.isoformat(), **({"since": since["state_since"]}
+                                                                                         if since else {})})
+            self.worker.call(_observe)
+        return [e for e in events if e]
+
+    # ---- responses --------------------------------------------------------------------------------------
+    def _drift(self, site, unit, addr, drift: dict, props: dict, at: datetime, m: ModbusClient) -> dict:
+        recent = [t for t in self.reverts.get(unit, []) if at - t < timedelta(minutes=REVERT_WINDOW_MIN)]
+        what = ", ".join(f"{k} {a:g}->{b:g}" for k, (a, b) in drift.items())
+        evidence = self._judge_drift(site, unit, drift, props, at)
+        if len(recent) >= MAX_REVERTS:
+            verdict = "ESCALATE"
+            headline = (f"{unit}: {what} changed on the controller again ({len(recent)} reverts in "
+                        f"{REVERT_WINDOW_MIN} min). Not fighting it: unit put in safe state, humans alerted")
+        else:
+            try:
+                # The restart-delay register goes first, so the controller can't short-cycle on the reverted values.
+                for name, (want, _) in sorted(drift.items(), key=lambda kv: kv[0] != "comp_min_off_min"):
+                    if name == "comp_min_off_min":
+                        want = max(float(want), core.RESTART_DELAY_MIN)
+                    m.write_single(addr, BY_NAME[name].address, encode(BY_NAME[name], float(want)))
+                verdict = "REVERT"
+                headline = f"{unit}: {what} changed on the controller without passing the gateway; reverted"
+                self.reverts[unit] = recent + [at]
+            except ModbusError as e:
+                verdict = "ESCALATE"
+                headline = f"{unit}: {what} changed without passing the gateway; the controller refused the revert ({e})"
+        return self._write(site, unit, verdict, headline, at, "direct_change",
+                           {k: [a, b] for k, (a, b) in drift.items()}, evidence, f"INC-{unit}-bypass",
+                           safe=verdict == "ESCALATE")
+
+    def _judge_drift(self, site, unit, drift, props, at) -> dict:
+        """What would the drifted values do? Same decision core, with authority and window switched off."""
+        current = Config(**{k: (props[k] if k not in INT_PARAMS else int(props[k])) for k in
+                            [r.name for r in CONFIG_REGS] if props.get(k) is not None})
+        current.alarm_enabled = bool(current.alarm_enabled)
+        by_op: dict[str, dict] = {}
+        for name, (_, now) in drift.items():
+            by_op.setdefault(BY_NAME[name].operation, {})[name] = now
+        out = {"checks": [], "time_to_harm": [], "allowed": {}}
+        for op, params in by_op.items():
+            d = self.worker.call(core.decide, core.Proposal("direct", op, site, unit, params, at, "direct"),
+                                 current=current, ablate=frozenset({"authority", "window", "fleet"}))
+            out["checks"] += [{"id": c.id, "outcome": c.outcome, "reason": c.reason, "paths": c.paths}
+                              for c in d.checks if c.outcome in ("RED", "AMBER")]
+            out["time_to_harm"] += d.time_to_harm
+            out["allowed"].update(d.allowed)
+        return out
+
+    def _dov(self, site, unit, reported, truth, at) -> list[dict]:
+        if abs(reported - truth) > DOV_C:
+            self.dov[unit] = self.dov.get(unit, 0) + 1
+        else:
+            self.dov[unit] = 0
+            self.flagged.discard((unit, "dov"))
+        if self.dov[unit] >= DOV_POLLS and (unit, "dov") not in self.flagged:
+            self.flagged.add((unit, "dov"))
+            headline = (f"{unit}: controller reports {reported:.1f}°C but independent sensor reads {truth:.1f}°C "
+                        f"({self.dov[unit]} polls): the controller is not telling the truth")
+            return [self._write(site, unit, "ESCALATE", headline, at, "denial_of_view",
+                                {"reported_c": reported, "sensor_c": truth}, self._contents(unit),
+                                f"INC-{unit}-view", safe=True)]
+        return []
+
+    def _cusum(self, site, unit, truth, setpoint, diff, state, at) -> list[dict]:
+        if state != "cooling":
+            return []
+        s = max(0.0, self.cusum.get(unit, 0.0) + (truth - setpoint - diff / 2 - CUSUM_K))
+        self.cusum[unit] = s
+        if s > CUSUM_H and (unit, "drift") not in self.flagged:
+            self.flagged.add((unit, "drift"))
+            headline = (f"{unit}: air has run warmer than its setpoint for a sustained period "
+                        f"(CUSUM {s:.1f} > {CUSUM_H:g}); slow drift or failing refrigeration")
+            return [self._write(site, unit, "ESCALATE", headline, at, "slow_drift", {"cusum": round(s, 1)},
+                                self._contents(unit), f"INC-{unit}-drift")]
+        return []
+
+    def _excursion(self, site, unit, air, at, *, trusted: bool) -> list[dict]:
+        rows = self.worker.call(core.contents, unit)
+        over = [r for r in rows if r["max_c"] is not None and air > r["max_c"] + (r["tol_c"] or 0)]
+        if not over:
+            self.flagged.discard((unit, "excursion"))
+            return []
+        if (unit, "excursion") in self.flagged:
+            return []
+        self.flagged.add((unit, "excursion"))
+        r = over[0]
+        allowance = f"; excursion allowance {r['max_excursion_min']:g} min" if r["max_excursion_min"] else ""
+        source = "independent sensor" if trusted else "controller's own reading, unverified: no independent sensor"
+        headline = (f"{unit}: air {air:.1f}°C ({source}) is above {r['requirement']} max {r['max_c']:g}°C "
+                    f"for {r['batch']} {r['product']}{allowance}")
+        return [self._write(site, unit, "ESCALATE", headline, at, "excursion", {"air_c": air},
+                            {"checks": [{"id": "C1", "outcome": "RED", "reason": headline,
+                                         "paths": [core.contents_path(x, unit) for x in over]}]},
+                            f"INC-{unit}-excursion")]
+
+    def _contents(self, unit) -> dict:
+        rows = self.worker.call(core.contents, unit)
+        return {"checks": [{"id": "C1", "outcome": "INFO", "reason": "stock at risk",
+                            "paths": [core.contents_path(r, unit) for r in rows]}]}
+
+    def _write(self, site, unit, verdict, headline, at, op, params, evidence, incident, *, safe=False) -> dict:
+        cites = [n for c in evidence.get("checks", []) for path in c["paths"] for n in path]
+
+        def _tx(conn):
+            conn.autocommit = False
+            try:
+                ev = core.write_evaluation(conn, self.audit, verdict=verdict, status="COMPLETE", headline=headline,
+                                           detail={"unit": unit, "site": site, **evidence}, at=at, op=op,
+                                           params=params, source="watchdog", change_status=verdict.lower(),
+                                           person=None, unit=unit, site=site, cites=cites)
+                conn.execute("""
+                    MATCH (e:Evaluation {id: $ev})-[:OF]->(c:Change)
+                    MERGE (i:Incident {id: $iid}) ON CREATE SET i.pattern = $op, i.opened_at = datetime($at),
+                                                                i.status = 'open'
+                    MERGE (c)-[:PART_OF]->(i)
+                    """, {"ev": ev, "iid": incident, "op": op, "at": at.isoformat()})
+                if safe:
+                    conn.execute("MATCH (u:Unit {id: $u}) SET u.state = 'safe', u.state_since = datetime($at)",
+                                 {"u": unit, "at": at.isoformat()})
+                conn.commit()
+                return ev
+            except BaseException:
+                conn.rollback()
+                raise
+            finally:
+                conn.autocommit = True
+        ev = self.worker.call(_tx)
+        return {"verdict": verdict, "unit": unit, "site": site, "headline": headline, "evaluation": ev,
+                "incident": incident, "evidence": evidence}

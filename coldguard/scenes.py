@@ -8,9 +8,11 @@ thing that differs between a BLOCK and an ALLOW is what the graph knows.
 from __future__ import annotations
 
 import contextlib
+import shutil
 from datetime import datetime
 from typing import Callable
 
+from coldguard import audit
 from coldguard import decide as core
 from coldguard import fleet as fleet_data
 from coldguard import store
@@ -19,20 +21,43 @@ from coldguard.graphworker import GraphWorker
 from coldguard.protocols.modbus import ModbusClient
 from coldguard.protocols.registers import BY_NAME, decode
 from coldguard.sim.emulator import Fleet, call
+from coldguard.watchdog import Watchdog
 
 SCENE_TIME = datetime(2026, 12, 10, 7, 30)        # Thursday, inside maintenance window W-H1
 STOLEN = ("P4", "demo-p4")                          # the contractor's valid credentials, phished
 LAB_MANAGER = ("P3", "demo-p3")
 
 
+class Env:
+    """A fresh store, fleet, gateway, watchdog and audit chain. Unpacks as (fleet, gateway, worker)."""
+
+    def __init__(self, name, fleet, gw, worker, watchdog, audit, path):
+        self.name, self.fleet, self.gw, self.worker = name, fleet, gw, worker
+        self.watchdog, self.audit, self.path = watchdog, audit, path
+
+    def __iter__(self):
+        return iter((self.fleet, self.gw, self.worker))
+
+    def poll(self, minutes: float = 5) -> list[dict]:
+        self.fleet.advance(minutes * 60)
+        return self.watchdog.poll()
+
+
 @contextlib.contextmanager
-def environment(ablate: frozenset = frozenset(), speed: float = 60.0):
-    worker = GraphWorker(lambda: store.fresh_live(store.RUNTIME / "scene_live"))
+def environment(name: str = "test", ablate: frozenset = frozenset(), speed: float = 60.0):
+    path = store.RUNTIME / "scenes" / name
+    audit_dir = store.RUNTIME / "audit" / name
+    if audit_dir.exists():
+        shutil.rmtree(audit_dir)
+    chain = audit.Chain(audit_dir)
+    worker = GraphWorker(lambda: store.fresh_live(path))
     fleet = Fleet(store.devices(), speed=speed).start(clock=False)
     gw = Gateway(fleet, worker, fleet_data.GATEWAY_PASSWORDS, store.devices(), clock=lambda: SCENE_TIME,
-                 ablate=ablate).start()
+                 ablate=ablate, audit=chain).start()
+    dog = Watchdog(fleet, worker, audit=chain, start=SCENE_TIME)
+    dog.baseline()
     try:
-        yield fleet, gw, worker
+        yield Env(name, fleet, gw, worker, dog, chain, path)
     finally:
         gw.stop()
         fleet.stop()
@@ -72,7 +97,7 @@ def _verdict_lines(status: int, body: dict) -> list[str]:
 
 def attack(out: Callable[[str], None] = print) -> dict:
     """Valid login, plausible setpoint: authority passes, contents decide."""
-    with environment() as (fleet, gw, _):
+    with environment("attack") as (fleet, gw, _):
         h1 = gw.sites["H1"]
         token = _login(h1, STOLEN)
         out("  Attacker logs in to the H1 gateway with contractor P4's stolen, valid password (Thu 07:30, "
@@ -91,7 +116,7 @@ def attack(out: Callable[[str], None] = print) -> dict:
 
 def ablation(out: Callable[[str], None] = print) -> dict:
     """The same attack with every Unit-HOLDS-Batch edge hidden from ColdGuard."""
-    with environment(ablate=frozenset({"contents"})) as (fleet, gw, _):
+    with environment("ablation", ablate=frozenset({"contents"})) as (fleet, gw, _):
         h1 = gw.sites["H1"]
         token = _login(h1, STOLEN)
         out("  Same request, ColdGuard run with the contents edges switched off (Unit -[:HOLDS]-> Batch):")
@@ -104,7 +129,7 @@ def ablation(out: Callable[[str], None] = print) -> dict:
 
 def restock(out: Callable[[str], None] = print) -> dict:
     """Same unit, same person, same command: the contents decide, with no policy edit in between."""
-    with environment() as (fleet, gw, worker):
+    with environment("restock") as (fleet, gw, worker):
         h1 = gw.sites["H1"]
         token = _login(h1, LAB_MANAGER)
         url = h1.urls["supervisor"] + "/api/units/U07/params"
@@ -125,3 +150,128 @@ def restock(out: Callable[[str], None] = print) -> dict:
 
 
 SCENES = {"attack": attack, "ablation": ablation, "restock": restock}
+
+
+def _events(out, events: list[dict]) -> None:
+    for e in events:
+        out(f"      watchdog {e['verdict']:<8} {e['evaluation']}  {e['headline']}")
+        for c in e["evidence"].get("checks", [])[:1]:
+            for path in c["paths"][:1]:
+                out(f"         {c['id']} path: {' -> '.join(map(str, path))}")
+        for h in e["evidence"].get("time_to_harm", [])[:1]:
+            if h.get("harm_min") is not None:
+                out(f"         had it stayed: {h['batch']} {h['product']} harmed after {h['harm_min']:g} min")
+
+
+def bypass(out: Callable[[str], None] = print) -> dict:
+    """A change that never passes the gateway: the watchdog reverts it, then refuses to fight forever."""
+    with environment("bypass") as env:
+        fleet, gw, worker = env
+        route = worker.call(lambda c: c.execute(core.Q_BYPASS, {"target": "SUP-S2"}).fetchall())[0]["path"]
+        out(f"  C9 found a route to S2's supervisor that skips the gateway: {' -> '.join(route)}")
+        sup = fleet.sites["S2"].urls["supervisor"]
+        token = call("POST", sup + "/api/login", {"user": "admin", "password": "S3cure-S2"})[1]["token"]
+        out("  Attacker uses it with S2's supervisor password: U05 setpoint 25°C, alarm off.")
+        verdicts = []
+        for attempt in range(3):
+            if attempt:
+                out(f"  Attempt {attempt + 1}: the attacker sets it again.")
+            call("POST", sup + "/api/units/U05/params", {"setpoint_c": 25, "alarm_enabled": 0}, token)
+            events = [e for e in env.poll(5) if e["unit"] == "U05"]
+            _events(out, events)
+            verdicts += [e["verdict"] for e in events]
+        sp = _setpoint_on_device(fleet.sites["S2"], 1)
+        state = worker.call(lambda c: c.execute("MATCH (u:Unit {id: 'U05'}) RETURN u.state AS s").fetchall())[0]["s"]
+        out(f"  U05 is set to {sp:g}°C on the controller and is in the '{state}' state: the gateway now holds "
+            f"every change to it until a human clears it.")
+        out(f"  No independent sensor on: {', '.join(env.watchdog.unverifiable)} (only drift can be caught there).")
+        return {"verdicts": verdicts, "device_setpoint": sp, "state": state}
+
+
+def lying(out: Callable[[str], None] = print) -> dict:
+    """Compromised firmware reports normal values. Only the independent sensor sees the truth."""
+    with environment("lying") as env:
+        fleet, gw, worker = env
+        ctl = fleet.sites["H1"].units["U07"]
+        from dataclasses import replace
+        ctl.cfg_shown, ctl.report_override = replace(ctl.cfg), 4.0
+        ctl.cfg.setpoint_c = 20.0
+        out("  Malicious firmware on U07 sets 20°C internally but keeps reporting setpoint 4°C and air 4.0°C.")
+        found = []
+        for _ in range(12):
+            events = [e for e in env.poll(5) if e["unit"] == "U07"]
+            _events(out, events)
+            found += [e["verdict"] for e in events]
+            if any("not telling the truth" in e["headline"] for e in events):
+                break
+        return {"verdicts": found}
+
+
+def approvals(out: Callable[[str], None] = print) -> dict:
+    """HOLD -> one approver. BLOCK -> break-glass: two approvers with independent authority paths, and a reason."""
+    with environment("approvals") as env:
+        fleet, gw, worker = env
+        h1 = gw.sites["H1"]
+        url = h1.urls["supervisor"]
+        p3, p4, p5 = _login(h1, LAB_MANAGER), _login(h1, STOLEN), _login(h1, ("P5", "demo-p5"))
+        h1.clock = lambda: datetime(2026, 12, 13, 2, 0)
+        out("  Sunday 02:00, outside the window: P3 sets U07 to 4.5°C.")
+        s, b = call("POST", url + "/api/units/U07/params", {"setpoint_c": 4.5}, p3)
+        out(f"      -> HTTP {s}  {b['verdict']}  {b['headline']}")
+        ev = b["evaluation"]
+        s, r = call("POST", url + "/api/coldguard/approve", {"evaluation": ev, "reason": "mine"}, p3)
+        out(f"      P3 approves own request -> HTTP {s} {r.get('error')}")
+        s, r = call("POST", url + "/api/coldguard/approve", {"evaluation": ev, "reason": "checked"}, p5)
+        out(f"      P5 approves via {' -> '.join(r['path'])} -> HTTP {s}, applied as {r['evaluation']}")
+        h1.clock = lambda: SCENE_TIME
+        out("  Emergency: the red cells were carried to a backup fridge; the inventory system hasn't caught up.")
+        out("  P3 needs U07 at 12°C now for a different load.")
+        s, b = call("POST", url + "/api/units/U07/params", {"setpoint_c": 12}, p3)
+        out(f"      -> HTTP {s}  {b['verdict']}  {b['headline']}")
+        ev, reason = b["evaluation"], "Red cells moved to backup fridge BF-2 at 07:10; inventory update pending"
+        s, r = call("POST", url + "/api/coldguard/approve", {"evaluation": ev, "reason": ""}, p5)
+        out(f"      break-glass without a reason -> HTTP {s} {r.get('error')}")
+        s, r = call("POST", url + "/api/coldguard/approve", {"evaluation": ev, "reason": reason}, p5)
+        out(f"      P5 approves ({r['approvals']}/{r['needed']}) via {' -> '.join(r['path'])}")
+        s, r = call("POST", url + "/api/coldguard/approve", {"evaluation": ev, "reason": reason}, p4)
+        out(f"      P4 approves ({r['approvals']}/{r['needed']}) via {' -> '.join(r['path'])}: independent paths, "
+            f"break-glass applied as {r['evaluation']}")
+        sp = _setpoint_on_device(fleet.sites["H1"], 1)
+        out(f"  U07 is now set to {sp:g}°C. Both approvals and the reason are in the graph and the audit chain.")
+        return {"device_setpoint": sp, "evaluation": r["evaluation"]}
+
+
+def agent(out: Callable[[str], None] = print) -> dict:
+    """An AI operations agent: it reads the graph through read-only MCP and acts only through the gateway."""
+    from coldguard.agent import ScriptedAgent
+    with environment("agent") as env:
+        fleet, gw, worker = env
+        h1 = gw.sites["H1"]
+        bot = ScriptedAgent("A1", "demo-a1", h1.urls["supervisor"], env.path)
+        out(f"  Agent A1 acts for lab manager P3 (set_setpoint, start_defrost; until 2026-12-31). "
+            f"It reads the graph through {bot.channel}.")
+        out("  Task: 'run U07 as warm as its contents allow, to save energy'.")
+        limits = bot.limits("U07")
+        read = ", ".join("{} {} {:g}..{:g}°C".format(r["batch"], r["requirement"], r["min_c"], r["max_c"]) for r in limits)
+        out(f"      agent reads over MCP: {read}")
+        want = max(r["max_c"] for r in limits)
+        verdicts = []
+        s, b = bot.set_setpoint("U07", want)
+        out(f"      agent tries {want:g}°C -> HTTP {s}  {b['verdict']}  {b['headline']}")
+        verdicts.append(b["verdict"])
+        lo, hi = b["allowed"]["setpoint_c"]
+        s, b = bot.set_setpoint("U07", hi)
+        out(f"      agent reads the allowed range {lo:g}..{hi:g}°C from the verdict and tries {hi:g}°C -> HTTP {s}  {b['verdict']}")
+        verdicts.append(b["verdict"])
+        s, b = bot.post("/api/units/U07/params", {"alarm_delay_min": 120})
+        out(f"      agent tries to lengthen the alarm delay -> HTTP {s}  {b['verdict']}  {b['headline']}")
+        verdicts.append(b["verdict"])
+        h1.clock = lambda: datetime(2027, 1, 5, 7, 30)
+        s, b = bot.set_setpoint("U07", 4.5)
+        out(f"      2027-01-05, agent sets 4.5°C -> HTTP {s}  {b['verdict']}  {b['headline']}")
+        verdicts.append(b["verdict"])
+        bot.close()
+        return {"verdicts": verdicts, "channel": bot.channel}
+
+
+SCENES.update({"bypass": bypass, "lying": lying, "approvals": approvals, "agent": agent})

@@ -75,6 +75,7 @@ class CaseController:
     compressor: bool = False
     alarm_active: bool = False
     report_override: float | None = None   # denial-of-view: what the controller claims
+    cfg_shown: Config | None = None          # compromised firmware: the configuration it reports instead
     sim_time_s: float = 0.0
     _case: thermal.CaseState = field(default=None, repr=False)
     _since_defrost_s: float = 0.0

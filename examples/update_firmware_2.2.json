@@ -1,0 +1,10 @@
+{
+  "id": "UPD-EKC-2.2",
+  "version": "2.2",
+  "vendor": "Danfoss",
+  "signed_by": "P7",
+  "targets": ["EKC 202 (emulated)"],
+  "sets": {},
+  "stages": [{"stage": "5pct", "stores": ["S2"]}, {"stage": "canary", "stores": ["S2"]}, {"stage": "5pct", "stores": ["S2"]}],
+  "note": "Synthetic. A firmware fix that changes no safety parameter. Tried out of order first, then in order."
+}

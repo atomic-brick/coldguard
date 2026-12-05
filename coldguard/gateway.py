@@ -42,7 +42,8 @@ class Refused(Exception):
 class SiteGateway:
     def __init__(self, site_id: str, upstream: dict, upstream_user: tuple[str, str], worker: GraphWorker,
                  passwords: dict[str, str], *, clock: Callable[[], datetime] = datetime.now,
-                 ablate: frozenset = frozenset(), modbus_person: str | None = None, host: str = "127.0.0.1"):
+                 ablate: frozenset = frozenset(), modbus_person: str | None = None, host: str = "127.0.0.1",
+                 audit=None):
         self.site, self.upstream, self.worker, self.clock = site_id, upstream, worker, clock
         self.ablate, self.modbus_person, self.host = ablate, modbus_person, host
         self._passwords = dict(passwords)
@@ -51,6 +52,8 @@ class SiteGateway:
         self._tokens: dict[str, str] = {}
         self.lock = threading.Lock()          # decide -> apply -> record is atomic per site
         self.decisions: list[core.Decision] = []
+        self.audit = audit
+        self.held: dict[str, tuple[core.Decision, Callable[[], object]]] = {}   # evaluation id -> (decision, apply)
         rows = worker.call(lambda c: c.execute(Q_ADDRESSES, {"site": site_id}).fetchall())
         self.address_of = {r["unit"]: r["address"] for r in rows}
         self.unit_at = {a: u for u, a in self.address_of.items()}
@@ -136,9 +139,42 @@ class SiteGateway:
                     result = apply()
                     applied = True
             finally:                       # recorded even when the upstream write fails (applied=False)
-                self.worker.call(core.record, d, applied=applied)
+                self.worker.call(core.record, d, applied=applied, audit=self.audit)
             self.decisions.append(d)
+            if d.verdict in ("HOLD", "BLOCK"):
+                self.held[d.evaluation_id] = (d, apply)
             return d, result
+
+    def approve(self, evaluation: str, approver: str, reason: str) -> dict:
+        """One approval; applies the held change when enough independent approvers have signed."""
+        with self.lock:
+            if evaluation not in self.held:
+                raise core.NotApproved(f"no held change {evaluation} at {self.site}")
+            d, apply = self.held[evaluation]
+            at = self.clock()
+
+            def _approve(conn):
+                conn.autocommit = False
+                try:
+                    r = core.approve(conn, d, approver, reason, at)
+                    conn.commit()
+                    return r
+                except BaseException:
+                    conn.rollback()
+                    raise
+                finally:
+                    conn.autocommit = True
+
+            r = self.worker.call(_approve)
+            if r["complete"]:
+                fresh = self.worker.call(lambda c: c.execute(core.Q_REV).fetchall()[0]["rev"]) == d.rev
+                if not fresh:
+                    raise core.StaleDecision("the graph changed since this decision; submit the change again")
+                result = apply()
+                r["evaluation"] = self.worker.call(core.apply_approved, d, self.audit, at)
+                r["result"] = result
+                del self.held[evaluation]
+            return r
 
     # ---- Modbus ---------------------------------------------------------------------------------------
     def _modbus(self, req: modbus.Request):
@@ -199,6 +235,9 @@ def _handler(gw: SiteGateway):
                 return self._send(status, {**(body or {}), "guarded_by": "ColdGuard gateway"})
             if not self._person():
                 return
+            if path == "/api/coldguard/held":
+                return self._send(200, [{"evaluation": k, "verdict": d.verdict, "headline": d.headline,
+                                         "needed": core.approvers_needed(d)} for k, (d, _) in gw.held.items()])
             if path == "/api/coldguard/decisions":
                 return self._send(200, [d.to_dict() for d in gw.decisions])
             if path.startswith("/api/") and ".." not in path:
@@ -215,6 +254,12 @@ def _handler(gw: SiteGateway):
             person = self._person()
             if not person:
                 return
+            if parts == ["api", "coldguard", "approve"]:
+                try:
+                    r = gw.approve(str(body.get("evaluation", "")), person, str(body.get("reason", "")))
+                except (core.NotApproved, core.StaleDecision) as e:
+                    return self._send(409, {"error": str(e)})
+                return self._send(200, r)
             try:
                 op, unit, params, upstream_path, clean = _parse(gw, parts, body)
             except Refused as e:

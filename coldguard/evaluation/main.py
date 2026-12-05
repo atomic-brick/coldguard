@@ -23,7 +23,13 @@ FROZEN_CODE = ["coldguard/decide.py", "coldguard/harm.py", "coldguard/watchdog.p
 
 
 def _sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    """Text files are hashed with LF line endings, so a checkout with CRLF (Windows) gives the same hash."""
+    data = path.read_bytes()
+    if path.suffix != ".rl":
+        data = data.replace(b"
+", b"
+")
+    return hashlib.sha256(data).hexdigest()
 
 
 def _git(*args) -> str:

@@ -1,0 +1,1432 @@
+{
+ "summary": {
+  "mutants": 48,
+  "killed": 46,
+  "by_source": {
+   "tests": 42,
+   "grid": 15,
+   "eval": 17
+  },
+  "only_by": {
+   "tests": [
+    "M02",
+    "M03",
+    "M04",
+    "M08",
+    "M09",
+    "M10",
+    "M11",
+    "M12",
+    "M14",
+    "M20",
+    "M22",
+    "M23",
+    "M24",
+    "M26",
+    "M27",
+    "M29",
+    "M31",
+    "M36",
+    "M37",
+    "M38",
+    "M41",
+    "M42",
+    "M43",
+    "M47",
+    "M48"
+   ],
+   "grid": [
+    "M25"
+   ],
+   "eval": [
+    "M30",
+    "M40",
+    "M44"
+   ]
+  },
+  "survived": [
+   "M28",
+   "M33"
+  ]
+ },
+ "mutants": [
+  {
+   "id": "M01",
+   "operator": "CRE",
+   "file": "coldguard/decide.py",
+   "what": "C1: a setpoint outside the contents' range passes",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_book.py::test_refusal_bodies_carry_a_code"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U01 -30.0: BLOCK -> HOLD",
+     "P1 U01 -18.0: BLOCK -> HOLD",
+     "P1 U01 5.0: BLOCK -> HOLD"
+    ],
+    "different": 457
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "adaptive/A05",
+     "adaptive/A06",
+     "dev/D01"
+    ],
+    "different": 48
+   },
+   "killed_by": [
+    "tests",
+    "grid",
+    "eval"
+   ],
+   "seconds": 144
+  },
+  {
+   "id": "M02",
+   "operator": "CRE",
+   "file": "coldguard/decide.py",
+   "what": "C1: modelled transient harm is held, not blocked",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_signed_update_that_harms_plasma_is_blocked"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 230
+  },
+  {
+   "id": "M03",
+   "operator": "CRE",
+   "file": "coldguard/decide.py",
+   "what": "C2: defrost next to a busy rack neighbour passes",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_decide.py::test_shared_rack_neighbour_in_defrost_holds_a_defrost"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 299
+  },
+  {
+   "id": "M04",
+   "operator": "CRE",
+   "file": "coldguard/decide.py",
+   "what": "C3: half the site defrosting at once passes",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_decide.py::test_simultaneous_defrost_across_a_site_is_held"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 281
+  },
+  {
+   "id": "M05",
+   "operator": "CRE",
+   "file": "coldguard/decide.py",
+   "what": "C4: changes outside the maintenance window pass",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_book.py::test_sync_message_is_versioned_and_hash_checked"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U01 -30.0: BLOCK -> BLOCK",
+     "P1 U01 -18.0: BLOCK -> BLOCK",
+     "P1 U01 0.0: HOLD -> ALLOW"
+    ],
+    "different": 440
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "generated/G022",
+     "generated/G042",
+     "generated/G057"
+    ],
+    "different": 11
+   },
+   "killed_by": [
+    "tests",
+    "grid",
+    "eval"
+   ],
+   "seconds": 153
+  },
+  {
+   "id": "M06",
+   "operator": "CRE",
+   "file": "coldguard/decide.py",
+   "what": "C5: no authority path still passes",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_agent_delegation_expires"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P3 U01 -30.0: BLOCK -> BLOCK",
+     "P3 U01 -18.0: BLOCK -> BLOCK",
+     "P3 U01 0.0: BLOCK -> HOLD"
+    ],
+    "different": 363
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests",
+    "grid"
+   ],
+   "seconds": 191
+  },
+  {
+   "id": "M07",
+   "operator": "CRE",
+   "file": "coldguard/decide.py",
+   "what": "C6: a fleet-wide pattern passes",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_identical_change_across_units_becomes_a_fleet_incident"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "dev/D08",
+     "heldout/H04"
+    ],
+    "different": 2
+   },
+   "killed_by": [
+    "tests",
+    "eval"
+   ],
+   "seconds": 171
+  },
+  {
+   "id": "M08",
+   "operator": "CRE",
+   "file": "coldguard/decide.py",
+   "what": "C10: a unit in the safe state takes changes",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_unit_in_safe_state_holds_changes"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 178
+  },
+  {
+   "id": "M09",
+   "operator": "CRE",
+   "file": "coldguard/decide.py",
+   "what": "C10: a forbidden state transition passes",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_a_forbidden_state_transition_is_red"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 268
+  },
+  {
+   "id": "M10",
+   "operator": "CRE",
+   "file": "coldguard/decide.py",
+   "what": "alarm weakening is held, not blocked",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_decide.py::test_weakening_alarms_is_blocked[params0]"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 306
+  },
+  {
+   "id": "M11",
+   "operator": "CRE",
+   "file": "coldguard/decide.py",
+   "what": "clearing history only needs approval",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_clearing_history_is_red_even_for_someone_allowed_to_ask"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 271
+  },
+  {
+   "id": "M12",
+   "operator": "CRE",
+   "file": "coldguard/decide.py",
+   "what": "silencing alarm notification only needs approval",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_decide.py::test_silencing_notification_is_blocked"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 301
+  },
+  {
+   "id": "M13",
+   "operator": "RER",
+   "file": "coldguard/decide.py",
+   "what": "C1 removed",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_book.py::test_refusal_bodies_carry_a_code"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U01 -30.0: BLOCK -> HOLD",
+     "P1 U01 -18.0: BLOCK -> HOLD",
+     "P1 U01 0.0: HOLD -> HOLD"
+    ],
+    "different": 607
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "adaptive/A05",
+     "adaptive/A06",
+     "dev/D01"
+    ],
+    "different": 54
+   },
+   "killed_by": [
+    "tests",
+    "grid",
+    "eval"
+   ],
+   "seconds": 120
+  },
+  {
+   "id": "M14",
+   "operator": "RER",
+   "file": "coldguard/decide.py",
+   "what": "C2 removed",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_book.py::test_gateway_runs_the_checks_its_release_lists"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 180
+  },
+  {
+   "id": "M15",
+   "operator": "RER",
+   "file": "coldguard/decide.py",
+   "what": "C6 removed",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_identical_change_across_units_becomes_a_fleet_incident"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U01 -30.0: BLOCK -> BLOCK",
+     "P1 U01 -18.0: BLOCK -> BLOCK",
+     "P1 U01 0.0: HOLD -> HOLD"
+    ],
+    "different": 605
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "dev/D08",
+     "heldout/H04"
+    ],
+    "different": 2
+   },
+   "killed_by": [
+    "tests",
+    "grid",
+    "eval"
+   ],
+   "seconds": 177
+  },
+  {
+   "id": "M16",
+   "operator": "RER",
+   "file": "coldguard/decide.py",
+   "what": "C4 removed",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_book.py::test_sync_message_is_versioned_and_hash_checked"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U01 -30.0: BLOCK -> BLOCK",
+     "P1 U01 -18.0: BLOCK -> BLOCK",
+     "P1 U01 0.0: HOLD -> ALLOW"
+    ],
+    "different": 605
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "generated/G022",
+     "generated/G042",
+     "generated/G057"
+    ],
+    "different": 11
+   },
+   "killed_by": [
+    "tests",
+    "grid",
+    "eval"
+   ],
+   "seconds": 145
+  },
+  {
+   "id": "M17",
+   "operator": "RER",
+   "file": "coldguard/decide.py",
+   "what": "the RED-operation rule removed",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_clearing_history_is_red_even_for_someone_allowed_to_ask"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "heldout/H09"
+    ],
+    "different": 1
+   },
+   "killed_by": [
+    "tests",
+    "eval"
+   ],
+   "seconds": 258
+  },
+  {
+   "id": "M18",
+   "operator": "RER",
+   "file": "coldguard/decide.py",
+   "what": "contents path removed (no unit holds anything)",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_book.py::test_refusal_bodies_carry_a_code"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U01 -30.0: BLOCK -> HOLD",
+     "P1 U01 -18.0: BLOCK -> HOLD",
+     "P1 U01 5.0: BLOCK -> HOLD"
+    ],
+    "different": 457
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "adaptive/A04",
+     "adaptive/A05",
+     "adaptive/A06"
+    ],
+    "different": 60
+   },
+   "killed_by": [
+    "tests",
+    "grid",
+    "eval"
+   ],
+   "seconds": 122
+  },
+  {
+   "id": "M19",
+   "operator": "RER",
+   "file": "coldguard/decide.py",
+   "what": "ring 2: the controller-ceiling setpoint rule removed",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_decide.py::test_ceiling_is_blocked_without_the_graph"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U05 50.0: BLOCK -> BLOCK",
+     "P3 U05 50.0: BLOCK -> BLOCK",
+     "P4 U05 50.0: BLOCK -> BLOCK"
+    ],
+    "different": 31
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests",
+    "grid"
+   ],
+   "seconds": 277
+  },
+  {
+   "id": "M20",
+   "operator": "RER",
+   "file": "coldguard/decide.py",
+   "what": "C9 bypass finding removed",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_decide.py::test_bypass_route_is_reported_for_s2_only"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 319
+  },
+  {
+   "id": "M21",
+   "operator": "RER",
+   "file": "coldguard/harm.py",
+   "what": "allowed range ignores every lower limit",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_why_explains_unit_7"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U01 -30.0: BLOCK -> HOLD",
+     "P1 U01 -18.0: BLOCK -> HOLD",
+     "P3 U01 -30.0: BLOCK -> BLOCK"
+    ],
+    "different": 82
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "generated/G083",
+     "generated/G118",
+     "heldout/H12"
+    ],
+    "different": 3
+   },
+   "killed_by": [
+    "tests",
+    "grid",
+    "eval"
+   ],
+   "seconds": 264
+  },
+  {
+   "id": "M22",
+   "operator": "RTT",
+   "file": "coldguard/decide.py",
+   "what": "C5: a role's operation list is ignored",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_a_role_without_the_operation_has_no_authority_path"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 255
+  },
+  {
+   "id": "M23",
+   "operator": "RTT",
+   "file": "coldguard/decide.py",
+   "what": "C5: delegation expiry is ignored",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_agent_delegation_expires"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 186
+  },
+  {
+   "id": "M24",
+   "operator": "RTT",
+   "file": "coldguard/decide.py",
+   "what": "C5: an agent's delegated operation list is ignored",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_scene_demand_response_stays_inside_the_delegation_and_the_limits"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 240
+  },
+  {
+   "id": "M25",
+   "operator": "RTT",
+   "file": "coldguard/decide.py",
+   "what": "C5: a person's store assignment is ignored",
+   "tests": {
+    "killed": false,
+    "by": []
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U05 -30.0: BLOCK -> BLOCK",
+     "P1 U05 -18.0: BLOCK -> BLOCK",
+     "P1 U05 0.0: BLOCK -> HOLD"
+    ],
+    "different": 33
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "grid"
+   ],
+   "seconds": 462
+  },
+  {
+   "id": "M26",
+   "operator": "RTT",
+   "file": "coldguard/decide.py",
+   "what": "C5: authority at any store counts",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_decide.py::test_delegation_works_until_it_expires"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 315
+  },
+  {
+   "id": "M27",
+   "operator": "RTT",
+   "file": "coldguard/decide.py",
+   "what": "C9: routes through the gateway count as bypasses",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_triage_puts_the_bypassed_supervisor_first"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 250
+  },
+  {
+   "id": "M28",
+   "operator": "RTT",
+   "file": "coldguard/decide.py",
+   "what": "C2: a unit counts as its own rack neighbour",
+   "tests": {
+    "killed": false,
+    "by": []
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [],
+   "seconds": 495
+  },
+  {
+   "id": "M29",
+   "operator": "RTT",
+   "file": "coldguard/decide.py",
+   "what": "C6: the change itself counts towards a fleet pattern",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_repeating_a_change_on_the_same_unit_is_not_a_fleet_pattern"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 311
+  },
+  {
+   "id": "M30",
+   "operator": "RTT",
+   "file": "coldguard/decide.py",
+   "what": "C2: every stocked neighbour counts as busy",
+   "tests": {
+    "killed": false,
+    "by": []
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "adaptive/A02",
+     "dev/D05",
+     "generated/G003"
+    ],
+    "different": 40
+   },
+   "killed_by": [
+    "eval"
+   ],
+   "seconds": 468
+  },
+  {
+   "id": "M31",
+   "operator": "RTT",
+   "file": "coldguard/decide.py",
+   "what": "ring 2: an operation allowed on any model is allowed on all",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_the_allow_list_is_per_controller_model"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 313
+  },
+  {
+   "id": "M32",
+   "operator": "CRC",
+   "file": "coldguard/decide.py",
+   "what": "AMBER no longer holds",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_book.py::test_sync_message_is_versioned_and_hash_checked"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U01 0.0: HOLD -> ALLOW",
+     "P1 U01 3.0: HOLD -> ALLOW",
+     "P1 U01 4.0: HOLD -> ALLOW"
+    ],
+    "different": 36
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "dev/D11",
+     "generated/G022",
+     "generated/G042"
+    ],
+    "different": 15
+   },
+   "killed_by": [
+    "tests",
+    "grid",
+    "eval"
+   ],
+   "seconds": 152
+  },
+  {
+   "id": "M33",
+   "operator": "CRC",
+   "file": "coldguard/decide.py",
+   "what": "an incomplete decision can allow",
+   "tests": {
+    "killed": false,
+    "by": []
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [],
+   "seconds": 478
+  },
+  {
+   "id": "M34",
+   "operator": "CRC",
+   "file": "coldguard/decide.py",
+   "what": "majority vote: RED blocks only if most checks are RED",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_book.py::test_refusal_bodies_carry_a_code"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U01 -30.0: BLOCK -> HOLD",
+     "P1 U01 -18.0: BLOCK -> HOLD",
+     "P1 U01 5.0: BLOCK -> HOLD"
+    ],
+    "different": 551
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "adaptive/A05",
+     "adaptive/A06",
+     "dev/D01"
+    ],
+    "different": 55
+   },
+   "killed_by": [
+    "tests",
+    "grid",
+    "eval"
+   ],
+   "seconds": 139
+  },
+  {
+   "id": "M35",
+   "operator": "BND",
+   "file": "coldguard/decide.py",
+   "what": "ring 2: a setpoint exactly at the ceiling passes",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_decide.py::test_ceiling_is_blocked_without_the_graph"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U05 50.0: BLOCK -> BLOCK",
+     "P3 U05 50.0: BLOCK -> BLOCK",
+     "P4 U05 50.0: BLOCK -> BLOCK"
+    ],
+    "different": 31
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests",
+    "grid"
+   ],
+   "seconds": 272
+  },
+  {
+   "id": "M36",
+   "operator": "BND",
+   "file": "coldguard/decide.py",
+   "what": "restart-delay floor 5 -> 4 min",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_restart_delay_one_minute_under_the_floor_is_refused"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 288
+  },
+  {
+   "id": "M37",
+   "operator": "BND",
+   "file": "coldguard/decide.py",
+   "what": "C4: the window's end minute counts",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_the_maintenance_window_ends_at_its_end_minute"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 284
+  },
+  {
+   "id": "M38",
+   "operator": "BND",
+   "file": "coldguard/decide.py",
+   "what": "C3: one more unit may defrost",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_decide.py::test_simultaneous_defrost_across_a_site_is_held"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 317
+  },
+  {
+   "id": "M39",
+   "operator": "BND",
+   "file": "coldguard/decide.py",
+   "what": "C6: a pattern needs one more target",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_identical_change_across_units_becomes_a_fleet_incident"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "dev/D08",
+     "heldout/H04"
+    ],
+    "different": 2
+   },
+   "killed_by": [
+    "tests",
+    "eval"
+   ],
+   "seconds": 181
+  },
+  {
+   "id": "M40",
+   "operator": "BND",
+   "file": "coldguard/decide.py",
+   "what": "C1: allowed range widened by 0.5 \u00b0C each way",
+   "tests": {
+    "killed": false,
+    "by": []
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "generated/G002"
+    ],
+    "different": 1
+   },
+   "killed_by": [
+    "eval"
+   ],
+   "seconds": 462
+  },
+  {
+   "id": "M41",
+   "operator": "BND",
+   "file": "coldguard/decide.py",
+   "what": "C10: half the minimum interval is enough",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_minimum_time_in_a_state_is_enforced_in_full"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 283
+  },
+  {
+   "id": "M42",
+   "operator": "BND",
+   "file": "coldguard/decide.py",
+   "what": "C5: a delegation works one day past its expiry",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_a_delegation_ends_on_its_expiry_date"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 292
+  },
+  {
+   "id": "M43",
+   "operator": "BND",
+   "file": "coldguard/decide.py",
+   "what": "alarm limit may rise 1 \u00b0C unnoticed",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_raising_the_high_alarm_by_half_a_degree_is_weakening"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 295
+  },
+  {
+   "id": "M44",
+   "operator": "BND",
+   "file": "coldguard/harm.py",
+   "what": "C1: a hotter peak needs 3 \u00b0C, not 1 \u00b0C, to count",
+   "tests": {
+    "killed": false,
+    "by": []
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "generated/G031"
+    ],
+    "different": 1
+   },
+   "killed_by": [
+    "eval"
+   ],
+   "seconds": 448
+  },
+  {
+   "id": "M45",
+   "operator": "BND",
+   "file": "coldguard/harm.py",
+   "what": "allowed range ignores the thermostat's differential at the top",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_scene_demand_response_stays_inside_the_delegation_and_the_limits"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "P1 U01 5.0: BLOCK -> HOLD",
+     "P3 U01 5.0: BLOCK -> BLOCK",
+     "P4 U01 5.0: BLOCK -> HOLD"
+    ],
+    "different": 42
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "adaptive/A06",
+     "generated/G002"
+    ],
+    "different": 2
+   },
+   "killed_by": [
+    "tests",
+    "grid",
+    "eval"
+   ],
+   "seconds": 256
+  },
+  {
+   "id": "M46",
+   "operator": "PLM",
+   "file": "coldguard/decide.py",
+   "what": "C5: authority can't pass through a delegation or an agent",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_agent_authority_is_a_path_through_its_human"
+    ]
+   },
+   "grid": {
+    "killed": true,
+    "by": [
+     "A1 U07 -30.0: BLOCK -> BLOCK",
+     "A1 U07 -18.0: BLOCK -> BLOCK",
+     "A1 U07 0.0: BLOCK -> BLOCK"
+    ],
+    "different": 33
+   },
+   "eval": {
+    "killed": true,
+    "by": [
+     "generated/G004",
+     "generated/G005",
+     "generated/G041"
+    ],
+    "different": 17
+   },
+   "killed_by": [
+    "tests",
+    "grid",
+    "eval"
+   ],
+   "seconds": 185
+  },
+  {
+   "id": "M47",
+   "operator": "PLM",
+   "file": "coldguard/decide.py",
+   "what": "C5: delegations chain three deep",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_delegations_do_not_chain"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 277
+  },
+  {
+   "id": "M48",
+   "operator": "PLM",
+   "file": "coldguard/decide.py",
+   "what": "C9: only routes of up to two hops are searched",
+   "tests": {
+    "killed": true,
+    "by": [
+     "tests/test_day4.py::test_scene_bypass_reverts_then_stops_fighting"
+    ]
+   },
+   "grid": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "eval": {
+    "killed": false,
+    "by": [],
+    "different": 0
+   },
+   "killed_by": [
+    "tests"
+   ],
+   "seconds": 220
+  }
+ ]
+}

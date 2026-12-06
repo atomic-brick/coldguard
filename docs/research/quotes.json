@@ -112,6 +112,27 @@
    "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
    "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems",
    "quote": "No details are available yet on how the attackers accessed the French supermarket chains"
+  },
+  {
+   "id": "xacml-fault-model",
+   "claim": "Mutants are made by seeding faults according to a fault model",
+   "source": "D. Xu, R. Shrestha, Towards a Theory on Testing XACML Policies, SACMAT '22, doi:10.1145/3532105.3535031",
+   "url": "https://par.nsf.gov/servlets/purl/10376450",
+   "quote": "by seeding faults into the policy according to a fault model"
+  },
+  {
+   "id": "xacml-killed",
+   "claim": "A mutant is killed if at least one test fails",
+   "source": "D. Xu, R. Shrestha, Towards a Theory on Testing XACML Policies, SACMAT '22, doi:10.1145/3532105.3535031",
+   "url": "https://par.nsf.gov/servlets/purl/10376450",
+   "quote": "A mutant is said to be killed if at least one test fails"
+  },
+  {
+   "id": "xacml-equivalent",
+   "claim": "A surviving mutant may be functionally equivalent to the original",
+   "source": "D. Xu, R. Shrestha, Towards a Theory on Testing XACML Policies, SACMAT '22, doi:10.1145/3532105.3535031",
+   "url": "https://par.nsf.gov/servlets/purl/10376450",
+   "quote": "functionally equivalent"
   }
  ],
  "unverified": [

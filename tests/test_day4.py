@@ -315,3 +315,93 @@ def test_watchdog_keeps_the_restart_delay_on():
         assert [e["verdict"] for e in events][:1] == ["REVERT"]
         assert fleet.sites["S2"].units["U05"].cfg.comp_min_off_min == RESTART_DELAY_MIN
         assert BY_NAME["comp_min_off_min"].address == 8
+
+
+# ---- each check on its own (found by mutation testing: these faults were masked by another failing check) ---------
+def test_a_role_without_the_operation_has_no_authority_path(conn):
+    d = decide(conn, Proposal("P1", "set_alarm_limits", "S1", "U01", {"alarm_delay_min": 30}, THU),
+               current=cfg("chiller", XR, 3.0))
+    assert check(d, "C5").outcome == "RED"
+
+
+def test_an_agent_is_held_to_its_own_narrower_operation_list(conn):
+    conn.execute("""MATCH (p:Person {id: 'P1'})
+                    CREATE (:Agent {id: 'X1', name: 'test service'})-[:ACTS_FOR {until: date('2026-12-31'),
+                           ops: ['set_setpoint']}]->(p)""")
+    d = decide(conn, Proposal("X1", "start_defrost", "S1", "U01", {}, THU), current=cfg("chiller", XR, 3.0))
+    assert check(d, "C5").outcome == "RED" and "may not start_defrost" in check(d, "C5").reason
+
+
+def test_a_forbidden_state_transition_is_red(conn):
+    conn.execute("MATCH (u:Unit {id: 'U01'}) SET u.state = 'off'")
+    d = decide(conn, Proposal("P1", "start_defrost", "S1", "U01", {}, THU), current=cfg("chiller", XR, 3.0))
+    assert check(d, "C10").outcome == "RED" and d.verdict == "BLOCK"
+
+
+def test_clearing_history_is_red_even_for_someone_allowed_to_ask(conn):
+    conn.execute("""MATCH (:Role {name: 'contractor'})-[m:MAY_CHANGE]->(:Store {id: 'S1'})
+                    SET m.ops = m.ops + ['clear_history']""")
+    d = decide(conn, Proposal("P4", "clear_history", "S1", None, {}, THU), current=None)
+    assert check(d, "C5").outcome == "GREEN"
+    assert any(c.id == "R2" and c.outcome == "RED" and "history" in c.reason for c in d.checks)
+    assert d.verdict == "BLOCK"
+
+
+# ---- boundaries and scoping (found by mutation testing) ------------------------------------------------------------
+def test_repeating_a_change_on_the_same_unit_is_not_a_fleet_pattern(conn):
+    for i, unit in enumerate(["U01", "U02"]):
+        d = decide(conn, Proposal("P1", "set_setpoint", "S1", unit, {"setpoint_c": 4.0}, THU + timedelta(minutes=i)),
+                   current=cfg("chiller", XR, 3.0))
+        record(conn, d, applied=True)
+    d = decide(conn, Proposal("P1", "set_setpoint", "S1", "U01", {"setpoint_c": 4.0}, THU + timedelta(minutes=5)),
+               current=cfg("chiller", XR, 4.0))
+    assert check(d, "C6").outcome == "GREEN"        # one other unit, not two: U01 itself doesn't count
+
+
+def test_the_allow_list_is_per_controller_model(conn):
+    # both case-controller models allow the same operations in the seed, so take one away from XR60CX only
+    conn.execute("MATCH (:Operation {name: 'start_defrost'})-[a:ALLOWED_FOR]->(:ControllerModel {name: $m}) DELETE a",
+                 {"m": XR})
+    d = decide(conn, Proposal("P1", "start_defrost", "S1", "U01", {}, THU), current=cfg("chiller", XR, 3.0))
+    assert d.verdict == "BLOCK" and "not allowed for " + XR in d.checks[0].reason
+
+
+def test_restart_delay_one_minute_under_the_floor_is_refused(conn):
+    d = decide(conn, Proposal("P4", "set_defrost_termination", "S1", "U01", {"comp_min_off_min": 4}, THU),
+               current=cfg("chiller", XR, 3.0))
+    assert any(c.id == "R2" and c.outcome == "RED" and "restart delay" in c.reason for c in d.checks)
+
+
+def test_the_maintenance_window_ends_at_its_end_minute(conn):
+    d = decide(conn, Proposal("P3", "set_setpoint", "H1", "U07", {"setpoint_c": 4.5}, datetime(2026, 12, 10, 9, 0)),
+               current=cfg())
+    assert check(d, "C4").outcome == "AMBER"
+
+
+def test_minimum_time_in_a_state_is_enforced_in_full(conn):
+    conn.execute("MATCH (:State {name: 'cooling'})-[r:CAN_GO_TO]->(:State {name: 'defrost'}) SET r.min_interval_min = 30")
+    conn.execute("MATCH (u:Unit {id: 'U01'}) SET u.state = 'cooling', u.state_since = datetime($t)",
+                 {"t": (THU - timedelta(minutes=20)).isoformat()})
+    d = decide(conn, Proposal("P1", "start_defrost", "S1", "U01", {}, THU), current=cfg("chiller", XR, 3.0))
+    assert check(d, "C10").outcome == "AMBER"       # 20 of 30 minutes: not long enough
+
+
+def test_a_delegation_ends_on_its_expiry_date(conn):
+    d = decide(conn, Proposal("A1", "set_setpoint", "H1", "U07", {"setpoint_c": 4.5}, datetime(2027, 1, 1, 7, 30)),
+               current=cfg())
+    assert check(d, "C5").outcome == "RED"
+
+
+def test_raising_the_high_alarm_by_half_a_degree_is_weakening(conn):
+    d = decide(conn, Proposal("P4", "set_alarm_limits", "S1", "U01", {"alarm_high_c": 8.5}, THU),
+               current=cfg("chiller", XR, 3.0))
+    assert check(d, "AI").outcome == "RED", check(d, "AI").reason
+
+
+def test_delegations_do_not_chain(conn):
+    conn.execute("""MATCH (p:Person {id: 'P6'})
+                    CREATE (:Agent {id: 'X2', name: 'test service'})-[:ACTS_FOR {until: date('2026-12-31'),
+                           ops: ['set_setpoint']}]->(p)""")
+    d = decide(conn, Proposal("X2", "set_setpoint", "S1", "U01", {"setpoint_c": 4.0}, THU),
+               current=cfg("chiller", XR, 3.0))
+    assert check(d, "C5").outcome == "RED"          # agent -> P6 -> P1 is two hops; one is the limit

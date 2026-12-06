@@ -164,8 +164,12 @@ against are real and cited in the graph (for example the EDQM blood guide's 2–
   - All 11 work with no guard, and 10 are stopped at the gateway.
   - Around the gateway, the watchdog catches 9 and misses 2.
   - The matrix found two real bugs in ColdGuard, both now fixed.
-- **Mutation tests** ([docs/MUTATION.md](docs/MUTATION.md)): 48 deliberate faults in the decision core, from
-  the XACML fault model, and which tests catch each one.
+- **Mutation tests** ([docs/MUTATION.md](docs/MUTATION.md)). We put 48 deliberate faults into the decision core,
+  one at a time, following a published fault model for access-control policies.
+  - **46 are caught.** The other 2 can't change any decision (equivalent mutants), and the doc explains why.
+  - The first complete run caught 38. The 12 gaps it and an earlier partial run exposed now have tests.
+  - Three sources catch faults: the tests, the decision grid and the evaluation. 4 faults are caught only by
+    the grid or the evaluation.
 - **Every Relate release** ([docs/RELATE_VERSIONS.md](docs/RELATE_VERSIONS.md)). 1.0.0 to 1.5.0 give the same
   609 decisions, the same evaluation and 117/117 tests.
 - **Real controller software** ([plc/](plc/)). Unit U07 also runs on an unmodified OpenPLC Runtime v3 with our

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import threading
 import os
 import shutil
 import subprocess
@@ -277,20 +278,37 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--resume", action="store_true", help="skip mutants already in the progress file")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     for m in MUTANTS:                                   # every mutant must apply to exactly one place
         n = (ROOT / m[2]).read_text(encoding="utf-8").count(m[3])
         if n != 1:
             raise SystemExit(f"{m[0]}: original text found {n} times in {m[2]}")
-    todo = [m for m in MUTANTS if not a.only or m[0] in a.only]
+    progress = ROOT / "runtime" / "mutation_progress.jsonl"        # one line per finished mutant, so a killed
+    progress.parent.mkdir(exist_ok=True)                              # run can be resumed with --resume
+    done = {}
+    if a.resume and progress.exists():
+        done = {r["id"]: r for r in map(json.loads, progress.read_text(encoding="utf-8").splitlines()) if r}
+    elif progress.exists():
+        progress.unlink()
+    todo = [m for m in MUTANTS if (not a.only or m[0] in a.only) and m[0] not in done]
     print(f"Unmutated baseline first, then {len(todo)} mutants, {a.jobs} at a time")
     base = run_mutant(None, None)
     if base["killed_by"]:
         raise SystemExit(f"the unmutated code fails: {base}")
     scenarios = base.pop("_scenarios")
+    lock = threading.Lock()
+
+    def one(m):
+        r = run_mutant(m, scenarios)
+        with lock, progress.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(r) + "\n")
+        return r
+
     with ThreadPoolExecutor(a.jobs) as pool:
-        results = list(pool.map(lambda m: run_mutant(m, scenarios), todo))
+        fresh = {r["id"]: r for r in pool.map(one, todo)}
+    results = [fresh.get(m[0]) or done[m[0]] for m in MUTANTS if not a.only or m[0] in a.only]
     killed = [r for r in results if r["killed_by"]]
     summary = {"mutants": len(results), "killed": len(killed),
                "by_source": {s: sum(r[s]["killed"] for r in results) for s in SOURCES},

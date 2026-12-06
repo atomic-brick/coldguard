@@ -3,6 +3,10 @@
 **Safety shouldn't depend on what you can afford to replace.**
 *Authority isn't enough. The fridge's contents decide.*
 
+**Quick start:** [Setup and run](#setup-and-run) · five-minute tour: [JUDGES.md](JUDGES.md)
+
+## Use case
+
 ColdGuard is a guardrail for legacy refrigeration controllers that their owners can't replace yet. It sits in
 front of them and judges every change by **what the change would endanger**, using a [Relate](https://github.com/relatedb/relate)
 graph of what is inside each fridge, and it keeps every verdict's graph path as evidence.
@@ -14,23 +18,6 @@ Many of these controllers can't be fixed: the AK-SM 800A's critical pre-auth fla
 ([CISA ICSA-26-328-03](https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-03)), and several models are
 end of life. A valid login is no protection when the login is stolen, so ColdGuard asks a different question:
 *would this setpoint harm the blood, plasma or food in this unit, today?*
-
-## Try it (about 2 minutes, nothing but Python)
-
-```
-git clone https://github.com/atomic-brick/coldguard
-cd coldguard
-python -m venv .venv
-.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
-pip install -e .
-python -m coldguard demo          # builds the graph, starts an emulated fleet and the gateway, runs every scene
-python -m coldguard why U07       # why was unit 7 blocked? The graph path is the answer
-```
-
-The only dependency is `relate-db==1.5.0`: no Docker, hardware, API keys or network. CI runs exactly these
-steps on Linux, Windows and macOS. They take 20–52 s there, and the full test suite passes on all three.
-**[JUDGES.md](JUDGES.md)** is a five-minute guided tour. **No install at all:** the browser demo runs the same
-decision queries on Relate's WebAssembly build (`python -m coldguard web` locally; GitHub Pages at submission).
 
 The key moment of the demo: an attacker with a contractor's phished, valid login, inside the maintenance window,
 sets blood fridge U07 to 20 °C. The controller would accept it, and an authority check passes it. ColdGuard
@@ -44,8 +31,6 @@ BLOCK  setpoint 20°C is outside 3..5°C allowed for Red cell concentrate in U07
 
 Restock U07 with canned drinks and the same 20 °C change is allowed: the limit comes from the stock, not from a
 rule about U07 (`python -m coldguard scene restock`).
-
-## Use case
 
 **Who it's for:** the security or operations lead for a cold chain (a supermarket chain, a hospital blood
 bank, a pharmacy network) whose refrigeration controllers are old, exposed and not going to be replaced this
@@ -79,21 +64,25 @@ your own schedule instead of under attack.
 
 ## How it uses Relate
 
-**Mode: embedded, in-process, through the Python binding (`relate-db` 1.5.0).** There is no database server.
-Each site's gateway and watchdog share one process with one writer thread
-([graphworker.py](coldguard/graphworker.py)), which is how a guard on a store's local box should work: it keeps
-protecting the site when the internet or the cloud is down. Also used: the WebAssembly build in the browser
-demo, `relate serve --mcp stdio --read-only` for AI clients, and `relate clone` for snapshots.
-
-**Store mode** (Devpost asked):
-- **Live store: a directory store, one writer.** A `.rl` file being written is locked against every other
-  opener, even read-only ones ([relate issue #1137](https://github.com/relatedb/relate/issues/1137); our
-  standalone repro is [tools/relate_1137_repro.py](tools/relate_1137_repro.py), and it reproduces on every
-  release 1.0.0–1.5.0). A directory store lets a dashboard or an MCP server read while the gateway writes.
-- **Snapshot: a single file, [data/fleet.rl](data/fleet.rl)**, committed so you can open and inspect the graph
-  without running anything. It is also exported as Cypher ([web/fleet_seed.cypher](web/fleet_seed.cypher)).
-
-**What the graph models** (149 nodes, 241 relationships, three sites):
+- **Mode: directory** for the live store, plus a **single file** for the committed snapshot. The browser demo
+  also loads the graph in memory, in the tab; nothing there needs to persist.
+  - Live store: `runtime/fleet_live/`, a directory store with one writer thread per process
+    ([graphworker.py](coldguard/graphworker.py)).
+  - Snapshot: [data/fleet.rl](data/fleet.rl), a single file committed to this repo, also exported as Cypher
+    ([web/fleet_seed.cypher](web/fleet_seed.cypher)).
+- **Why this mode:**
+  - The gateway writes a decision record for every change while other tools need to read. A `.rl` file being
+    written is locked against every other opener, even read-only ones
+    ([relate issue #1137](https://github.com/relatedb/relate/issues/1137); our standalone repro is
+    [tools/relate_1137_repro.py](tools/relate_1137_repro.py), and it reproduces on every release 1.0.0–1.5.0).
+    A directory store lets a dashboard or an MCP server read while the gateway writes.
+  - A single file is the easiest thing to inspect and pass around, so the snapshot is one:
+    `data/fleet.rl` can be opened with Relate without running ColdGuard.
+  - Embedded, in-process through the Python binding (`relate-db` 1.5.0): there is no database server, which is
+    how a guard on a store's local box should work. It keeps protecting the site when the internet or the cloud
+    is down. Also used: the WebAssembly build in the browser demo, `relate serve --mcp stdio --read-only`, and
+    `relate clone` for snapshots.
+- **What the graph models** (149 nodes, 241 relationships, three sites):
 
 ```
 (:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(:Unit)-[:HOLDS]->(:Batch)-[:OF]->(:Product)-[:IN]->(:Category)-[:REQUIRES]->(:Requirement)
@@ -121,7 +110,29 @@ decisions:  (:Evaluation)-[:OF]->(:Change)-[:ON]->(:Unit),  (:Evaluation)-[:CITE
 
 `python -m coldguard precheck` proves each of these Relate claims on your machine before you rely on them.
 
+## Setup and run
+
+**Prerequisites:** Python 3.9 or newer (CI tests 3.13 on Linux, Windows and macOS, and 3.9 on Linux) and git. Nothing else.
+
+```
+git clone https://github.com/atomic-brick/coldguard
+cd coldguard
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+pip install -e .
+python -m coldguard demo          # builds the graph, starts an emulated fleet and the gateway, runs every scene
+python -m coldguard why U07       # why was unit 7 blocked? The graph path is the answer
+```
+
+The only dependency is `relate-db==1.5.0`: no Docker, hardware, API keys or network. CI runs exactly these
+steps on Linux, Windows and macOS. They take 20–52 s there, and the full test suite passes on all three.
+**[JUDGES.md](JUDGES.md)** is a five-minute guided tour. **No install at all:** the browser demo runs the same
+decision queries on Relate's WebAssembly build (`python -m coldguard web` locally; GitHub Pages at submission).
+
 ## Where the data lives
+
+**Persistent store in this repo: [data/fleet.rl](data/fleet.rl)** (single file, committed), so the graph can be inspected after the app stops.
+
 
 | What | Where |
 |---|---|

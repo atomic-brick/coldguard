@@ -32,6 +32,8 @@ README_NEEDS = {                      # Devpost's README items -> words the sect
     "honest limits": r"limit",
     "demo video link": r"youtu\.?be|vimeo\.com|loom\.com",
 }
+TEMPLATE_HEADINGS = ["## Use case", "## How it uses Relate", "## Setup and run", "## Where the data lives"]
+TEMPLATE_BULLETS = [r"- \*\*Mode: (in memory|directory|single file)", r"- \*\*Why this mode:", r"- \*\*What the graph models"]
 results: list[tuple[str, str, str]] = []
 
 
@@ -50,6 +52,12 @@ def local() -> None:
         check("FAIL", "README.md", "missing")
     else:
         text = readme.read_text(encoding="utf-8")
+        lines = text.splitlines()
+        at = [lines.index(h) if h in lines else -1 for h in TEMPLATE_HEADINGS]
+        ok = -1 not in at and at == sorted(at) and all(re.search(b, text) for b in TEMPLATE_BULLETS)
+        check("PASS" if ok else "FAIL", "README follows Devpost's template",
+              "headings in order, Mode / Why this mode / What the graph models" if ok else
+              f"needs headings {TEMPLATE_HEADINGS} in that order and the three Relate bullets")
         missing = [k for k, rx in README_NEEDS.items() if not re.search(rx, text, re.I)]
         check("FAIL" if missing else "PASS", "README covers Devpost's items",
               ("missing: " + ", ".join(missing)) if missing else "")

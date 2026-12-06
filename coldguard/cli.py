@@ -134,7 +134,7 @@ def cmd_demo(args) -> int:
     return 0
 
 
-SCENE_ORDER = ["attack", "ablation", "restock", "bypass", "lying", "approvals", "agent", "guard-update", "failsafe"]
+SCENE_ORDER = ["attack", "ablation", "restock", "bypass", "lying", "approvals", "demand-response", "guard-update", "failsafe"]
 OPTIONAL_SCENES = ["openplc"]          # needs a local OpenPLC runtime (plc/README.md); not part of `demo`
 
 
@@ -146,7 +146,7 @@ def _scenes(names: list[str]) -> None:
               "bypass": "Bypass: a change that never passes the gateway (watchdog)",
               "lying": "Lying controller: only the independent sensor tells the truth (watchdog)",
               "approvals": "Approvals and break-glass: independent authority paths",
-              "agent": "AI agent: reads the graph over read-only MCP, acts through the gateway",
+              "demand-response": "optional, experimental: a scripted demand-response service raises setpoints within limits",
               "guard-update": "ColdGuard's own updates: dropped checks are held, a broken release rolls back",
               "failsafe": "Self-watchdog: the guard fails closed when it can't judge",
               "openplc": "OpenPLC tier: U07 on a real PLC runtime, through the gateway and around it"}

@@ -100,6 +100,16 @@ def test_requester_and_agents_cannot_approve(conn):
     assert approve(conn, d, "P5", "checked", THU)["complete"]
 
 
+def test_the_human_who_delegated_cannot_approve_the_agents_held_change(conn):
+    d = decide(conn, Proposal("A1", "set_setpoint", "H1", "U07", {"setpoint_c": 4.5}, datetime(2026, 12, 13, 2)),
+               current=cfg())
+    assert d.verdict == "HOLD" and check(d, "C4").outcome == "AMBER"
+    record(conn, d, applied=False)
+    with pytest.raises(NotApproved, match="own authority path"):
+        approve(conn, d, "P3", "my agent", THU)
+    assert approve(conn, d, "P5", "checked", THU)["complete"]
+
+
 def test_break_glass_needs_reason_and_independent_paths(conn):
     d = decide(conn, Proposal("P3", "set_setpoint", "H1", "U07", {"setpoint_c": 12.0}, THU), current=cfg())
     assert d.verdict == "BLOCK"
@@ -239,15 +249,17 @@ def test_scene_approvals_break_glass_applies():
     assert r["device_setpoint"] == 12.0
 
 
-def test_scene_agent_corrects_itself():
-    r = scenes.agent(quiet)
-    assert r["verdicts"] == ["BLOCK", "ALLOW", "BLOCK", "BLOCK"]
+def test_scene_demand_response_stays_inside_the_delegation_and_the_limits():
+    r = scenes.demand_response(quiet)
+    assert r["steps"] == [("U10", "ALLOW"), ("U05", "BLOCK"), ("U05 backed off", "ALLOW"), ("U06", "ALLOW"),
+                          ("defrost U05", "BLOCK"), ("U10 at 17:30", "HOLD"), ("U10 after expiry", "BLOCK")]
+    assert r["hidden"] == 0                    # the limits-only store has no people, roles or network routes
 
 
 def test_scene_stores_verify_and_aggregate(tmp_path):
     scenes.attack(quiet)
     names = [p.name for p in cli._scene_stores()]
-    assert {"attack", "bypass", "approvals", "agent"} <= set(names)
+    assert {"attack", "bypass", "approvals", "demand-response"} <= set(names)
     assert cli.main(["verify-audit"]) == 0
     from coldguard.aggregate import aggregate
     dest = store.fresh_live(tmp_path / "agg")

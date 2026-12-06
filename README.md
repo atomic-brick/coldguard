@@ -11,9 +11,11 @@ ColdGuard is a guardrail for legacy refrigeration controllers that their owners 
 front of them and judges every change by **what the change would endanger**, using a [Relate](https://github.com/relatedb/relate)
 graph of what is inside each fridge, and it keeps every verdict's graph path as evidence.
 
-In October 2026 attackers logged in to supermarket refrigeration systems with default passwords and pushed
-temperatures to 50 °C: Intermarché said 150 of its stores were affected, and France's C4 later linked the
-campaign to 700 supermarkets and other victims ([Claroty](https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems)).
+In October 2026 attackers reached supermarket refrigeration systems in France and pushed temperatures to
+50 °C: Intermarché said 150 of its stores were affected, and France's C4 later linked the attacks to 700
+supermarkets and other victims. In a second wave in November, a Danfoss spokesperson said the systems attacked
+were protected with a default password ([Claroty](https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems)).
+Claroty noted that no details were available yet on how the attackers got in to the French stores.
 Many of these controllers can't be fixed: the AK-SM 800A's critical pre-auth flaws have no patch until 5.5.x
 ([CISA ICSA-26-328-03](https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-03)), and several models are
 end of life. A valid login is no protection when the login is stolen, so ColdGuard asks a different question:
@@ -99,12 +101,13 @@ decisions:  (:Evaluation)-[:OF]->(:Change)-[:ON]->(:Unit),  (:Evaluation)-[:CITE
 - **The path is the verdict's evidence.** Every check returns the graph path it relied on, and the path is stored
   with the decision. `why U07` prints it, and `verify-audit` recomputes the keyed decision log.
 - **Variable-length paths do the security work.** `-[:ROUTES_TO]->+` finds a route around the gateway (C9).
-  `-[:ACTS_FOR|DELEGATED_BY*0..1]->` makes an AI agent's authority a path through the human who delegated it,
+  `-[:ACTS_FOR|DELEGATED_BY*0..1]->` makes an automated client's authority a path through the human who delegated it,
   with an expiry and a narrower list of operations.
 - **The policy guards itself.** Roles, operations and limits live in the graph, so weakening them is itself a
   change the graph judges, and ColdGuard's own releases go through the same update gate.
-- **Read-only MCP.** An AI agent can audit the graph (`read_cypher`, `get_schema`) but never change it. The agent
-  scene shows an operations agent asking for U07's allowed range before acting.
+- **Read-only MCP.** An automated client reads limits through `relate serve --mcp stdio --read-only`
+  (`read_cypher`, `get_schema`) and can never change the graph. In the demand-response scene it reads a separate
+  limits-only store, so it sees no people, roles or network routes.
 - **Edge-first.** One store per site, snapshotted with `relate clone`, merged into a fleet view by our own job
   ([aggregate.py](coldguard/aggregate.py)), because Relate has no Relate-to-Relate sync.
 
@@ -183,6 +186,33 @@ evidence. More in [docs/RELATED_WORK.md](docs/RELATED_WORK.md).
 rate that is fine at daytime flow is over twice the US limit (40 CFR 141.65) at night-time flow. A fixed pump
 range allows it; the graph, which knows the flow and who drinks the water, blocks it.
 
+## Optional, experimental: automation that changes setpoints
+
+Researchers have tested letting software raise display-case setpoints to save energy: "During the energy
+event, the algorithm can increase the setpoint to shed load" ([Wheeler et al., ACEEE 2026](https://www.aceee.org/wp-content/uploads/2026/10/efficient-refrigerated-display-cases-can-they-flex.pdf), a lab study of
+one case). Store owners have been wary of it. In an NREL/BPA field test, "Store owners are reluctant to allow MT
+case set point changes" ([Deru et al., ACEEE 2016](https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf)): medium-temperature cases were left out because "these
+products have a narrow temperature range between freezing on the low end and spoilage at the high end".
+
+`python -m coldguard scene demand-response` shows how ColdGuard could address that concern. Nothing else
+depends on it, and ColdGuard works the same without it.
+
+- **No authority of its own.** A scripted service (no AI or LLM), DR1, acts only through a delegation from
+  store manager P2: `set_setpoint` only, until 31 Dec 2026, stored as a graph path
+  `(:Agent)-[:ACTS_FOR {until, ops}]->(:Person)`.
+- **Reads only what it needs.** It reads limits over read-only MCP from a separate limits-only store (15 nodes),
+  with no people, roles or network routes in it.
+- **Same checks as a person.** Its plan is to raise each case by 2 °C. Canned drinks 3 → 5 °C: ALLOW. Milk
+  3 → 5 °C: BLOCK (allowed 0–4 °C), so it backs off to 4 °C: ALLOW. Ice cream −22 → −20 °C: ALLOW (the EU
+  frozen-food limit is −18 °C). A defrost, which wasn't delegated: BLOCK. The same change at 17:30, outside the
+  store's maintenance window: HOLD for a person. After the delegation expires: BLOCK.
+
+**Limits of this scene:** emulators only, not field-tested. A refusal tells the caller the allowed range, so a
+client can run at its edge. A change held outside the maintenance window needs someone other than the manager
+who delegated it, because P2 is on the service's own authority path. The fleet rule (C6) blocks the identical
+setpoint sent to three units within 30 minutes, whoever sends it, so a fleet-wide event with one target value
+would be stopped like an attack: ColdGuard has no notion of a scheduled grid event yet.
+
 ## Limits (read these)
 
 - **Not a safety system.** It's a hackathon prototype and an argument. The thermal model is illustrative,
@@ -219,7 +249,7 @@ with the project owner, who directed the scope, made the decisions and reviewed 
 code, tests, scenario sets and documentation were drafted with it. The evaluation's held-out and adaptive
 scenarios were written by the same AI assistant that wrote the checks, which
 [EVALUATION.md](docs/EVALUATION.md#limits) states as a limit. **No AI or LLM runs at runtime.** ColdGuard needs
-no API key, and the "agent" in the agent scene is a scripted client.
+no API key, and the service in the demand-response scene is a scripted client.
 
 ## License
 

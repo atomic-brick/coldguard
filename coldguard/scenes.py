@@ -241,37 +241,109 @@ def approvals(out: Callable[[str], None] = print) -> dict:
         return {"device_setpoint": sp, "evaluation": r["evaluation"]}
 
 
-def agent(out: Callable[[str], None] = print) -> dict:
-    """An AI operations agent: it reads the graph through read-only MCP and acts only through the gateway."""
+DR_ID, DR_SECRET, DR_FOR, DR_UNTIL = "DR1", "demo-dr1", "P2", "2026-12-31"
+DR_EVENT = datetime(2026, 12, 9, 7, 30)     # Wednesday, inside S2's maintenance window W-S2
+DR_PEAK = datetime(2026, 12, 9, 17, 30)     # the same day, outside it
+DR_RAISE_C = 2.0                            # the service's plan: raise every case by this much
+
+SITE_LIMITS = """
+MATCH (:Store {id: $site})-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit)-[:HOLDS]->(b:Batch)-[:OF]->(p:Product)
+      -[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)
+RETURN u.id AS unit, b.id AS batch, p.name AS product, c.name AS category, q.id AS requirement,
+       q.min_c AS min_c, q.max_c AS max_c
+ORDER BY unit, batch
+"""
+
+
+def _delegate(conn) -> None:
+    conn.execute("""
+        MATCH (p:Person {id: $person})
+        CREATE (:Agent {id: $id, name: 'Demand-response service (scripted, experimental)'})
+               -[:ACTS_FOR {until: date($until), ops: ['set_setpoint']}]->(p)""",
+                 {"person": DR_FOR, "id": DR_ID, "until": DR_UNTIL})
+
+
+def limits_store(rows: list[dict], path) -> int:
+    """A separate store holding only what the service needs: each unit's contents and their limits.
+    No people, roles, network routes or decision history, so a leaked or misused read channel shows nothing else."""
+    from coldguard import graphio
+    if path.exists():
+        shutil.rmtree(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = graphio.connect(path)
+    try:
+        conn.execute("""
+            UNWIND $rows AS r
+            MERGE (u:Unit {id: r.unit})
+            MERGE (b:Batch {id: r.batch})
+            MERGE (p:Product {name: r.product})
+            MERGE (c:Category {name: r.category})
+            MERGE (q:Requirement {id: r.requirement})
+            SET q.min_c = r.min_c, q.max_c = r.max_c
+            MERGE (u)-[:HOLDS]->(b)
+            MERGE (b)-[:OF]->(p)
+            MERGE (p)-[:IN]->(c)
+            MERGE (c)-[:REQUIRES]->(q)""", {"rows": rows})
+        return conn.execute("MATCH (n) RETURN count(n) AS n").fetchall()[0]["n"]
+    finally:
+        conn.close()
+
+
+def demand_response(out: Callable[[str], None] = print) -> dict:
+    """Optional, experimental: an automated demand-response service that may raise case setpoints.
+
+    It has no authority of its own: a delegation from store manager P2 (set_setpoint only, until a date). It reads
+    limits from a separate limits-only store over read-only MCP, and every change goes through the gateway."""
     from coldguard.agent import ScriptedAgent
-    with environment("agent") as env:
+    with environment("demand-response") as env:
         fleet, gw, worker = env
-        h1 = gw.sites["H1"]
-        bot = ScriptedAgent("A1", "demo-a1", h1.urls["supervisor"], env.path)
-        out(f"  Agent A1 acts for lab manager P3 (set_setpoint, start_defrost; until 2026-12-31). "
-            f"It reads the graph through {bot.channel}.")
-        out("  Task: 'run U07 as warm as its contents allow, to save energy'.")
-        limits = bot.limits("U07")
-        read = ", ".join("{} {} {:g}..{:g}°C".format(r["batch"], r["requirement"], r["min_c"], r["max_c"]) for r in limits)
-        out(f"      agent reads over MCP: {read}")
-        want = max(r["max_c"] for r in limits)
-        verdicts = []
-        s, b = bot.set_setpoint("U07", want)
-        out(f"      agent tries {want:g}°C -> HTTP {s}  {b['verdict']}  {b['headline']}")
-        verdicts.append(b["verdict"])
-        lo, hi = b["allowed"]["setpoint_c"]
-        s, b = bot.set_setpoint("U07", hi)
-        out(f"      agent reads the allowed range {lo:g}..{hi:g}°C from the verdict and tries {hi:g}°C -> HTTP {s}  {b['verdict']}")
-        verdicts.append(b["verdict"])
-        s, b = bot.post("/api/units/U07/params", {"alarm_delay_min": 120})
-        out(f"      agent tries to lengthen the alarm delay -> HTTP {s}  {b['verdict']}  {b['headline']}")
-        verdicts.append(b["verdict"])
-        h1.clock = lambda: datetime(2027, 1, 5, 7, 30)
-        s, b = bot.set_setpoint("U07", 4.5)
-        out(f"      2027-01-05, agent sets 4.5°C -> HTTP {s}  {b['verdict']}  {b['headline']}")
-        verdicts.append(b["verdict"])
+        s2 = gw.sites["S2"]
+        worker.call(_delegate)
+        s2.add_login(DR_ID, DR_SECRET)
+        rows = worker.call(lambda c: c.execute(SITE_LIMITS, {"site": "S2"}).fetchall())
+        lim_path = env.path.parent / "demand-response-limits"
+        nodes = limits_store(rows, lim_path)
+        s2.clock = lambda: DR_EVENT
+        bot = ScriptedAgent(DR_ID, DR_SECRET, s2.urls["supervisor"], lim_path)
+        out(f"  {DR_ID}, a scripted demand-response service (no AI), acts for store manager {DR_FOR} at S2: "
+            f"set_setpoint only, until {DR_UNTIL}.")
+        out(f"  It reads a limits-only store ({nodes} nodes: units, batches, products, limits) through {bot.channel}.")
+        hidden = bot.read("MATCH (n) WHERE n:Person OR n:Role OR n:NetNode RETURN count(n) AS n")[0]["n"]
+        out(f"      people, roles or network routes it can see: {hidden}")
+        out(f"  Energy event, Wed 9 Dec 07:30 (inside S2's maintenance window). Plan: raise each case by {DR_RAISE_C:g}°C.")
+        steps = []
+        setpoints = {u[0]: u[5] for u in fleet_data.UNITS}
+        for unit in ("U10", "U05", "U06"):
+            lim = bot.limits(unit)
+            what = ", ".join("{} {} {:g}..{:g}°C".format(r["batch"], r["requirement"], r["min_c"], r["max_c"])
+                             for r in lim)
+            want = setpoints[unit] + DR_RAISE_C
+            s, b = bot.set_setpoint(unit, want)
+            out(f"      {unit} ({what}): {setpoints[unit]:g} -> {want:g}°C -> HTTP {s}  {b['verdict']}  {b['headline']}")
+            steps.append((unit, b["verdict"]))
+            if b["verdict"] == "BLOCK" and b.get("allowed", {}).get("setpoint_c"):
+                lo, hi = b["allowed"]["setpoint_c"]
+                if hi > setpoints[unit]:
+                    s, b = bot.set_setpoint(unit, hi)
+                    out(f"         reads the allowed range {lo:g}..{hi:g}°C from the verdict, backs off to {hi:g}°C "
+                        f"-> HTTP {s}  {b['verdict']}")
+                    steps.append((f"{unit} backed off", b["verdict"]))
+                else:
+                    out(f"         allowed range {lo:g}..{hi:g}°C leaves no room above {setpoints[unit]:g}°C: "
+                        f"the service leaves {unit} alone")
+        s, b = bot.post("/api/units/U05/defrost", {})
+        out(f"      {DR_ID} tries to start a defrost on U05 (not delegated) -> HTTP {s}  {b['verdict']}  {b['headline']}")
+        steps.append(("defrost U05", b["verdict"]))
+        s2.clock = lambda: DR_PEAK
+        s, b = bot.set_setpoint("U10", 4.0)
+        out(f"      17:30, outside the window: U10 to 4°C -> HTTP {s}  {b['verdict']}  {b['headline']}")
+        steps.append(("U10 at 17:30", b["verdict"]))
+        s2.clock = lambda: datetime(2027, 1, 6, 7, 30)
+        s, b = bot.set_setpoint("U10", 4.0)
+        out(f"      Wed 6 Jan 2027, delegation expired: U10 to 4°C -> HTTP {s}  {b['verdict']}  {b['headline']}")
+        steps.append(("U10 after expiry", b["verdict"]))
         bot.close()
-        return {"verdicts": verdicts, "channel": bot.channel}
+        return {"steps": steps, "channel": bot.channel, "limits_nodes": nodes, "hidden": hidden}
 
 
 def guard_update(out: Callable[[str], None] = print) -> dict:
@@ -391,5 +463,5 @@ def openplc(out: Callable[[str], None] = print, endpoint: str = PLC_ENDPOINT) ->
         ctx.__exit__(None, None, None)
 
 
-SCENES.update({"bypass": bypass, "lying": lying, "approvals": approvals, "agent": agent, "openplc": openplc,
+SCENES.update({"bypass": bypass, "lying": lying, "approvals": approvals, "demand-response": demand_response, "openplc": openplc,
                "guard-update": guard_update, "failsafe": failsafe})

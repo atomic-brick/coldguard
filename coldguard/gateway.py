@@ -97,6 +97,10 @@ class SiteGateway:
             return token
         return None
 
+    def add_login(self, person: str, password: str) -> None:
+        """Give a client created at run time (the demand-response scene's service) a gateway login."""
+        self._passwords[person] = password
+
     def person_for(self, token: str | None) -> str | None:
         return self._tokens.get(token) if token else None
 

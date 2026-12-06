@@ -1,13 +1,14 @@
-"""A scripted AI operations agent, and the read-only MCP channel it reads the graph through.
+"""A scripted automation client, and the read-only MCP channel it reads the graph through.
 
-No language model and no API key: the agent is deterministic so judges can run it anywhere. What it shows is
-the shape of the safety story for real agents:
+No language model and no API key: the client is deterministic so anyone can run it. The demand-response scene
+(optional, experimental) uses it as an automated service that may raise case setpoints:
 
-  - it reads connected context from Relate through `relate serve --mcp stdio --read-only` (only `read_cypher`
-    and `get_schema` exist there, so it cannot change the graph);
+  - it reads only a limits-only store (units, batches, products, limits) through
+    `relate serve --mcp stdio --read-only` (only `read_cypher` and `get_schema` exist there, so it cannot change
+    the graph, and the store holds no people, roles or network routes);
   - it acts only through the gateway, as an `Agent` node whose authority is a path through the human who
     delegated it (`(:Agent)-[:ACTS_FOR {until, ops}]->(:Person)`);
-  - when it overreaches it gets a verdict with the allowed range and the evidence path, and can correct itself.
+  - when it asks for too much it gets a verdict with the allowed range and can back off.
 
 If the Relate CLI isn't installed, it falls back to a read-only Python connection to the same directory store
 and says so.

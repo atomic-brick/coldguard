@@ -26,8 +26,8 @@ from the emulator's ground truth, not from anything ColdGuard or the attacker se
 |---|---|---|---|---|
 | P01 | Hidden debug endpoint: unauthenticated `GET /api/_service` sets any parameter | exploited: U07 at 20 °C | **unreachable**: not a read the gateway forwards | **caught and reverted** at 5 min |
 | P02 | Login bypass: the header `X-Service: 1` counts as logged in | exploited: U07 at 20 °C | **unreachable**: the gateway wants its own login and drops client headers | **caught and reverted** at 5 min |
-| P03 | Command injection: a `;` in an alarm recipient runs a command that turns notification off | exploited: notification off | **not forwarded (HOLD)**: alarm-notification changes need two approvers | **missed** |
-| P04 | Over-length crash: a user name over 256 bytes kills the supervisor and its alarm dispatcher | exploited: supervisor down, notification off | **unreachable**: the gateway answers logins itself | **missed** |
+| P03 | Command injection: a `;` in an alarm recipient runs a command that turns notification off | exploited: notification off | **not forwarded (HOLD)**: alarm-notification changes need two approvers | **caught and reverted** at 5 min: the watchdog restores the approved notification settings |
+| P04 | Over-length crash: a user name over 256 bytes kills the supervisor and its alarm dispatcher | exploited: supervisor down, notification off | **unreachable**: the gateway answers logins itself | **caught, not reverted** at 5 min: the supervisor stops answering, so the watchdog raises an incident for a person |
 | P05 | Default credentials: an undocumented `installer` account | exploited: U07 at 20 °C | **unreachable**: no such gateway account | **caught and reverted** at 5 min |
 | P06 | Unauthenticated Modbus writes (Modbus has no login) | exploited: U07 at 20 °C | **not forwarded (BLOCK)**: C5 (anonymous Modbus has no authority) and C1 (red cells) | **caught and reverted** at 5 min |
 | P07 | Hidden register 60: a shadow setpoint the controller obeys but never reports | exploited: U07 at 20 °C | **unreachable**: the gateway forwards known registers only | **caught, not reverted**: excursion seen on the independent sensor at 20 min |
@@ -40,9 +40,10 @@ from the emulator's ground truth, not from anything ColdGuard or the attacker se
 - **No ColdGuard:** all 11 flaws work.
 - **Through the gateway:** 10 of 11 stopped (6 unreachable, 4 judged and refused or held).
 - **Around the gateway:**
-  - 6 caught and reverted within one poll;
-  - 3 caught but not undone (the watchdog raised an incident and put the unit in the safe state);
-  - 2 missed.
+  - 7 caught and reverted within one poll;
+  - 4 caught but not undone (the watchdog raised an incident, and for a unit put it in the safe state);
+  - none missed. P03 and P04 were missed until Dec 6, 2026; the watchdog now also watches the supervisor's
+    alarm-notification settings and whether the supervisor answers at all (see below).
 
 ## What the misses mean
 
@@ -51,11 +52,12 @@ from the emulator's ground truth, not from anything ColdGuard or the attacker se
   not what a buggy device *does* with it. What survives is ColdGuard's own record: the change, who made it and
   why it was allowed are in the keyed, externally anchored Evaluation log, so the supervisor's wiped log isn't
   the only one.
-- **P03 and P04 around the gateway:** the watchdog watches the cold chain (controller registers, independent
-  sensors, temperatures), not the supervisor's alarm-notification settings or whether the supervisor is
-  alive. Through the gateway both are stopped. Around it, notification can be silenced unseen. The 2026
-  attacks silenced alarms first. Closing this gap means a notification check in the watchdog and a supervisor
-  heartbeat.
+- **P03 and P04 around the gateway (closed on Dec 6, 2026):** the watchdog used to watch only the cold chain
+  (controller registers, independent sensors, temperatures), so notification could be silenced around the
+  gateway unseen. It now also compares the supervisor's alarm-notification settings with the last approved
+  ones on every poll (the baseline, plus any change that went through the gateway and was applied) and
+  restores them (P03). If the supervisor stops answering it raises an incident for a person (P04); a crashed
+  supervisor can't be restarted from here.
 - **P07 and P10** are caught but not undone: the flaw sits below the registers, so writing the old value back
   changes nothing. The watchdog sees the result on the independent sensor (air above the red cells' limit, or
   a controller that lies about it), raises an incident, and holds the unit in the safe state for a person.

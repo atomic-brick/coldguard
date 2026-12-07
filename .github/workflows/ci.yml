@@ -2,6 +2,8 @@
 # 1. The JUDGES.md quick start, timed, as a stranger would run it: fresh venv, `pip install -e .`, precheck,
 #    demo, `why U07`. Fails if it takes over 5 minutes or U07's 20°C isn't blocked.
 # 2. The full test suite. The OpenPLC tests skip (no PLC on the runner); the browser tests run under Node.
+# 3. A separate job runs `python -m coldguard reproduce` on all three systems: the evaluation and the planted-bug
+#    matrix rerun from scratch and must match the committed results.
 name: ci
 on:
   push:
@@ -26,6 +28,12 @@ jobs:
         include:
           - os: ubuntu-24.04       # ubuntu-latest (26.04) has no Python 3.9 build
             python: "3.9"          # the oldest Python JUDGES.md promises (relate-db 1.5.0: >=3.9)
+          - os: ubuntu-latest
+            python: "3.10"
+          - os: ubuntu-latest
+            python: "3.11"
+          - os: ubuntu-latest
+            python: "3.12"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -69,3 +77,27 @@ jobs:
           if [ -x .venv/bin/python ]; then PY=.venv/bin/python; else PY=.venv/Scripts/python; fi
           $PY -m pip install -q -e ".[dev]"
           $PY -m pytest -q -p no:cacheprovider
+
+  reproduce:
+    name: reproduce / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Rerun the stated results and compare with the committed ones
+        shell: bash
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          python -m venv .venv
+          if [ -x .venv/bin/python ]; then PY=.venv/bin/python; else PY=.venv/Scripts/python; fi
+          $PY -m pip install -q -e .
+          $PY -m coldguard reproduce | tee reproduce.txt
+          { echo "### reproduce on ${{ matrix.os }}"; sed -n '/^| Check/,$p' reproduce.txt; } >> "$GITHUB_STEP_SUMMARY"

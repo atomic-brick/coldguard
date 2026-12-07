@@ -133,6 +133,13 @@
    "source": "D. Xu, R. Shrestha, Towards a Theory on Testing XACML Policies, SACMAT '22, doi:10.1145/3532105.3535031",
    "url": "https://par.nsf.gov/servlets/purl/10376450",
    "quote": "functionally equivalent"
+  },
+  {
+   "id": "openplc-v3-eol",
+   "claim": "OpenPLC v3 has reached end of life and is no longer maintained",
+   "source": "OpenPLC_v3 README (GitHub)",
+   "url": "https://github.com/thiagoralves/OpenPLC_v3",
+   "quote": "This project has reached End of Life and is no longer maintained"
   }
  ],
  "unverified": [

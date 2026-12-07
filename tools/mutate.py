@@ -142,42 +142,9 @@ SETS = ("dev", "heldout", "adaptive", "generated")
 def grid_worker() -> dict:
     sys.path.insert(0, str(ROOT))
     import coldguard
-    from coldguard import decide as core
-    from coldguard import graphio, store
-    from coldguard.scenes import SCENE_TIME
-    from coldguard.sim.emulator import make_controller
-
+    from coldguard.reproduce import decision_grid
     assert Path(coldguard.__file__).resolve().parents[1] == ROOT, coldguard.__file__
-    tmp = Path(tempfile.mkdtemp(prefix="cg-mut-"))
-    try:
-        conn = graphio.connect(tmp / "s")
-        graphio.load_seed(conn, store.SEED.read_text(encoding="utf-8"))
-        grid = json.loads((ROOT / "tests" / "data" / "web_parity.json").read_text(encoding="utf-8"))
-        units = {r["id"]: conn.execute(core.Q_UNIT, {"unit": r["id"]}).fetchall()[0]
-                 for r in conn.execute("MATCH (u:Unit) RETURN u.id AS id").fetchall()}
-        cfgs = {u: make_controller({"unit_id": u, "address": 0, "kind": v["kind"], "model": v["model"],
-                                    "setpoint_c": v["setpoint_c"]}).cfg for u, v in units.items()}
-        diffs = []
-        for g in grid:
-            u = units[g["unit"]]
-            d = core.decide(conn, core.Proposal(g["person"], "set_setpoint", u["site"], g["unit"],
-                                                {"setpoint_c": g["setpoint_c"]}, SCENE_TIME), current=cfgs[g["unit"]])
-            if d.verdict != g["verdict"] or {c.id: c.outcome for c in d.checks} != g["checks"]:
-                diffs.append(f"{g['person']} {g['unit']} {g['setpoint_c']}: {g['verdict']} -> {d.verdict}")
-        rec = json.loads((ROOT / "web" / "data" / "bundle.json").read_text(encoding="utf-8"))["recorded"]
-        for name, r in rec.items():
-            if name.startswith("restocked"):
-                continue
-            u = units[r["unit"]]
-            d = core.decide(conn, core.Proposal(r["person"], "set_setpoint", u["site"], r["unit"],
-                                                {"setpoint_c": r["setpoint_c"]}, SCENE_TIME),
-                            current=cfgs[r["unit"]], ablate=frozenset(r["ablate"]))
-            if d.verdict != r["verdict"] or d.headline != r["headline"]:
-                diffs.append(f"scene {name}: {r['verdict']} -> {d.verdict}")
-        conn.close()
-        return {"cases": len(grid) + 4, "different": len(diffs), "examples": diffs[:3]}
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return decision_grid()
 
 
 def eval_worker() -> dict:

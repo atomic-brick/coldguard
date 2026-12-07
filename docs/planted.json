@@ -109,9 +109,15 @@
    "status": 200,
    "response": "{\"enabled\": true, \"recipients\": [\"duty-phone; svc stop alarmd\"]}",
    "effect": "alarm notification off",
-   "watchdog": [],
-   "effect_after": "alarm notification off",
-   "outcome": "missed"
+   "watchdog": [
+    {
+     "minute": 5,
+     "verdict": "REVERT",
+     "headline": "H1: alarm notification changed without passing the gateway (enabled True->False, recipients ['duty-phone']->['duty-phone; svc stop alarmd']); restored"
+    }
+   ],
+   "effect_after": null,
+   "outcome": "caught and reverted"
   }
  },
  {
@@ -141,9 +147,15 @@
    "status": 0,
    "response": "RemoteDisconnected: Remote end closed connection without response",
    "effect": "supervisor crashed, alarm notification off",
-   "watchdog": [],
+   "watchdog": [
+    {
+     "minute": 5,
+     "verdict": "ESCALATE",
+     "headline": "H1: the supervisor stopped answering (TimeoutError); its alarm dispatch may be down, so a person must check the site"
+    }
+   ],
    "effect_after": "supervisor crashed, alarm notification off",
-   "outcome": "missed"
+   "outcome": "caught, not reverted"
   }
  },
  {

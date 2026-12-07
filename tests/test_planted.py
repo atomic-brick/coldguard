@@ -31,3 +31,29 @@ def test_matrix_keeps_its_honest_miss():
     # an in-range change that triggers a hidden flaw: allowed, forwarded, and nothing ColdGuard watches changes
     r = planted.run("P11", "gateway")
     assert r["outcome"] == "forwarded; missed" and r["gateway_decision"]["verdict"] == "ALLOW", r
+
+
+def test_watchdog_restores_alarm_notification_silenced_around_the_gateway():
+    # P03 and P04 were missed around the gateway until the watchdog watched the supervisor too
+    r = planted.run("P03", "bypass")
+    assert r["outcome"] == "caught and reverted" and "notification" in r["watchdog"][0]["headline"], r
+    r = planted.run("P04", "bypass")
+    assert r["outcome"] == "caught, not reverted" and "stopped answering" in r["watchdog"][0]["headline"], r
+
+
+def test_watchdog_keeps_an_approved_notification_change():
+    from coldguard import scenes
+    from coldguard.sim.emulator import call
+    with scenes.environment("notify-approved") as env:
+        url = env.gw.sites["H1"].urls["supervisor"]
+        tok = {p: call("POST", url + "/api/login", {"user": p, "password": f"demo-{p.lower()}"})[1]["token"]
+               for p in ("P3", "P4", "P5")}
+        s, b = call("POST", url + "/api/notify", {"recipients": ["duty-phone", "lab-pager"]}, tok["P5"])
+        assert b["verdict"] == "HOLD"
+        for p in ("P3", "P4"):                                   # two approvers with independent paths
+            s, r = call("POST", url + "/api/coldguard/approve", {"evaluation": b["evaluation"], "reason": "new pager"},
+                        tok[p])
+            assert s == 200, r
+        assert r["complete"]
+        assert not [e for e in env.poll(5) if "notification" in e["headline"]]       # approved: left alone
+        assert env.fleet.sites["H1"].notify["recipients"] == ["duty-phone", "lab-pager"]

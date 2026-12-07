@@ -22,6 +22,7 @@ CODES = {
     "HELD": (3, 202, "held for a person's approval; nothing applied yet"),
     "CONFLICT": (5, 409, "stale decision or conflicting approval: the graph changed, decide again"),
     "REFUSED": (6, 403, "the change was judged and blocked"),
+    "SUSPENDED": (6, 403, "the account is suspended after repeated blocked changes; another person must clear it"),
     "TIMEOUT": (7, 503, "the graph didn't answer in time; nothing was applied"),
     "UPSTREAM": (1, 502, "the supervisor or controller refused the write; the decision is recorded as not applied"),
 }

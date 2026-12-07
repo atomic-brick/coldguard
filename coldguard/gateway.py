@@ -9,7 +9,10 @@ and puts a decision in front of every change:
            -> record() the Change and its Evaluation
 
 Raw client bytes are never forwarded: HTTP bodies are rebuilt from validated fields, Modbus frames from parsed
-fields. Reads pass through after login. Passwords never reach the graph.
+fields. Reads pass through after login. Passwords never reach the graph: they are kept as salted hashes
+(coldguard/accounts.py), with failed-login lockout and suspension of accounts that keep getting blocked.
+A caller with no authority path for a change gets the verdict but not the evidence: what is in the unit, its
+limits and its time to harm are withheld.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ from http.server import ThreadingHTTPServer
 from typing import Callable
 
 from coldguard import decide as core
+from coldguard.accounts import TOKEN_TTL_S, Accounts
 from coldguard import errors, guardupdate
 from coldguard.adapters import ModbusAdapter
 from coldguard.graphworker import GraphTimeout, GraphWorker
@@ -45,13 +49,13 @@ class SiteGateway:
     def __init__(self, site_id: str, upstream: dict, upstream_user: tuple[str, str], worker: GraphWorker,
                  passwords: dict[str, str], *, clock: Callable[[], datetime] = datetime.now,
                  ablate: frozenset = frozenset(), modbus_person: str | None = None, host: str = "127.0.0.1",
-                 audit=None):
+                 audit=None, accounts: Accounts | None = None):
         self.site, self.upstream, self.worker, self.clock = site_id, upstream, worker, clock
         self.ablate, self.modbus_person, self.host = ablate, modbus_person, host
-        self._passwords = dict(passwords)
+        self.accounts = accounts or Accounts(passwords)
         self._upstream_user = upstream_user
         self._upstream_token: str | None = None
-        self._tokens: dict[str, str] = {}
+        self._tokens: dict[str, tuple[str, float]] = {}      # token -> (person, expires at, monotonic)
         self.lock = threading.Lock()          # decide -> apply -> record is atomic per site
         self.decisions: list[core.Decision] = []
         self.audit = audit
@@ -89,20 +93,52 @@ class SiteGateway:
         self._threads.clear()
 
     # ---- people ---------------------------------------------------------------------------------------
-    def login(self, person: str, password: str) -> str | None:
+    def authenticate(self, person: str, password: str) -> tuple[str | None, str | None]:
+        """(token, None) on success, (None, why) otherwise."""
         import secrets
-        if password and self._passwords.get(person) == password:
-            token = secrets.token_hex(16)
-            self._tokens[token] = person
-            return token
-        return None
+        why = self.accounts.check(person, password)
+        if why:
+            return None, why
+        token = secrets.token_hex(16)
+        self._tokens[token] = (person, self.accounts.now() + TOKEN_TTL_S)
+        return token, None
+
+    def login(self, person: str, password: str) -> str | None:
+        return self.authenticate(person, password)[0]
 
     def add_login(self, person: str, password: str) -> None:
         """Give a client created at run time (the demand-response scene's service) a gateway login."""
-        self._passwords[person] = password
+        self.accounts.add(person, password)
 
     def person_for(self, token: str | None) -> str | None:
-        return self._tokens.get(token) if token else None
+        found = self._tokens.get(token) if token else None
+        if found is None:
+            return None
+        person, expires = found
+        if self.accounts.now() >= expires:
+            self._tokens.pop(token, None)
+            return None
+        return person
+
+    def unsuspend(self, person: str, by: str) -> dict:
+        """Another person with authority at this site clears a suspended account."""
+        if person not in self.accounts.suspended:
+            raise core.NotApproved(f"{person} is not suspended")
+        if by == person or by in self.accounts.suspended:
+            raise core.NotApproved(f"{by} can't clear this suspension")
+        path = self.worker.call(lambda c: c.execute(core.Q_ANY_AUTHORITY, {
+            "site": self.site, "person": by, "today": self.clock().date().isoformat()}).fetchall())
+        if not path:
+            raise core.NotApproved(f"{by} has no authority path to {self.site}")
+        self.accounts.clear(person)
+        return {"cleared": person, "by": by, "path": path[0]["path"]}
+
+    def _suspend_record(self, person: str, why: str, at: datetime) -> None:
+        def _rec(conn):
+            conn.execute("CREATE (:Incident {id: $id, kind: 'probing', person: $person, site: $site, at: datetime($at), "
+                         "reason: $why})", {"id": f"INC-PROBE-{self.site}-{person}-{at:%Y%m%d%H%M%S}",
+                                            "person": person, "site": self.site, "at": at.isoformat(), "why": why})
+        self.worker.call(_rec)
 
     # ---- upstream -------------------------------------------------------------------------------------
     def _up(self, method: str, path: str, body: dict | None = None):
@@ -129,6 +165,10 @@ class SiteGateway:
                 *, source: str = "gateway"):
         """Judge one change and apply it only on ALLOW. Returns (decision, upstream result or None)."""
         with self.lock:
+            if person in self.accounts.suspended:      # probing: refuse without judging, until a person clears it
+                raise Refused(errors.http("SUSPENDED"), errors.body(
+                    "SUSPENDED", f"{person} is suspended ({self.accounts.suspended[person]}); another person with "
+                    "authority at this site must clear it"))
             if self.failsafe:                         # fail closed: nothing passes until a person clears it
                 raise Refused(errors.http("GUARD_UNAVAILABLE"), errors.body(
                     "GUARD_UNAVAILABLE", f"ColdGuard is in its fail-safe state ({self.failsafe}); no change is "
@@ -157,6 +197,8 @@ class SiteGateway:
             finally:                       # recorded even when the upstream write fails (applied=False)
                 self.worker.call(core.record, d, applied=applied, audit=self.audit)
             self.decisions.append(d)
+            if self.accounts.note(person, d.verdict, p.at):
+                self._suspend_record(person, self.accounts.suspended[person], p.at)
             if d.verdict in ("HOLD", "BLOCK"):
                 self.held[d.evaluation_id] = (d, apply)
             return d, result
@@ -270,8 +312,8 @@ def _handler(gw: SiteGateway):
             parts = self.path.strip("/").split("/")
             body = self._body()
             if parts == ["api", "login"]:
-                token = gw.login(str(body.get("user", "")), str(body.get("password", "")))
-                return self._send(200, {"token": token}) if token else self._send(403, {"error": "bad credentials"})
+                token, why = gw.authenticate(str(body.get("user", "")), str(body.get("password", "")))
+                return self._send(200, {"token": token}) if token else self._send(403, {"error": why})
             person = self._person()
             if not person:
                 return
@@ -281,6 +323,11 @@ def _handler(gw: SiteGateway):
                 except (core.NotApproved, core.StaleDecision) as e:
                     return self._send(errors.http("CONFLICT"), errors.body("CONFLICT", str(e)))
                 return self._send(200, r)
+            if parts == ["api", "coldguard", "unsuspend"]:
+                try:
+                    return self._send(200, gw.unsuspend(str(body.get("person", "")), person))
+                except core.NotApproved as e:
+                    return self._send(errors.http("CONFLICT"), errors.body("CONFLICT", str(e)))
             try:
                 op, unit, params, upstream_path, clean = _parse(gw, parts, body)
             except Refused as e:
@@ -298,12 +345,27 @@ def _handler(gw: SiteGateway):
                 d, result = gw.guarded(person, op, unit, params, apply)
             except Refused as e:
                 return self._send(e.status, e.body)
-            out = d.to_dict()
+            out = client_view(d)
             if d.verdict == "ALLOW":
                 return self._send(200, {**out, "result": result})
             return self._send(202, out) if d.verdict == "HOLD" else self._send(errors.http("REFUSED"), {**out, "code": "REFUSED"})
 
     return H
+
+
+def client_view(d: core.Decision) -> dict:
+    """What the caller is told. Without an authority path for the change, the caller learns the verdict and why
+    they may not make it, but not what is in the unit, its limits or how long until harm."""
+    out = d.to_dict()
+    c5 = next((c for c in d.checks if c.id == "C5"), None)
+    if c5 is None or c5.outcome == "GREEN":
+        return out
+    return {**out, "headline": f"C5 Authority path: {c5.reason}",
+            "checks": [{"id": c.id, "name": c.name, "outcome": c.outcome,
+                        "reason": c.reason if c.id == "C5" else "withheld", "paths": c.paths if c.id == "C5" else []}
+                       for c in d.checks],
+            "findings": [], "allowed": {}, "time_to_harm": [],
+            "withheld": "no authority path for this change, so the unit's contents, limits and time to harm are not shown"}
 
 
 READS = {("api", "units"), ("api", "history"), ("api", "events"), ("api", "notify"), ("api", "users")}
@@ -377,9 +439,10 @@ class Gateway:
 
     def __init__(self, fleet, worker: GraphWorker, passwords: dict[str, str], devices: dict, **kw):
         self.sites = {}
+        self.accounts = kw.pop("accounts", None) or Accounts(passwords)     # shared: probing one store suspends everywhere
         for sid, site in fleet.sites.items():
             user, pw = next(iter(devices[sid]["supervisor"]["users"].items()))
-            self.sites[sid] = SiteGateway(sid, site.urls, (user, pw), worker, passwords, **kw)
+            self.sites[sid] = SiteGateway(sid, site.urls, (user, pw), worker, passwords, accounts=self.accounts, **kw)
 
     def start(self) -> "Gateway":
         for g in self.sites.values():

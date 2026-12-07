@@ -70,6 +70,9 @@ class Watchdog:
         self.over: dict[str, int] = {}
         self.under: dict[str, int] = {}
         self.recovering: dict[str, datetime] = {}       # unit -> when its last defrost ended
+        self.notify_ok: dict[str, dict] = {}            # site -> alarm-notification settings as last approved
+        self.supervisor_down: set[str] = set()
+        self._sup_tokens: dict[str, str] = {}
 
     def now(self, site: str) -> datetime:
         return self.start + timedelta(seconds=self.fleet.sites[site].sim_time_s)
@@ -105,6 +108,70 @@ class Watchdog:
                 for unit, props in updates.items():
                     conn.execute("MATCH (u:Unit {id: $u}) SET u += $p", {"u": unit, "p": props})
             self.worker.call(_write)
+            try:
+                status, notify = self._supervisor(site, "GET", "/api/notify")
+                if status == 200:
+                    self.notify_ok[site] = {"enabled": notify["enabled"], "recipients": notify["recipients"]}
+            except OSError:
+                pass                                   # no supervisor API at this site: nothing to watch
+
+    # ---- the supervisor: alarm notification and liveness (planted bugs P03, P04) ---------------------------
+    def _supervisor(self, site: str, method: str, path: str, body: dict | None = None, timeout: float = 2.0):
+        """One supervisor API call, logged in once and the session reused (so the watchdog doesn't fill the
+        supervisor's own event log with logins). Raises OSError if the supervisor doesn't answer."""
+        emu = self.fleet.sites[site]
+        for _ in range(2):
+            if site not in self._sup_tokens:
+                user, pw = next(iter(emu.users.items()))
+                status, r = call("POST", emu.urls["supervisor"] + "/api/login", {"user": user, "password": pw},
+                                 timeout=timeout)
+                if status != 200:
+                    raise OSError(f"supervisor login refused ({status})")
+                self._sup_tokens[site] = r["token"]
+            status, r = call(method, emu.urls["supervisor"] + path, body, self._sup_tokens[site], timeout=timeout)
+            if status != 401:
+                return status, r
+            self._sup_tokens.pop(site, None)
+        return status, r
+
+    def _approved_notify(self, site: str) -> dict:
+        """The baseline, updated by the last notification change that went through the gateway and was applied."""
+        rows = self.worker.call(lambda c: c.execute(
+            "MATCH (c:Change {op: 'set_alarm_notify', status: 'applied'})-[:ON]->(:Store {id: $site}) "
+            "RETURN c.params AS params ORDER BY c.at DESC, c.id DESC LIMIT 1", {"site": site}).fetchall())
+        ok = dict(self.notify_ok[site])
+        if rows:
+            ok.update({k: v for k, v in json.loads(rows[0]["params"]).items() if k in ("enabled", "recipients")})
+        return ok
+
+    def _check_supervisor(self, site: str, at: datetime) -> list[dict]:
+        if site not in self.notify_ok:
+            return []
+        try:
+            _, now = self._supervisor(site, "GET", "/api/notify",       # already known down: a quick re-check
+                                      timeout=0.3 if site in self.supervisor_down else 2.0)
+        except OSError as e:
+            if site in self.supervisor_down:
+                return []
+            self.supervisor_down.add(site)
+            headline = (f"{site}: the supervisor stopped answering ({type(e).__name__}); its alarm dispatch may be "
+                        "down, so a person must check the site")
+            return [self._write(site, None, "ESCALATE", headline, at, "supervisor_down", {}, {"checks": []},
+                                f"INC-{site}-supervisor")]
+        self.supervisor_down.discard(site)
+        ok = self._approved_notify(site)
+        drift = {k: (ok[k], now.get(k)) for k in ("enabled", "recipients") if now.get(k) != ok[k]}
+        if not drift:
+            return []
+        what = ", ".join(f"{k} {a}->{b}" for k, (a, b) in drift.items())
+        status, _ = self._supervisor(site, "POST", "/api/notify", ok)
+        verdict = "REVERT" if status == 200 else "ESCALATE"
+        headline = (f"{site}: alarm notification changed without passing the gateway ({what}); "
+                    + ("restored" if verdict == "REVERT" else f"the supervisor refused the restore ({status})"))
+        return [self._write(site, None, verdict, headline, at, "direct_change",
+                            {k: [a, b] for k, (a, b) in drift.items()},
+                            {"checks": [{"id": "AI", "outcome": "RED", "reason": headline, "paths": [[site, "notify"]]}]},
+                            f"INC-{site}-notify")]
 
     # ---- one poll ---------------------------------------------------------------------------------------
     def poll(self) -> list[dict]:
@@ -158,6 +225,7 @@ class Watchdog:
                                  {"u": unit, "t": o["temp_c"], "at": at.isoformat(), **({"since": since["state_since"]}
                                                                                          if since else {})})
             self.worker.call(_observe)
+            events += self._check_supervisor(site, at)
         return [e for e in events if e]
 
     # ---- responses --------------------------------------------------------------------------------------

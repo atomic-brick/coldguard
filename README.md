@@ -41,7 +41,8 @@ your own schedule instead of under attack.
 
 **What it does, in three places:**
 1. **The gateway** is the only network path to a site's controllers. It speaks the same supervisor HTTP API and
-   Modbus/TCP the site already uses, authenticates people, rebuilds every request from validated fields, and
+   Modbus/TCP the site already uses, authenticates people (salted password hashes, lockout after failed logins,
+   and suspension of an account whose changes keep being blocked), rebuilds every request from validated fields, and
    asks the graph before anything reaches a controller: ALLOW (applied), HOLD (needs an approver) or BLOCK.
 2. **The watchdog** polls each controller and an independent sensor. A change made around the gateway is
    judged by the same checks and reverted. A controller that lies about its temperature is caught by the
@@ -132,6 +133,22 @@ steps on Linux, Windows and macOS. They take 20–52 s there, and the full test 
 **[JUDGES.md](JUDGES.md)** is a five-minute guided tour. **No install at all:** the browser demo runs the same
 decision queries on Relate's WebAssembly build (`python -m coldguard web` locally; GitHub Pages at submission).
 
+**Check our numbers yourself:** `python -m coldguard reproduce` reruns the evaluation, the decision grid and the
+planted-bug matrix from scratch (about 15 min) and prints MATCH or MISMATCH against the committed results.
+`--quick` checks the graph and the 609-decision grid in about a minute. CI runs it on all three systems.
+
+**If something goes wrong:**
+- *Windows: "running scripts is disabled" on `activate`.* Run `Set-ExecutionPolicy -Scope Process Bypass` in
+  that PowerShell window first, or skip activation and use `.venv\Scripts\python -m coldguard demo`.
+- *`python` not found on Windows.* Use `py` instead (`py -m venv .venv`).
+- *`pip install` fails building a dependency.* Upgrade pip inside the venv first:
+  `python -m pip install --upgrade pip`. ColdGuard itself needs only `relate-db==1.5.0`.
+- *Python older than 3.9.* Not supported; CI tests 3.9 to 3.13.
+- *Downloaded as a ZIP instead of cloning.* That works the same: unzip, `cd` into the folder, and continue from
+  `python -m venv .venv`.
+- *The OpenPLC scene says OpenPLC isn't running.* It's optional; see [plc/README.md](plc/README.md) or the
+  recorded output in [docs/recordings/openplc.txt](docs/recordings/openplc.txt).
+
 ## Where the data lives
 
 **Persistent store in this repo: [data/fleet.rl](data/fleet.rl)** (single file, committed), so the graph can be inspected after the app stops.
@@ -162,7 +179,7 @@ against are real and cited in the graph (for example the EDQM blood guide's 2–
   - **87 of 93 predictions were right.**
 - **Planted bugs** ([docs/PLANTED.md](docs/PLANTED.md)). We planted 11 flaws in our own emulator.
   - All 11 work with no guard, and 10 are stopped at the gateway.
-  - Around the gateway, the watchdog catches 9 and misses 2.
+  - Around the gateway, the watchdog catches all 11: 7 undone, 4 reported for a person.
   - The matrix found two real bugs in ColdGuard, both now fixed.
 - **Mutation tests** ([docs/MUTATION.md](docs/MUTATION.md)). We put 48 deliberate faults into the decision core,
   one at a time, following a published fault model for access-control policies.
@@ -172,9 +189,10 @@ against are real and cited in the graph (for example the EDQM blood guide's 2–
     the grid or the evaluation.
 - **Every Relate release** ([docs/RELATE_VERSIONS.md](docs/RELATE_VERSIONS.md)). 1.0.0 to 1.5.0 give the same
   609 decisions, the same evaluation and 117/117 tests.
-- **Real controller software** ([plc/](plc/)). Unit U07 also runs on an unmodified OpenPLC Runtime v3 with our
-  Structured Text program. The gateway blocks the attack and the watchdog reverts a write made straight to the
-  PLC.
+- **Real controller software** ([plc/](plc/)), optional. Unit U07 also runs on an unmodified OpenPLC Runtime v3
+  with our Structured Text program. The gateway blocks the attack and the watchdog reverts a write made straight
+  to the PLC. OpenPLC v3 "has reached End of Life and is no longer maintained" (its README); we pin the last
+  commit we tested, and nothing else in ColdGuard needs it.
 
 ## Is this a new idea?
 
@@ -229,8 +247,19 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
 - **Known misses** are listed, not hidden:
   - [EVALUATION.md](docs/EVALUATION.md#limits) and the misses table there;
   - [PLANTED.md](docs/PLANTED.md#what-the-misses-mean): a legitimate change that triggers a hidden flaw gets
-    through, and the watchdog doesn't yet watch alarm-notification settings.
+    through (P11), and some flaws are caught but can't be undone.
 - **Units without an independent sensor** can only be watched for configuration drift. ColdGuard lists them.
+- **The gateway must be the only way in.** ColdGuard judges what passes through it. Controllers and
+  supervisors must be firewalled so that only the gateway can reach them. C9 finds routes that skip the gateway
+  in the network graph, and the watchdog reverts what it can, but neither replaces the firewall.
+- **The graph trusts its stock data.** If an inventory record or a product limit in the graph is wrong, every
+  check uses the wrong value. Changes to roles, operations and limits are judged by the graph itself, but stock
+  records come from the store's own systems and aren't cross-checked against a second source.
+- **Refusals can teach.** A caller with authority sees the allowed range in a refusal, so a stolen login with
+  authority can learn the edge. Repeated refusals suspend the account (3 blocks in 15 minutes), but the first
+  refusals still show the range. Callers without authority see only the verdict.
+- **Demo logins.** The emulated fleet's passwords (`demo-p1` …) are in the repository so anyone can run the
+  demo. The gateway keeps only salted hashes of them, but they are public: never reuse them anywhere.
 
 ## Safety and ethics
 

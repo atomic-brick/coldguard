@@ -406,6 +406,13 @@ def cmd_build(args) -> int:
     return 0
 
 
+# ---- reproduce ----------------------------------------------------------------------------------------
+def cmd_reproduce(args) -> int:
+    from coldguard import reproduce
+    _ensure_artefacts()
+    return reproduce.main(_out, quick=args.quick, full=args.full)
+
+
 # ---- precheck -----------------------------------------------------------------------------------------
 def cmd_precheck(args) -> int:
     results: list[tuple[str, str, str]] = []
@@ -633,6 +640,10 @@ def main(argv: list[str] | None = None) -> int:
     pl.set_defaults(fn=cmd_planted)
     sub.add_parser("build-fleet", help="rebuild the committed graph artefacts").set_defaults(fn=cmd_build)
     sub.add_parser("precheck", help="check this machine can run ColdGuard").set_defaults(fn=cmd_precheck)
+    rp = sub.add_parser("reproduce", help="rerun the stated results and compare them with the committed ones")
+    rp.add_argument("--quick", action="store_true", help="graph and decision grid only (about 1 min)")
+    rp.add_argument("--full", action="store_true", help="also the 4-week soak")
+    rp.set_defaults(fn=cmd_reproduce)
     args = ap.parse_args(argv)
     try:
         return args.fn(args)

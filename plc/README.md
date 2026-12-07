@@ -1,5 +1,9 @@
 # OpenPLC tier
 
+> **Optional.** OpenPLC v3 "has reached End of Life and is no longer maintained" (its README; the successor is
+> OpenPLC Runtime v4). We pin the last commit we tested. Nothing else in ColdGuard needs it, and the expected output
+> is recorded in [docs/recordings/openplc.txt](../docs/recordings/openplc.txt).
+
 Unit U07 (the blood fridge) can run on a real, unmodified **OpenPLC Runtime v3** instead of an emulated
 controller. The PLC runs `refrigeration.st`, our IEC 61131-3 Structured Text program: thermostat with
 differential, defrost cycle (interval, max time, termination temperature, drip), high-temperature alarm with

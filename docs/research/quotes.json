@@ -140,6 +140,149 @@
    "source": "OpenPLC_v3 README (GitHub)",
    "url": "https://github.com/thiagoralves/OpenPLC_v3",
    "quote": "This project has reached End of Life and is no longer maintained"
+  },
+  {
+   "id": "limit-eu-frozen",
+   "claim": "Quick-frozen food is kept at -18 °C or lower (graph requirement eu_frozen)",
+   "source": "Council Directive 89/108/EEC, Art. 1(2)",
+   "url": "https://www.ab.gov.tr/files/tarama/tarama_files/12/cd/D4_LEGISLATION/QUICK%20FROZEN%20FOODSTUFFS/31989L0108/31989L0108.pdf",
+   "page": 2,
+   "quote": "continuously maintained at a level of -18 °C or lower at all points"
+  },
+  {
+   "id": "limit-eu-frozen-tolerance",
+   "claim": "Retail display cabinets may run up to 3 °C warmer (eu_frozen tol_c)",
+   "source": "Council Directive 89/108/EEC, Art. 5(2)",
+   "url": "https://www.ab.gov.tr/files/tarama/tarama_files/12/cd/D4_LEGISLATION/QUICK%20FROZEN%20FOODSTUFFS/31989L0108/31989L0108.pdf",
+   "page": 3,
+   "quote": "these tolerances shall not exceed 3 °C"
+  },
+  {
+   "id": "limit-fda-cold-hold",
+   "claim": "US TCS food is held at 5 °C (41 °F) or less (fda_cold_hold)",
+   "source": "FDA Food Code 2022, §3-501.16(A)(2)",
+   "url": "https://www.wallingfordct.gov/Customer-Content/www/CMS/files/Wallingford_Health_Department/Food/2022_FDA_Food_Code_w_RegAuthority_013123.pdf",
+   "page": 93,
+   "quote": "(2) At 5°C (41°F) or less"
+  },
+  {
+   "id": "limit-fda-4h",
+   "claim": "Time as a public health control: up to 4 hours (fda_cold_hold max_excursion_min 240)",
+   "source": "FDA Food Code 2022, §3-501.19(B)",
+   "url": "https://www.wallingfordct.gov/Customer-Content/www/CMS/files/Wallingford_Health_Department/Food/2022_FDA_Food_Code_w_RegAuthority_013123.pdf",
+   "page": 96,
+   "quote": "If time without temperature control is used as the public health control up to a maximum of 4 hours"
+  },
+  {
+   "id": "limit-uk-8c",
+   "claim": "UK chilled food at 8 °C or below (uk_chill)",
+   "source": "gov.uk, Food hygiene for your business: chilling and freezing",
+   "url": "https://www.gov.uk/food-hygiene-businesses/chilling-and-freezing",
+   "quote": "Chilled food must be kept at 8°C or below. This is a legal requirement in England, Wales and Northern Ireland."
+  },
+  {
+   "id": "limit-uk-4h",
+   "claim": "UK chilled food may be out of the fridge for up to 4 hours (uk_chill max_excursion_min 240)",
+   "source": "gov.uk, chilling and freezing",
+   "url": "https://www.gov.uk/food-hygiene-businesses/chilling-and-freezing",
+   "quote": "You can keep chilled food out of the fridge for up to 4 hours, then you must throw it away."
+  },
+  {
+   "id": "limit-who-vaccine",
+   "claim": "Vaccines are stored at +2 to +8 °C (who_vaccine)",
+   "source": "WHO Vaccine Management Handbook, WHO/IVB/15.04",
+   "url": "https://log.logcluster.org/sites/default/files/2022-08/WHO%20-%20How%20to%20Monitor%20Temperatures%20in%20Vaccine%20Supply%20Chain.pdf",
+   "page": 14,
+   "quote": "vaccines should be stored at +2°C to +8°C"
+  },
+  {
+   "id": "limit-who-alarm",
+   "claim": "Alarm above +8 °C for 10 hours or at -0.5 °C for 60 minutes (who_vaccine max_excursion_min 600)",
+   "source": "WHO/IVB/15.04",
+   "url": "https://log.logcluster.org/sites/default/files/2022-08/WHO%20-%20How%20to%20Monitor%20Temperatures%20in%20Vaccine%20Supply%20Chain.pdf",
+   "page": 22,
+   "quote": "Alarms are triggered if the temperature in the refrigerator drops to -0.5°C or below for 60 minutes or if it exceeds +8°C for a continuous period of 10 hours"
+  },
+  {
+   "id": "limit-edqm-red-cells",
+   "claim": "Red cells are stored at +2 to +6 °C (edqm_rbc)",
+   "source": "EDQM Guide to blood components, 22nd ed., §4.2.3",
+   "url": "https://data.hnt.no/eqspublic/pasientforlop/docs/doc_2217/attachments/guide-to-the-preparation-use-and-quality-assurance-of-blood-components-22nd-edition.PDF",
+   "page": 193,
+   "quote": "Red cells are stored in a fluid state at a controlled temperature between + 2 °C and + 6 °C"
+  },
+  {
+   "id": "limit-edqm-platelets",
+   "claim": "Platelets are stored at +20 to +24 °C (edqm_plt)",
+   "source": "EDQM Guide, 22nd ed., §4.2.4",
+   "url": "https://data.hnt.no/eqspublic/pasientforlop/docs/doc_2217/attachments/guide-to-the-preparation-use-and-quality-assurance-of-blood-components-22nd-edition.PDF",
+   "page": 193,
+   "quote": "Platelets are normally stored between + 20 °C and + 24 °C"
+  },
+  {
+   "id": "limit-edqm-plasma",
+   "claim": "Frozen plasma: 36 months at -25 °C or below (edqm_ffp)",
+   "source": "EDQM Guide, 22nd ed., §4.2.5",
+   "url": "https://data.hnt.no/eqspublic/pasientforlop/docs/doc_2217/attachments/guide-to-the-preparation-use-and-quality-assurance-of-blood-components-22nd-edition.PDF",
+   "page": 194,
+   "quote": "36 months at - 25 °C or below"
+  },
+  {
+   "id": "limit-edqm-60min",
+   "claim": "A unit should not be out of controlled storage over 60 minutes if it is to go back (edqm_rbc max_excursion_min 60)",
+   "source": "EDQM Guide, 22nd ed., §11.7.2.1",
+   "url": "https://data.hnt.no/eqspublic/pasientforlop/docs/doc_2217/attachments/guide-to-the-preparation-use-and-quality-assurance-of-blood-components-22nd-edition.PDF",
+   "page": 353,
+   "quote": "should not remain out of controlled storage for more than 60 minutes if it is not transfused and is to be returned to storage"
+  },
+  {
+   "id": "limit-fda-insulin",
+   "claim": "Insulin is stored at about 36-46 °F, 2-8 °C (fda_insulin)",
+   "source": "FDA, Information regarding insulin storage (Internet Archive copy, 14 Dec 2025; fda.gov refuses automated downloads)",
+   "url": "https://web.archive.org/web/20251214220031/https://www.fda.gov/drugs/emergency-preparedness-drugs/information-regarding-insulin-storage-and-switching-between-products-emergency",
+   "quote": "it is recommended that insulin be stored in a refrigerator at approximately 36°F to 46°F"
+  },
+  {
+   "id": "limit-fda-insulin-frozen",
+   "claim": "Frozen insulin must not be used",
+   "source": "FDA insulin storage (archive copy)",
+   "url": "https://web.archive.org/web/20251214220031/https://www.fda.gov/drugs/emergency-preparedness-drugs/information-regarding-insulin-storage-and-switching-between-products-emergency",
+   "quote": "Do not use insulin that has been frozen"
+  },
+  {
+   "id": "cisa-aksm-patch",
+   "claim": "The AK-SM 800A flaw is fixed only in a coming 5.5.x release",
+   "source": "CISA ICSA-26-328-03 (machine-readable CSAF copy; cisa.gov refuses automated downloads)",
+   "url": "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-328-03.json",
+   "quote": "This vulnerability will be addressed in an upcoming Danfoss AK-SM 800A Series software release (version 5.5.x)."
+  },
+  {
+   "id": "cisa-aksm-unauth",
+   "claim": "The flaw is in an unauthenticated handler, rated critical",
+   "source": "CISA ICSA-26-328-03 (CSAF)",
+   "url": "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-328-03.json",
+   "quote": "A stack-based buffer overflow in an unauthenticated CGI handler of the Danfoss AK-SM 8xxA Series controller"
+  },
+  {
+   "id": "cisa-aksm-critical",
+   "claim": "CVSS 9.8, critical",
+   "source": "CISA ICSA-26-328-03 (CSAF)",
+   "url": "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-328-03.json",
+   "quote": "\"baseScore\": 9.8, \"baseSeverity\": \"CRITICAL\""
+  },
+  {
+   "id": "danfoss-eol",
+   "claim": "Older Danfoss models get no more updates: AK-SM800 end of life 2021, AK-SC355 phased out 2016",
+   "source": "Cooling Post, Danfoss moves to mitigate cyberattack (Danfoss statement)",
+   "url": "https://www.coolingpost.com/world-news/danfoss-moves-to-mitigate-cyberattack/",
+   "quote": "its AK-SM800, which was officially declared end-of-life in 2021 and the AK-SC355 systems, which were phased out in 2016. These no longer receive software or security updates."
+  },
+  {
+   "id": "cfr-chlorine-mrdl",
+   "claim": "US maximum residual disinfectant level for chlorine is 4.0 mg/L",
+   "source": "40 CFR 141.65(a) (govinfo, 2024 edition)",
+   "url": "https://www.govinfo.gov/content/pkg/CFR-2024-title40-vol25/pdf/CFR-2024-title40-vol25-sec141-65.pdf",
+   "quote": "Chlorine ................................................ 4.0 (as Cl 2)"
   }
  ],
  "unverified": [

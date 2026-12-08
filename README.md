@@ -16,9 +16,10 @@ In October 2026 attackers reached supermarket refrigeration systems in France an
 supermarkets and other victims. In a second wave in November, a Danfoss spokesperson said the systems attacked
 were protected with a default password ([Claroty](https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems)).
 Claroty noted that no details were available yet on how the attackers got in to the French stores.
-Many of these controllers can't be fixed: the AK-SM 800A's critical pre-auth flaws have no patch until 5.5.x
-([CISA ICSA-26-328-03](https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-03)), and several models are
-end of life. A valid login is no protection when the login is stolen, so ColdGuard asks a different question:
+Many of these controllers can't be fixed: the AK-SM 800A's critical flaw (CVSS 9.8, no login needed) will be fixed
+only in a coming 5.5.x release ([CISA ICSA-26-328-03](https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-03)),
+and older models such as the AK-SM800 (end of life 2021) get no security updates at all
+([Cooling Post](https://www.coolingpost.com/world-news/danfoss-moves-to-mitigate-cyberattack/)). A valid login is no protection when the login is stolen, so ColdGuard asks a different question:
 *would this setpoint harm the blood, plasma or food in this unit, today?*
 
 The key moment of the demo: an attacker with a contractor's phished, valid login, inside the maintenance window,

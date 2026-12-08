@@ -181,8 +181,11 @@ def _env(repo: Path) -> dict:
 
 
 def _worker(repo: Path, mode: str) -> tuple[dict | None, str]:
-    p = subprocess.run([sys.executable, str(repo / "tools" / "mutate.py"), mode], cwd=repo, env=_env(repo),
-                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
+    try:
+        p = subprocess.run([sys.executable, str(repo / "tools" / "mutate.py"), mode], cwd=repo, env=_env(repo),
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
+    except subprocess.TimeoutExpired:
+        return None, "timed out after 30 min"
     try:
         return json.loads(p.stdout.strip().splitlines()[-1]), ""
     except (json.JSONDecodeError, IndexError):

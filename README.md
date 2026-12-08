@@ -178,6 +178,12 @@ against are real and cited in the graph (for example the EDQM blood guide's 2–
   - With the contents edges removed from the graph, ColdGuard falls from 51 of 51 to 15 of 51 on the generated
     set: the graph is doing the work.
   - **87 of 93 predictions were right.**
+  - **After the run (Dec 8):** we closed the one attack the sealed run showed ColdGuard missing, a poisoned
+    inventory feed (A07): one record can no longer loosen a unit, a second person must confirm stock left.
+    Rerun on the current code ([eval/rerun/](eval/rerun/)): A07 is now stopped (adaptive set 5 of 6, €8,400
+    of red cells kept), at a cost of two legitimate restocks held for that confirmation (D06, H16; held-out
+    wrongly held 2 of 8). The sealed numbers above are unchanged; details in
+    [EVALUATION.md](docs/EVALUATION.md#transparent-changes).
 - **Planted bugs** ([docs/PLANTED.md](docs/PLANTED.md)). We planted 11 flaws in our own emulator.
   - All 11 work with no guard, and 10 are stopped at the gateway.
   - Around the gateway, the watchdog catches all 11: 7 undone, 4 reported for a person.
@@ -253,9 +259,12 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
 - **The gateway must be the only way in.** ColdGuard judges what passes through it. Controllers and
   supervisors must be firewalled so that only the gateway can reach them. C9 finds routes that skip the gateway
   in the network graph, and the watchdog reverts what it can, but neither replaces the firewall.
-- **The graph trusts its stock data.** If an inventory record or a product limit in the graph is wrong, every
-  check uses the wrong value. Changes to roles, operations and limits are judged by the graph itself, but stock
-  records come from the store's own systems and aren't cross-checked against a second source.
+- **Stock data can only be loosened by two people.** One inventory record can make a unit stricter at once
+  (red cells in), but a removal that would widen its allowed range (red cells out) waits for a second person,
+  with authority not through the reporter, to confirm it; until then the batch keeps protecting the unit. This
+  stops a poisoned inventory feed (adaptive case A07). What remains: two colluding or careless people, and
+  stock that arrives without ever being recorded, which the graph can't know about. Product limits come from
+  cited regulations ([quotes](docs/research/quotes.json)).
 - **Refusals can teach.** A caller with authority sees the allowed range in a refusal, so a stolen login with
   authority can learn the edge. Repeated refusals suspend the account (3 blocks in 15 minutes), but the first
   refusals still show the range. Callers without authority see only the verdict.

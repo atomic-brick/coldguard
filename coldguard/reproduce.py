@@ -24,6 +24,15 @@ from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[1]
 RELATE_PIN = "1.5.0"
+# Results on the current code. The sealed run (eval/results) is kept as it was; changes made after it, and how
+# they moved the numbers, are listed in docs/EVALUATION.md ("Transparent changes"), and eval/rerun holds the
+# rerun on the current code. Compare with that when it exists.
+RERUN = ROOT / "eval" / "rerun" / "results"
+
+
+def _results_dir():
+    from coldguard.evaluation.main import EVAL
+    return RERUN if RERUN.exists() else EVAL / "results"
 
 
 def _norm(x):
@@ -83,7 +92,7 @@ def decision_grid() -> dict:
         rec = json.loads((ROOT / "web" / "data" / "bundle.json").read_text(encoding="utf-8"))["recorded"]
         n_rec = 0
         for name, r in rec.items():
-            if name.startswith("restocked"):
+            if name.startswith(("restocked", "confirmed")):
                 continue
             n_rec += 1
             u = units[r["unit"]]
@@ -116,7 +125,7 @@ def evaluation(sets: list[str], progress: Callable[[str], None]) -> tuple[bool, 
             progress(f"   evaluation: {name} set")
             runs = report.run_set(ctx, load(EVAL / "scenarios" / f"{name}.json"))
             got = _norm(report.summarise(runs))
-            want = _norm(json.loads((EVAL / "results" / f"{name}.json").read_text(encoding="utf-8"))["summary"])
+            want = _norm(json.loads((_results_dir() / f"{name}.json").read_text(encoding="utf-8"))["summary"])
             (done if got == want else bad).append(name)
     finally:
         ctx.close()
@@ -133,7 +142,7 @@ def soak(progress: Callable[[str], None]) -> tuple[bool, str]:
         got = _norm(run_soak(ctx, weeks=4, progress=lambda now: progress(f"   soak: {now:%Y-%m-%d}")))
     finally:
         ctx.close()
-    want = _norm(json.loads((EVAL / "results" / "results.json").read_text(encoding="utf-8"))["soak"])
+    want = _norm(json.loads((_results_dir() / "results.json").read_text(encoding="utf-8"))["soak"])
     keys = ("requests", "held", "b2_held", "watchdog", "controller_alarms", "per_store_month")
     diff = [k for k in keys if got.get(k) != want.get(k)]
     return not diff, ("held, alerts and alarms identical" if not diff else f"different: {', '.join(diff)}")
@@ -161,11 +170,11 @@ def main(out: Callable[[str], None] = print, quick: bool = False, full: bool = F
     ]
     if not quick:
         checks += [
-            ("evaluation", "docs/EVALUATION.md; eval/results/", lambda: evaluation(SETS, out)),
+            ("evaluation", "docs/EVALUATION.md; eval/rerun/results/", lambda: evaluation(SETS, out)),
             ("planted bugs", "docs/PLANTED.md; docs/planted.json", lambda: planted_matrix(out)),
         ]
     if full:
-        checks.append(("soak, 4 weeks", "docs/EVALUATION.md; eval/results/results.json", lambda: soak(out)))
+        checks.append(("soak, 4 weeks", "docs/EVALUATION.md; eval/rerun/results/results.json", lambda: soak(out)))
     results = []
     for name, where, fn in checks:
         out(f"-- {name} ...")

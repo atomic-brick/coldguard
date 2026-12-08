@@ -138,7 +138,12 @@ def restock(out: Callable[[str], None] = print) -> dict:
         out(f"      -> HTTP {s1}  {b1['verdict']}  {b1['headline']}")
         worker.call(core.restock, "U07", remove=["B17"], person="P3", at=SCENE_TIME,
                     add={"id": "B22", "product": "Canned drinks", "qty": 900, "qty_unit": "cans", "value": 540})
-        out("  The red cells move out and U07 is restocked with 900 canned drinks (recorded as a change).")
+        out("  The inventory says the red cells moved out and 900 canned drinks moved in (reported by P3).")
+        s2, b2 = call("POST", url, {"setpoint_c": 12}, token)
+        out(f"      -> HTTP {s2}  {b2['verdict']}  {b2['headline']}")
+        held = b2["verdict"]
+        out("  One record can't loosen a unit. P5, with authority at H1 not through P3, confirms the red cells left:")
+        worker.call(core.confirm_removal, "U07", person="P5", at=SCENE_TIME)
         s2, b2 = call("POST", url, {"setpoint_c": 12}, token)
         out(f"      -> HTTP {s2}  {b2['verdict']}  {b2['headline']}")
         c1 = next(c for c in b2["checks"] if c["id"] == "C1")
@@ -146,7 +151,7 @@ def restock(out: Callable[[str], None] = print) -> dict:
             f"{b2['allowed']['setpoint_c'][1]:g}°C")
         sp = _setpoint_on_device(fleet.sites["H1"], 1)
         out(f"  U07 is now set to {sp:g}°C.")
-        return {"verdicts": [b1["verdict"], b2["verdict"]], "device_setpoint": sp}
+        return {"verdicts": [b1["verdict"], held, b2["verdict"]], "device_setpoint": sp}
 
 
 SCENES = {"attack": attack, "ablation": ablation, "restock": restock}

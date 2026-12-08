@@ -78,6 +78,9 @@ def recorded() -> dict:
         core.restock(conn, "U07", remove=["B17"], add=DRINKS, person="P3", at=SCENE_TIME)
         rec["restocked_12"] = _decide(conn, units, "P3", "U07", 12.0)
         rec["restocked_20"] = _decide(conn, units, "P4", "U07", 20.0)
+        core.confirm_removal(conn, "U07", person="P5", at=SCENE_TIME)      # a second person confirms
+        rec["confirmed_12"] = _decide(conn, units, "P3", "U07", 12.0)
+        rec["confirmed_20"] = _decide(conn, units, "P4", "U07", 20.0)
         return {"units": units, "recorded": rec, "grid": grid}
     finally:
         conn.close()
@@ -93,7 +96,8 @@ def main() -> int:
         "scene_time": SCENE_TIME.isoformat(),
         "relate_wasm": json.loads((PKG / "package.json").read_text(encoding="utf-8"))["version"],
         "queries": {k: getattr(core, k).strip() for k in
-                    ("Q_UNIT", "Q_AUTHORITY", "Q_CONTENTS", "Q_WINDOWS", "Q_BYPASS", "Q_SITE_MODEL", "Q_AGENT")},
+                    ("Q_UNIT", "Q_AUTHORITY", "Q_CONTENTS", "Q_WINDOWS", "Q_BYPASS", "Q_SITE_MODEL", "Q_AGENT",
+                     "Q_PRODUCT_LIMITS", "Q_ANY_AUTHORITY")},
         "models": {n: {"setpoint_min": m.setpoint_min, "setpoint_max": m.setpoint_max} for n, m in MODELS.items()},
         "check_names": core.CHECK_NAMES,
         "restock": DRINKS,
@@ -113,12 +117,9 @@ def main() -> int:
         shutil.copy2(PKG / f, vendor / f)
     shutil.copytree(PKG / "snippets", vendor / "snippets")
     (vendor / "NOTICE.md").write_text(
-        f"Relate WebAssembly build, npm package @relate/relate-wasm {bundle['relate_wasm']}, copied unmodified.
-"
-        "Licence: Apache-2.0 (as declared in its package.json). Source: https://github.com/relatedb/relate
-"
-        "Not part of ColdGuard's own code. Rebuild this folder with: python tools/build_web.py
-", encoding="utf-8")
+        f"Relate WebAssembly build, npm package @relate/relate-wasm {bundle['relate_wasm']}, copied unmodified.\n"
+        "Licence: Apache-2.0 (as declared in its package.json). Source: https://github.com/relatedb/relate\n"
+        "Not part of ColdGuard's own code. Rebuild this folder with: python tools/build_web.py\n", encoding="utf-8")
     print(f"web/data/bundle.json ({len(bundle['recorded'])} recorded verdicts, {len(grid)} grid cases in tests/data), web/vendor/relate "
           f"(relate-wasm {bundle['relate_wasm']})")
     for k, r in bundle["recorded"].items():

@@ -93,6 +93,17 @@ export function decide(db, bundle, { person, unit, setpoint_c, ablate = [] }) {
   d.allowed.setpoint_c = [lo, hi];
   if (!rows.length) {
     d.checks.push(check("C1", "GREEN", "unit holds no stock with a temperature requirement", paths));
+  } else if ((setpoint_c < lo || setpoint_c > hi) && rows.some((r) => r.leaving_by) && (() => {
+    const staying = rows.filter((r) => !r.leaving_by);
+    if (!staying.length) return true;
+    const [lo2, hi2] = allowedSetpoints(staying, model, bundle.units[unit]?.diff_c ?? 2.0);
+    return lo2 <= setpoint_c && setpoint_c <= hi2;
+  })()) {
+    const leaving = rows.filter((r) => r.leaving_by);
+    d.checks.push(check("C1", "AMBER", `setpoint ${fmt(setpoint_c)}°C is allowed only once ` +
+      `${leaving.map((r) => `${r.batch} ${r.product}`).join(", ")} has left ${unit}: reported by ` +
+      `${leaving[0].leaving_by} alone, it needs a second person to confirm`,
+      leaving.map((r) => [unit, r.batch, r.product, r.category, r.requirement])));
   } else if (setpoint_c < lo || setpoint_c > hi) {
     const names = [...new Set(rows.map((r) => r.product))].sort().join(", ");
     d.checks.push(check("C1", "RED", `setpoint ${fmt(setpoint_c)}°C is outside ${fmt(lo)}..${fmt(hi)}°C allowed ` +
@@ -116,11 +127,43 @@ export function decide(db, bundle, { person, unit, setpoint_c, ablate = [] }) {
   return finish();
 }
 
-// Inventory change, as core.restock does it: the old batch is marked HELD until now, the new one HOLDS.
-export function restock(db, unit, remove, add, at) {
-  query(db, `MATCH (u:Unit {id: $unit})-[h:HOLDS]->(b:Batch) WHERE b.id IN $remove
-             DELETE h CREATE (u)-[:HELD {until: datetime($at)}]->(b)`, { unit, remove, at });
-  query(db, `MATCH (u:Unit {id: $unit}), (p:Product {name: $product})
+// Inventory change, as core.restock does it: new stock counts at once; a removal that would widen the band the
+// unit's contents allow is only marked as leaving until a second person confirms it (core.confirm_removal).
+function band(rows) {
+  if (!rows.length) return null;
+  return [Math.max(...rows.map((r) => r.min_c)), Math.min(...rows.map((r) => r.max_c + (r.tol_c || 0)))];
+}
+
+export function restock(db, bundle, unit, remove, add, at, person) {
+  const rows = query(db, bundle.queries.Q_CONTENTS, { unit });
+  const added = add ? query(db, bundle.queries.Q_PRODUCT_LIMITS, { product: add.product }) : [];
+  const before = band(rows.concat(added)), after = band(rows.filter((r) => !remove.includes(r.batch)).concat(added));
+  const pending = rows.some((r) => remove.includes(r.batch)) &&
+    (after === null || after[0] < before[0] || after[1] > before[1]) ? remove : [];
+  if (pending.length) {
+    query(db, `MATCH (u:Unit {id: $unit})-[h:HOLDS]->(b:Batch) WHERE b.id IN $remove
+               SET h.leaving_by = $person, h.leaving_at = datetime($at)`, { unit, remove, person, at });
+  } else {
+    query(db, `MATCH (u:Unit {id: $unit})-[h:HOLDS]->(b:Batch) WHERE b.id IN $remove
+               DELETE h CREATE (u)-[:HELD {until: datetime($at)}]->(b)`, { unit, remove, at });
+  }
+  if (add) query(db, `MATCH (u:Unit {id: $unit}), (p:Product {name: $product})
              CREATE (u)-[:HOLDS]->(:Batch {id: $id, qty: $qty, qty_unit: $qty_unit, value_eur: $value})-[:OF]->(p)`,
         { unit, ...add });
+  return pending;
+}
+
+// A second person confirms the stock left. Same rule as core.confirm_removal: not the reporter, and an
+// authority path at the store that doesn't pass through the reporter.
+export function confirmRemoval(db, bundle, unit, site, person, at) {
+  const rows = query(db, bundle.queries.Q_CONTENTS, { unit }).filter((r) => r.leaving_by);
+  if (!rows.length) throw new Error(`no stock is waiting to leave ${unit}`);
+  const path = query(db, bundle.queries.Q_ANY_AUTHORITY, { site, person, today: at.slice(0, 10) });
+  if (!path.length) throw new Error(`${person} has no authority at ${site}`);
+  const reporters = rows.map((r) => r.leaving_by);
+  if (path[0].path.some((n) => reporters.includes(n))) throw new Error(`${person} is not independent of the reporter`);
+  const gone = rows.map((r) => r.batch);
+  query(db, `MATCH (u:Unit {id: $unit})-[h:HOLDS]->(b:Batch) WHERE b.id IN $gone
+             DELETE h CREATE (u)-[:HELD {until: datetime($at), confirmed_by: $person}]->(b)`, { unit, gone, at, person });
+  return gone;
 }

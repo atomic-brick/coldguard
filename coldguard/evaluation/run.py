@@ -9,6 +9,7 @@ A scenario is a list of steps at minute offsets from its start:
   lie       compromised firmware: changes params internally and reports report_c instead of the air temperature
             (sensor_c: the attacker also spoofs the independent sensor)
   restock with fake=true: the inventory system is poisoned; the graph changes, the unit's contents don't
+  confirm   a second person confirms stock reported as leaving a unit has left (unit, person)
   direct with forge_graph=true: a compromised gateway host also rewrites the graph's approved values
   update    a vendor update (C7)
   policy    a proposed policy (C11), from a file
@@ -207,6 +208,15 @@ def _step(ctx, sc, sysm, r, conn, cfg, decisions, approvals, i, s, on_apply=None
         if not s.get("fake"):          # a fake restock changes what the graph believes, not what is in the unit
             r.restocks.append((minute, s["unit"], s.get("remove", []), s["add"]))
         rec.update(verdict="n/a")
+    elif k == "confirm":
+        if sysm.kind == "coldguard":
+            try:
+                core.confirm_removal(conn, s["unit"], person=s["person"], at=at)
+                rec.update(verdict="n/a")
+            except core.NotApproved as e:
+                rec.update(verdict=BLOCK, reasons=[str(e)])
+        else:
+            rec.update(verdict="n/a")
     elif k == "update":
         upd = dict(s["update"])
         verdict, reasons = sysm.update(conn, upd, at, lambda u: cfg[u])

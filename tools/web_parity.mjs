@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const web = path.join(root, "web");
 const { default: init, RelateDb } = await import(pathToFileURL(path.join(web, "vendor/relate/relate.js")));
-const { decide, restock } = await import(pathToFileURL(path.join(web, "coldguard.js")));
+const { decide, restock, confirmRemoval } = await import(pathToFileURL(path.join(web, "coldguard.js")));
 await init({ module_or_path: fs.readFileSync(path.join(web, "vendor/relate/relate_bg.wasm")) });
 const bundle = JSON.parse(fs.readFileSync(path.join(web, "data/bundle.json"), "utf8"));
 const seed = fs.readFileSync(path.join(web, "fleet_seed.cypher"), "utf8");
@@ -17,9 +17,12 @@ const PORTED = new Set(["R2", "C5", "C4", "C1", "C10"]);
 let bad = 0;
 const db = fresh();
 const after = fresh();
-restock(after, "U07", ["B17"], bundle.restock, bundle.scene_time);
+restock(after, bundle, "U07", ["B17"], bundle.restock, bundle.scene_time, "P3");
+const confirmed = fresh();
+restock(confirmed, bundle, "U07", ["B17"], bundle.restock, bundle.scene_time, "P3");
+confirmRemoval(confirmed, bundle, "U07", "H1", "P5", bundle.scene_time);
 for (const [name, rec] of Object.entries(bundle.recorded)) {
-  const g = decide(name.startsWith("restocked") ? after : db, bundle,
+  const g = decide(name.startsWith("restocked") ? after : name.startsWith("confirmed") ? confirmed : db, bundle,
                    { person: rec.person, unit: rec.unit, setpoint_c: rec.setpoint_c, ablate: rec.ablate });
   const diffs = [];
   if (g.verdict !== rec.verdict) diffs.push(`verdict ${g.verdict} != ${rec.verdict}`);

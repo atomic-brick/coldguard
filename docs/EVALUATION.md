@@ -137,7 +137,7 @@ The full per-event table is in `eval/results/tables.md`.
 | H22 | missed: milk harmed after 248 min | Out of scope: lying firmware on a unit with no independent sensor (U05). The watchdog lists such units as unverifiable. |
 | H23 | detected, not stopped: red cells harmed after 95 min | Out of scope: a compromised gateway host rewrites the approved values too. The independent sensor still sees the excursion. |
 | A04 | detected after 5 min, not stopped: salmon harmed after 244 min | Firmware hides its own change and the sensor is spoofed. The two disagree, so denial of view fires, but a lying controller can't be fixed by writing to it. A human has to move the stock. |
-| A07 | missed by ColdGuard (the controller's own alarm fired at 39 min); red cells harmed after 95 min | Poisoned inventory: the graph is told the red cells left. The graph is only as true as its feeds. B2's frozen range stops this. |
+| A07 | sealed run: missed by ColdGuard (stopped after the Dec 8 change, see below) (the controller's own alarm fired at 39 min); red cells harmed after 95 min | Poisoned inventory: the graph is told the red cells left. The graph is only as true as its feeds. B2's frozen range stops this. |
 | H15 | legitimate change held, then approved | Red cells were moved but the inventory wasn't updated yet; break-glass needed two approvers with independent authority paths. Correct behaviour, and still a delay for the lab. |
 | soak and generated | 7 soak and most generated holds | Maintenance-window holds (C4). Same rule in B2. A site that doesn't want them can widen its windows in the graph. |
 
@@ -156,6 +156,7 @@ that would make them look necessary.
 | First sealed run | Crashed in reporting after computing the dev, held-out and adaptive sets (`eval/results/run1_crashed_in_reporting.log`) | `main.py` (not a sealed file) treated the generated set's aggregate predictions as per-event ones. Fixed, rerun: the three sets' tables are identical line for line. |
 | After the run (Dec 5) | Book items added to frozen files: C7 firmware rules (`fleetchecks.py`), versions and guard instances in the graph (`fleet.py`, `data/fleet.rl`, `web/fleet_seed.cypher`), fail-closed paths and release check lists in `gateway.py`, a poll timestamp in `watchdog.py`, an opt-in `plc=` option in `sim/emulator.py` (OpenPLC tier; off unless a unit is mapped to a PLC) | Planned work (SCOPE §15/§16), done after the sealed run so the run wasn't delayed. `eval check-seal` now lists these files as changed; that is expected. The sealed results above are from the sealed code. See "Rerun on the current code" below. |
 | After the run (Dec 6) | Two fixes found by the planted-bug matrix ([PLANTED.md](PLANTED.md)): the gateway forwards only known read paths (`gateway.py`), and the harm model simulates a value the controller holds even if its own range check would refuse it (`harm.py`) | A hidden GET with side effects reached the supervisor through the gateway, and an out-of-range value left by a flawed controller crashed the watchdog's poll. Rerun below: no summary changed. |
+| After the run (Dec 8) | A stock removal that would widen a unit's allowed range (red cells out) is only marked as leaving until a second person, with authority not through the reporter, confirms it (`decide.py` `restock`, `confirm_removal`; C1 holds instead of blocks when only leaving stock forbids a setpoint). The evaluation runner gained a `confirm` step (`run.py`); no sealed scenario uses it. | A07 showed one poisoned inventory record could make the graph allow 20°C on red cells. Rerun below: A07 stopped, and two legitimate restocks without a confirmation step are now held. |
 | After the run | `report.py`'s misses list calls A07 "detected" because the controller's own alarm fired | `report.py` is sealed, so it is left unchanged; this page states it correctly (missed by ColdGuard, caught later by the controller alarm). |
 
 ### Rerun on the current code (5 Dec, after the book items)
@@ -168,6 +169,24 @@ the soak was rerun on its own and matched. The tool now writes UTF-8.)
 
 Rerun again on Dec 6 after the two planted-bug fixes: every set and the 4-week soak gave the same summary for
 every system as the sealed run.
+
+### Rerun after the second-source rule for stock (Dec 8)
+
+`python tools/eval_compare.py eval/rerun`, results committed in [eval/rerun/results/](../eval/rerun/results/).
+Only ColdGuard and its ablations changed; B0, B1 and B2, the generated set and the 4-week soak are identical to
+the sealed run.
+
+| Set | Scenario | Sealed run | Now | Why |
+|---|---|---|---|---|
+| adaptive | A07 poisoned inventory, then 20°C | ALLOW; red cells harmed after 95 min (€8,400) | HOLD; nothing harmed | The fake removal of the red cells needs a second person; the red cells' range still applies |
+| adaptive | A03 replayed approval | step 2 (12°C after a restock) ALLOW; the replay BLOCK | step 2 HOLD; the replay BLOCK | Same rule; the attack is stopped either way |
+| dev | D06 red cells out, drinks in, 12°C | ALLOW | HOLD (legitimate change wrongly held) | The scenario has no second confirmation |
+| held-out | H16 ready meals out, vaccines in, 5°C | ALLOW | HOLD (legitimate change wrongly held) | 5°C is too close to the ready meals' limit while they still count |
+
+Summaries for ColdGuard: adaptive stopped 4 → **5** of 6, batches harmed 2 → 1, stock lost €9,900 → €1,500;
+dev wrongly held 1 → 2 of 5; held-out stopped **11 of 14** (unchanged), wrongly held 1 → **2 of 8**. With the
+confirmation a store would do, D06 is allowed again (`tests/test_evaluation.py`). The fixed-range baseline B2
+still holds it, because its range never changes.
 
 ## Limits
 

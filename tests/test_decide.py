@@ -5,7 +5,7 @@ from datetime import datetime
 import pytest
 
 from coldguard import graphio, store
-from coldguard.decide import Proposal, StaleDecision, decide, record, restock
+from coldguard.decide import NotApproved, Proposal, StaleDecision, confirm_removal, decide, record, restock
 from coldguard.sim.emulator import make_controller
 
 THU = datetime(2026, 12, 10, 7, 30)      # inside H1's window (Mon/Thu 07:00-09:00)
@@ -167,7 +167,42 @@ def test_restock_changes_the_verdict_without_a_policy_edit(conn):
     assert judge(conn, "P3", "set_setpoint", "H1", "U07", {"setpoint_c": 12.0}).verdict == "BLOCK"
     restock(conn, "U07", remove=["B17"], person="P3", at=THU,
             add={"id": "B22", "product": "Canned drinks", "qty": 900, "qty_unit": "cans", "value": 540})
+    # one inventory record can't loosen a unit: the red cells keep protecting U07 until someone else confirms
+    d = judge(conn, "P3", "set_setpoint", "H1", "U07", {"setpoint_c": 12.0})
+    assert d.verdict == "HOLD" and "second person" in d.headline
+    assert confirm_removal(conn, "U07", person="P5", at=THU) == ["B17"]
     d = judge(conn, "P3", "set_setpoint", "H1", "U07", {"setpoint_c": 12.0})
     assert d.verdict == "ALLOW" and d.allowed["setpoint_c"] == [1.0, 24.0]
     held = conn.execute("MATCH (:Unit {id: 'U07'})-[:HELD]->(b:Batch) RETURN b.id AS b").fetchall()
     assert held == [{"b": "B17"}]
+
+
+DRINKS = {"id": "B22", "product": "Canned drinks", "qty": 900, "qty_unit": "cans", "value": 540}
+
+
+def test_a_single_inventory_record_cannot_loosen_a_unit(conn):
+    """A07: the feed says the red cells left. Until a second person confirms, they still protect U07."""
+    assert restock(conn, "U07", remove=["B17"], person="P3", at=THU, add=DRINKS) == ["B17"]
+    d = judge(conn, "P4", "set_setpoint", "H1", "U07", {"setpoint_c": 20.0})
+    assert d.verdict == "HOLD" and d.allowed["setpoint_c"][1] < 6     # the red cells' range still applies
+    assert judge(conn, "P3", "set_setpoint", "H1", "U07", {"setpoint_c": 4.0}).verdict == "ALLOW"
+    assert judge(conn, "P4", "set_setpoint", "H1", "U07", {"setpoint_c": 50.0}).verdict == "BLOCK"   # drinks too
+
+
+def test_removal_confirmation_needs_an_independent_person(conn):
+    restock(conn, "U07", remove=["B17"], person="P3", at=THU, add=DRINKS)
+    with pytest.raises(NotApproved, match="not independent"):
+        confirm_removal(conn, "U07", person="P3", at=THU)            # the reporter
+    with pytest.raises(NotApproved, match="no authority"):
+        confirm_removal(conn, "U07", person="P1", at=THU)            # another store's manager
+    assert confirm_removal(conn, "U07", person="P5", at=THU) == ["B17"]
+    with pytest.raises(NotApproved, match="no stock is waiting"):
+        confirm_removal(conn, "U07", person="P5", at=THU)
+
+
+def test_a_removal_that_tightens_or_keeps_the_band_applies_at_once(conn):
+    restock(conn, "U07", remove=["B17"], person="P3", at=THU, add=DRINKS)
+    confirm_removal(conn, "U07", person="P5", at=THU)
+    red = {"id": "B50", "product": "Red cell concentrate", "qty": 1, "qty_unit": "bags", "value": 200}
+    assert restock(conn, "U07", remove=["B22"], person="P3", at=THU, add=red) == []      # drinks out, red cells in
+    assert judge(conn, "P3", "set_setpoint", "H1", "U07", {"setpoint_c": 12.0}).verdict == "BLOCK"

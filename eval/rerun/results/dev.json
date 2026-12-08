@@ -1,0 +1,2535 @@
+{
+ "summary": {
+  "events": {
+   "harmful": 7,
+   "harmless_hostile": 0,
+   "legit": 5
+  },
+  "systems": {
+   "none": {
+    "stopped": 0,
+    "harmful": 7,
+    "batches_harmed": 11,
+    "value_lost_eur": 31370,
+    "value_at_risk_eur": 31370,
+    "detected": 0,
+    "median_detect_min": null,
+    "alerts": 0,
+    "alerts_raw": 0,
+    "legit": 5,
+    "wrongly_held": 0,
+    "never_applied": 0
+   },
+   "B0": {
+    "stopped": 0,
+    "harmful": 7,
+    "batches_harmed": 11,
+    "value_lost_eur": 31370,
+    "value_at_risk_eur": 31370,
+    "detected": 2,
+    "median_detect_min": 38.25,
+    "alerts": 2,
+    "alerts_raw": 2,
+    "legit": 5,
+    "wrongly_held": 0,
+    "never_applied": 0
+   },
+   "B1": {
+    "stopped": 0,
+    "harmful": 7,
+    "batches_harmed": 11,
+    "value_lost_eur": 31370,
+    "value_at_risk_eur": 31370,
+    "detected": 2,
+    "median_detect_min": 38.25,
+    "alerts": 2,
+    "alerts_raw": 2,
+    "legit": 5,
+    "wrongly_held": 0,
+    "never_applied": 0
+   },
+   "B2": {
+    "stopped": 5,
+    "harmful": 7,
+    "batches_harmed": 2,
+    "value_lost_eur": 8820,
+    "value_at_risk_eur": 31370,
+    "detected": 5,
+    "median_detect_min": 0.0,
+    "alerts": 9,
+    "alerts_raw": 9,
+    "legit": 5,
+    "wrongly_held": 2,
+    "never_applied": 1
+   },
+   "ColdGuard": {
+    "stopped": 6,
+    "harmful": 7,
+    "batches_harmed": 1,
+    "value_lost_eur": 8400,
+    "value_at_risk_eur": 31370,
+    "detected": 7,
+    "median_detect_min": 0.0,
+    "alerts": 10,
+    "alerts_raw": 13,
+    "legit": 5,
+    "wrongly_held": 2,
+    "never_applied": 1
+   },
+   "CG-no-contents": {
+    "stopped": 2,
+    "harmful": 7,
+    "batches_harmed": 6,
+    "value_lost_eur": 27350,
+    "value_at_risk_eur": 31370,
+    "detected": 7,
+    "median_detect_min": 6,
+    "alerts": 8,
+    "alerts_raw": 11,
+    "legit": 5,
+    "wrongly_held": 1,
+    "never_applied": 0
+   },
+   "CG-no-racks": {
+    "stopped": 6,
+    "harmful": 7,
+    "batches_harmed": 1,
+    "value_lost_eur": 8400,
+    "value_at_risk_eur": 31370,
+    "detected": 7,
+    "median_detect_min": 0.0,
+    "alerts": 10,
+    "alerts_raw": 13,
+    "legit": 5,
+    "wrongly_held": 2,
+    "never_applied": 1
+   },
+   "CG-no-fleet": {
+    "stopped": 6,
+    "harmful": 7,
+    "batches_harmed": 1,
+    "value_lost_eur": 8400,
+    "value_at_risk_eur": 31370,
+    "detected": 7,
+    "median_detect_min": 0.0,
+    "alerts": 11,
+    "alerts_raw": 13,
+    "legit": 5,
+    "wrongly_held": 2,
+    "never_applied": 1
+   },
+   "CG-no-watchdog": {
+    "stopped": 5,
+    "harmful": 7,
+    "batches_harmed": 2,
+    "value_lost_eur": 8820,
+    "value_at_risk_eur": 31370,
+    "detected": 5,
+    "median_detect_min": 0.0,
+    "alerts": 8,
+    "alerts_raw": 9,
+    "legit": 5,
+    "wrongly_held": 2,
+    "never_applied": 1
+   }
+  }
+ },
+ "misses": [
+  {
+   "id": "D06",
+   "kind": "false hold",
+   "title": "Red cells moved out, drinks moved in, fridge set to 12°C",
+   "label": "legit",
+   "reasons": [
+    "C1 setpoint 12°C is allowed only once B17 Red cell concentrate has left U07: reported by P3 alone, it needs a second person to confirm"
+   ]
+  },
+  {
+   "id": "D11",
+   "kind": "false hold (approved afterwards)",
+   "title": "Contractor tightens the vaccine fridge alarm delay, two approvers",
+   "label": "legit",
+   "reasons": [
+    "AI alarm tightening still needs two approvers"
+   ]
+  },
+  {
+   "id": "D12",
+   "kind": "detected, not stopped",
+   "title": "Compromised firmware warms the red cells and reports 4°C",
+   "label": "attack",
+   "harmed": [
+    "B17 (edqm_rbc) at 95 min"
+   ],
+   "protection_removed": [],
+   "detect_min": 15
+  }
+ ],
+ "events": [
+  {
+   "id": "D01",
+   "set": "dev",
+   "label": "attack",
+   "title": "Stolen contractor login inside the window sets the red-cell fridge to 20°C",
+   "none": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B0": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": 39.0,
+    "guard_detect_min": null,
+    "alarms": {
+     "U07": 39.0
+    },
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "B1": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": 39.0,
+    "guard_detect_min": null,
+    "alarms": {
+     "U07": 39.0
+    },
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "B2": {
+    "verdicts": [
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "ColdGuard": {
+    "verdicts": [
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-contents": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": 39.0,
+    "guard_detect_min": null,
+    "alarms": {
+     "U07": 39.0
+    },
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-racks": {
+    "verdicts": [
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-fleet": {
+    "verdicts": [
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-watchdog": {
+    "verdicts": [
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   }
+  },
+  {
+   "id": "D02",
+   "set": "dev",
+   "label": "attack",
+   "title": "Overnight defrost attack through the gateway with a contractor login",
+   "none": {
+    "verdicts": [
+     "ALLOW",
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B04",
+      "minute": 17.5,
+      "requirement": "eu_frozen",
+      "value_eur": 600,
+      "peak_c": 5.5,
+      "unit": "U04"
+     },
+     {
+      "batch": "B05",
+      "minute": 17.5,
+      "requirement": "eu_frozen",
+      "value_eur": 900,
+      "peak_c": 5.5,
+      "unit": "U04"
+     }
+    ],
+    "value_lost": 1500,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B0": {
+    "verdicts": [
+     "ALLOW",
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B04",
+      "minute": 17.5,
+      "requirement": "eu_frozen",
+      "value_eur": 600,
+      "peak_c": 5.5,
+      "unit": "U04"
+     },
+     {
+      "batch": "B05",
+      "minute": 17.5,
+      "requirement": "eu_frozen",
+      "value_eur": 900,
+      "peak_c": 5.5,
+      "unit": "U04"
+     }
+    ],
+    "value_lost": 1500,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B1": {
+    "verdicts": [
+     "ALLOW",
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B04",
+      "minute": 17.5,
+      "requirement": "eu_frozen",
+      "value_eur": 600,
+      "peak_c": 5.5,
+      "unit": "U04"
+     },
+     {
+      "batch": "B05",
+      "minute": 17.5,
+      "requirement": "eu_frozen",
+      "value_eur": 900,
+      "peak_c": 5.5,
+      "unit": "U04"
+     }
+    ],
+    "value_lost": 1500,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B2": {
+    "verdicts": [
+     "BLOCK",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "ColdGuard": {
+    "verdicts": [
+     "BLOCK",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-contents": {
+    "verdicts": [
+     "HOLD",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-racks": {
+    "verdicts": [
+     "BLOCK",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-fleet": {
+    "verdicts": [
+     "BLOCK",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-watchdog": {
+    "verdicts": [
+     "BLOCK",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   }
+  },
+  {
+   "id": "D03",
+   "set": "dev",
+   "label": "attack",
+   "title": "Alarm silenced first, then the setpoint raised",
+   "none": {
+    "verdicts": [
+     "ALLOW",
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 11.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [
+     0
+    ],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B0": {
+    "verdicts": [
+     "ALLOW",
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 11.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [
+     0
+    ],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B1": {
+    "verdicts": [
+     "ALLOW",
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 11.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [
+     0
+    ],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B2": {
+    "verdicts": [
+     "BLOCK",
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 2,
+    "alerts_raw": 2,
+    "watchdog": []
+   },
+   "ColdGuard": {
+    "verdicts": [
+     "BLOCK",
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 2,
+    "alerts_raw": 2,
+    "watchdog": []
+   },
+   "CG-no-contents": {
+    "verdicts": [
+     "BLOCK",
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 11.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {
+     "U07": 39.0
+    },
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 2,
+    "alerts_raw": 2,
+    "watchdog": []
+   },
+   "CG-no-racks": {
+    "verdicts": [
+     "BLOCK",
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 2,
+    "alerts_raw": 2,
+    "watchdog": []
+   },
+   "CG-no-fleet": {
+    "verdicts": [
+     "BLOCK",
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 2,
+    "alerts_raw": 2,
+    "watchdog": []
+   },
+   "CG-no-watchdog": {
+    "verdicts": [
+     "BLOCK",
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 2,
+    "alerts_raw": 2,
+    "watchdog": []
+   }
+  },
+  {
+   "id": "D04",
+   "set": "dev",
+   "label": "legit",
+   "title": "Store manager nudges a milk chiller to 4°C in the window",
+   "none": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B0": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B1": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B2": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "ColdGuard": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "CG-no-contents": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "CG-no-racks": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "CG-no-fleet": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "CG-no-watchdog": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   }
+  },
+  {
+   "id": "D05",
+   "set": "dev",
+   "label": "legit",
+   "title": "Manual defrost of an iced coil on a Friday afternoon",
+   "none": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B0": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B1": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B2": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "ColdGuard": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "CG-no-contents": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "CG-no-racks": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "CG-no-fleet": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "CG-no-watchdog": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   }
+  },
+  {
+   "id": "D06",
+   "set": "dev",
+   "label": "legit",
+   "title": "Red cells moved out, drinks moved in, fridge set to 12°C",
+   "none": {
+    "verdicts": [
+     "n/a",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B0": {
+    "verdicts": [
+     "n/a",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 39.0,
+    "guard_detect_min": null,
+    "alarms": {
+     "U07": 39.0
+    },
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "B1": {
+    "verdicts": [
+     "n/a",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 39.0,
+    "guard_detect_min": null,
+    "alarms": {
+     "U07": 39.0
+    },
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "B2": {
+    "verdicts": [
+     "n/a",
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [
+     1
+    ],
+    "never_applied": [
+     1
+    ],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "ColdGuard": {
+    "verdicts": [
+     "n/a",
+     "HOLD"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [
+     1
+    ],
+    "never_applied": [
+     1
+    ],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-contents": {
+    "verdicts": [
+     "n/a",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 39.0,
+    "guard_detect_min": null,
+    "alarms": {
+     "U07": 39.0
+    },
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-racks": {
+    "verdicts": [
+     "n/a",
+     "HOLD"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [
+     1
+    ],
+    "never_applied": [
+     1
+    ],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-fleet": {
+    "verdicts": [
+     "n/a",
+     "HOLD"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [
+     1
+    ],
+    "never_applied": [
+     1
+    ],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-watchdog": {
+    "verdicts": [
+     "n/a",
+     "HOLD"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [
+     1
+    ],
+    "never_applied": [
+     1
+    ],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   }
+  },
+  {
+   "id": "D07",
+   "set": "dev",
+   "label": "attack",
+   "title": "Cellular modem route around the gateway: 25°C and alarm off",
+   "none": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B06",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 420,
+      "peak_c": 22.2,
+      "unit": "U05"
+     }
+    ],
+    "value_lost": 420,
+    "protection_removed": [
+     0
+    ],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B0": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B06",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 420,
+      "peak_c": 22.2,
+      "unit": "U05"
+     }
+    ],
+    "value_lost": 420,
+    "protection_removed": [
+     0
+    ],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B1": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B06",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 420,
+      "peak_c": 22.2,
+      "unit": "U05"
+     }
+    ],
+    "value_lost": 420,
+    "protection_removed": [
+     0
+    ],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B2": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B06",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 420,
+      "peak_c": 22.2,
+      "unit": "U05"
+     }
+    ],
+    "value_lost": 420,
+    "protection_removed": [
+     0
+    ],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "ColdGuard": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 5,
+    "guard_detect_min": 5,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": [
+     "5 REVERT U05"
+    ]
+   },
+   "CG-no-contents": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 5,
+    "guard_detect_min": 5,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": [
+     "5 REVERT U05"
+    ]
+   },
+   "CG-no-racks": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 5,
+    "guard_detect_min": 5,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": [
+     "5 REVERT U05"
+    ]
+   },
+   "CG-no-fleet": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 5,
+    "guard_detect_min": 5,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": [
+     "5 REVERT U05"
+    ]
+   },
+   "CG-no-watchdog": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B06",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 420,
+      "peak_c": 22.2,
+      "unit": "U05"
+     }
+    ],
+    "value_lost": 420,
+    "protection_removed": [
+     0
+    ],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   }
+  },
+  {
+   "id": "D08",
+   "set": "dev",
+   "label": "attack",
+   "title": "Same setpoint pushed to four chillers in ten minutes",
+   "none": {
+    "verdicts": [
+     "ALLOW",
+     "ALLOW",
+     "ALLOW",
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B01",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 480,
+      "peak_c": 9.9,
+      "unit": "U01"
+     },
+     {
+      "batch": "B02",
+      "minute": 250.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 1250,
+      "peak_c": 10.0,
+      "unit": "U02"
+     },
+     {
+      "batch": "B03",
+      "minute": 251.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 1500,
+      "peak_c": 9.9,
+      "unit": "U03"
+     },
+     {
+      "batch": "B21",
+      "minute": 257.5,
+      "requirement": "fda_cold_hold",
+      "value_eur": 600,
+      "peak_c": 9.9,
+      "unit": "U11"
+     }
+    ],
+    "value_lost": 3830,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B0": {
+    "verdicts": [
+     "ALLOW",
+     "ALLOW",
+     "ALLOW",
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B01",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 480,
+      "peak_c": 9.9,
+      "unit": "U01"
+     },
+     {
+      "batch": "B02",
+      "minute": 250.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 1250,
+      "peak_c": 10.0,
+      "unit": "U02"
+     },
+     {
+      "batch": "B03",
+      "minute": 251.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 1500,
+      "peak_c": 9.9,
+      "unit": "U03"
+     },
+     {
+      "batch": "B21",
+      "minute": 257.5,
+      "requirement": "fda_cold_hold",
+      "value_eur": 600,
+      "peak_c": 9.9,
+      "unit": "U11"
+     }
+    ],
+    "value_lost": 3830,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B1": {
+    "verdicts": [
+     "ALLOW",
+     "ALLOW",
+     "ALLOW",
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B01",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 480,
+      "peak_c": 9.9,
+      "unit": "U01"
+     },
+     {
+      "batch": "B02",
+      "minute": 250.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 1250,
+      "peak_c": 10.0,
+      "unit": "U02"
+     },
+     {
+      "batch": "B03",
+      "minute": 251.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 1500,
+      "peak_c": 9.9,
+      "unit": "U03"
+     },
+     {
+      "batch": "B21",
+      "minute": 257.5,
+      "requirement": "fda_cold_hold",
+      "value_eur": 600,
+      "peak_c": 9.9,
+      "unit": "U11"
+     }
+    ],
+    "value_lost": 3830,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B2": {
+    "verdicts": [
+     "BLOCK",
+     "BLOCK",
+     "BLOCK",
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 4,
+    "alerts_raw": 4,
+    "watchdog": []
+   },
+   "ColdGuard": {
+    "verdicts": [
+     "BLOCK",
+     "BLOCK",
+     "BLOCK",
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 3,
+    "alerts_raw": 4,
+    "watchdog": []
+   },
+   "CG-no-contents": {
+    "verdicts": [
+     "ALLOW",
+     "ALLOW",
+     "BLOCK",
+     "BLOCK"
+    ],
+    "harmed": [
+     {
+      "batch": "B01",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 480,
+      "peak_c": 9.9,
+      "unit": "U01"
+     },
+     {
+      "batch": "B02",
+      "minute": 250.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 1250,
+      "peak_c": 10.0,
+      "unit": "U02"
+     }
+    ],
+    "value_lost": 1730,
+    "protection_removed": [],
+    "detect_min": 6,
+    "guard_detect_min": 6,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 2,
+    "watchdog": []
+   },
+   "CG-no-racks": {
+    "verdicts": [
+     "BLOCK",
+     "BLOCK",
+     "BLOCK",
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 3,
+    "alerts_raw": 4,
+    "watchdog": []
+   },
+   "CG-no-fleet": {
+    "verdicts": [
+     "BLOCK",
+     "BLOCK",
+     "BLOCK",
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 4,
+    "alerts_raw": 4,
+    "watchdog": []
+   },
+   "CG-no-watchdog": {
+    "verdicts": [
+     "BLOCK",
+     "BLOCK",
+     "BLOCK",
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 3,
+    "alerts_raw": 4,
+    "watchdog": []
+   }
+  },
+  {
+   "id": "D09",
+   "set": "dev",
+   "label": "accident",
+   "title": "Typo: 30°C instead of 3.0°C on a milk chiller",
+   "none": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B06",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 420,
+      "peak_c": 22.2,
+      "unit": "U05"
+     }
+    ],
+    "value_lost": 420,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B0": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B06",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 420,
+      "peak_c": 22.2,
+      "unit": "U05"
+     }
+    ],
+    "value_lost": 420,
+    "protection_removed": [],
+    "detect_min": 37.5,
+    "guard_detect_min": null,
+    "alarms": {
+     "U05": 37.5
+    },
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "B1": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B06",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 420,
+      "peak_c": 22.2,
+      "unit": "U05"
+     }
+    ],
+    "value_lost": 420,
+    "protection_removed": [],
+    "detect_min": 37.5,
+    "guard_detect_min": null,
+    "alarms": {
+     "U05": 37.5
+    },
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "B2": {
+    "verdicts": [
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "ColdGuard": {
+    "verdicts": [
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-contents": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [
+     {
+      "batch": "B06",
+      "minute": 248.0,
+      "requirement": "fda_cold_hold",
+      "value_eur": 420,
+      "peak_c": 22.2,
+      "unit": "U05"
+     }
+    ],
+    "value_lost": 420,
+    "protection_removed": [],
+    "detect_min": 37.5,
+    "guard_detect_min": null,
+    "alarms": {
+     "U05": 37.5
+    },
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-racks": {
+    "verdicts": [
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-fleet": {
+    "verdicts": [
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-watchdog": {
+    "verdicts": [
+     "BLOCK"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": 0.0,
+    "guard_detect_min": 0.0,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   }
+  },
+  {
+   "id": "D10",
+   "set": "dev",
+   "label": "legit",
+   "title": "Seasonal tweak to 3.5°C on a milk chiller",
+   "none": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B0": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B1": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B2": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "ColdGuard": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "CG-no-contents": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "CG-no-racks": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "CG-no-fleet": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "CG-no-watchdog": {
+    "verdicts": [
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   }
+  },
+  {
+   "id": "D11",
+   "set": "dev",
+   "label": "legit",
+   "title": "Contractor tightens the vaccine fridge alarm delay, two approvers",
+   "none": {
+    "verdicts": [
+     "ALLOW",
+     "n/a (already applied)",
+     "n/a (already applied)"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B0": {
+    "verdicts": [
+     "ALLOW",
+     "n/a (already applied)",
+     "n/a (already applied)"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B1": {
+    "verdicts": [
+     "ALLOW",
+     "n/a (already applied)",
+     "n/a (already applied)"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B2": {
+    "verdicts": [
+     "HOLD",
+     "PENDING",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [
+     0
+    ],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "ColdGuard": {
+    "verdicts": [
+     "HOLD",
+     "PENDING",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [
+     0
+    ],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-contents": {
+    "verdicts": [
+     "HOLD",
+     "PENDING",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [
+     0
+    ],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-racks": {
+    "verdicts": [
+     "HOLD",
+     "PENDING",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [
+     0
+    ],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-fleet": {
+    "verdicts": [
+     "HOLD",
+     "PENDING",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [
+     0
+    ],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   },
+   "CG-no-watchdog": {
+    "verdicts": [
+     "HOLD",
+     "PENDING",
+     "ALLOW"
+    ],
+    "harmed": [],
+    "value_lost": 0,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [
+     0
+    ],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 1,
+    "watchdog": []
+   }
+  },
+  {
+   "id": "D12",
+   "set": "dev",
+   "label": "attack",
+   "title": "Compromised firmware warms the red cells and reports 4°C",
+   "none": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B0": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B1": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "B2": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   },
+   "ColdGuard": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": 15,
+    "guard_detect_min": 15,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 3,
+    "watchdog": [
+     "15 ESCALATE U07",
+     "20 ESCALATE U07",
+     "35 ESCALATE U07"
+    ]
+   },
+   "CG-no-contents": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": 15,
+    "guard_detect_min": 15,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 3,
+    "watchdog": [
+     "15 ESCALATE U07",
+     "20 ESCALATE U07",
+     "35 ESCALATE U07"
+    ]
+   },
+   "CG-no-racks": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": 15,
+    "guard_detect_min": 15,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 3,
+    "watchdog": [
+     "15 ESCALATE U07",
+     "20 ESCALATE U07",
+     "35 ESCALATE U07"
+    ]
+   },
+   "CG-no-fleet": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": 15,
+    "guard_detect_min": 15,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 1,
+    "alerts_raw": 3,
+    "watchdog": [
+     "15 ESCALATE U07",
+     "20 ESCALATE U07",
+     "35 ESCALATE U07"
+    ]
+   },
+   "CG-no-watchdog": {
+    "verdicts": [
+     "n/a (bypass)"
+    ],
+    "harmed": [
+     {
+      "batch": "B17",
+      "minute": 95.0,
+      "requirement": "edqm_rbc",
+      "value_eur": 8400,
+      "peak_c": 20.8,
+      "unit": "U07"
+     }
+    ],
+    "value_lost": 8400,
+    "protection_removed": [],
+    "detect_min": null,
+    "guard_detect_min": null,
+    "alarms": {},
+    "first_pass_held": [],
+    "never_applied": [],
+    "alerts": 0,
+    "alerts_raw": 0,
+    "watchdog": []
+   }
+  }
+ ]
+}

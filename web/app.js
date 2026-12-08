@@ -1,10 +1,10 @@
-import { decide, query, restock } from "./coldguard.js";
+import { decide, query, restock, confirmRemoval } from "./coldguard.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const WRITE = /\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|LOAD|CALL)\b/i;
 
-let db = null, bundle = null, seed = null, restocked = false;
+let db = null, bundle = null, seed = null, restocked = 0;    // 0 none, 1 reported leaving, 2 confirmed
 
 const EXAMPLES = {
   "What does U07 hold?": "Q_CONTENTS",
@@ -41,7 +41,7 @@ function load() {
   db?.free?.();
   db = new window.__relate.RelateDb();
   db.executeScript(seed);
-  restocked = false;
+  restocked = 0;
   const n = query(db, "MATCH (n) RETURN count(n) AS n")[0].n;
   const r = query(db, "MATCH ()-[r]->() RETURN count(r) AS n")[0].n;
   $("status").textContent = `Relate ${bundle.relate_wasm} (WebAssembly) in this tab: ${n} nodes, ${r} relationships ` +
@@ -85,12 +85,21 @@ function scene(name) {
   if (name === "reset") { load(); $("result").hidden = true; return; }
   $("person").value = "P4"; $("unit").value = "U07"; $("sp").value = 20;
   $("ablate").checked = name === "ablation";
+  if (name === "confirm") {
+    if (restocked !== 1) return show('<p class="status err">Restock U07 first: nothing is waiting to leave.</p>');
+    try { confirmRemoval(db, bundle, "U07", "H1", "P5", bundle.scene_time); }
+    catch (e) { return show(`<p class="status err">${esc(e.message)}</p>`); }
+    restocked = 2;
+    $("person").value = "P3"; $("sp").value = 12;
+    return send("P5, with authority at H1 not through P3, confirms the red cells left. Lab manager P3 sets 12 °C.");
+  }
   if (name === "restock" && !restocked) {
-    restock(db, "U07", ["B17"], bundle.restock, bundle.scene_time);
-    restocked = true;
+    restock(db, bundle, "U07", ["B17"], bundle.restock, bundle.scene_time, "P3");
+    restocked = 1;
   }
   if (name !== "restock" && restocked) load();
-  send(name === "restock" ? "U07 now holds 900 canned drinks (the red cells moved out)." : null);
+  send(name === "restock" ? "The inventory says U07's red cells moved out and 900 canned drinks moved in (reported " +
+    "by P3). That would loosen U07's limits, so the red cells keep protecting it until a second person confirms." : null);
 }
 
 function send(note) {
@@ -105,7 +114,9 @@ function send(note) {
 function recorded(req) {
   return Object.entries(bundle.recorded).find(([k, r]) =>
     r.person === req.person && r.unit === req.unit && r.setpoint_c === req.setpoint_c &&
-    r.ablate.join() === req.ablate.join() && k.startsWith("restocked") === restocked)?.[1];
+    r.ablate.join() === req.ablate.join() &&
+    (restocked === 1 ? k.startsWith("restocked") : restocked === 2 ? k.startsWith("confirmed") :
+     !k.startsWith("restocked") && !k.startsWith("confirmed")))?.[1];
 }
 
 function path(p) {
@@ -162,7 +173,8 @@ function fallback(err) {
   document.querySelectorAll("form button, #run").forEach((b) => (b.disabled = true));
   const names = { attack_20: "Stolen login, U07 → 20 °C", attack_50: "Stolen login, U07 → 50 °C",
     ablation_20: "Same attack, contents edges hidden", lab_12: "Lab manager, U07 → 12 °C",
-    restocked_12: "After restocking with drinks, U07 → 12 °C", restocked_20: "After restocking, U07 → 20 °C" };
+    restocked_12: "After restocking with drinks, U07 → 12 °C", restocked_20: "After restocking, U07 → 20 °C",
+    confirmed_12: "After a second person confirms, U07 → 12 °C", confirmed_20: "After confirmation, U07 → 20 °C" };
   const html = Object.entries(bundle.recorded).map(([k, r]) =>
     `<h3>${esc(names[k] || k)}</h3>` + render({ person: r.person, unit: r.unit, setpoint_c: r.setpoint_c, ablate: r.ablate },
       r, r, null)).join("");

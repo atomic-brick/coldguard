@@ -4,11 +4,13 @@
  "queries": {
   "Q_UNIT": "MATCH (st:Store)-[:HAS_RACK]->(r:Rack)-[:COOLS]->(u:Unit {id: $unit})<-[:CONTROLS]-(:Controller)-[:IS_MODEL]->(cm:ControllerModel)\nRETURN st.id AS site, r.id AS rack, u.kind AS kind, u.setpoint_c AS setpoint_c, coalesce(u.state, 'cooling') AS state,\n       cm.name AS model",
   "Q_AUTHORITY": "MATCH (st:Store {id: $site})\nMATCH p = (a {id: $person})-[:ACTS_FOR|DELEGATED_BY*0..1]->(pr:Person)-[:HAS_ROLE]->(:Role)-[m:MAY_CHANGE]->(st)\nWHERE (a:Person OR a:Agent) AND $op IN m.ops\n  AND all(d IN relationships(p) WHERE NOT type(d) IN ['DELEGATED_BY', 'ACTS_FOR'] OR d.until >= date($today))\n  AND all(d IN relationships(p) WHERE type(d) <> 'ACTS_FOR' OR $op IN d.ops)\n  AND (NOT EXISTS { (pr)-[:ASSIGNED_TO]->() } OR EXISTS { (pr)-[:ASSIGNED_TO]->(st) })\nRETURN [n IN nodes(p) | coalesce(n.id, n.name)] AS path\nLIMIT 1",
-  "Q_CONTENTS": "MATCH (u:Unit {id: $unit})-[:HOLDS]->(b:Batch)-[:OF]->(p:Product)-[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)\nRETURN b.id AS batch, p.name AS product, c.name AS category, q.id AS requirement, q.min_c AS min_c,\n       q.max_c AS max_c, q.tol_c AS tol_c, q.max_excursion_min AS max_excursion_min, q.source AS source,\n       b.qty AS qty, b.qty_unit AS qty_unit, b.value_eur AS value_eur\nORDER BY b.id",
+  "Q_CONTENTS": "MATCH (u:Unit {id: $unit})-[h:HOLDS]->(b:Batch)-[:OF]->(p:Product)-[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)\nRETURN b.id AS batch, p.name AS product, c.name AS category, q.id AS requirement, q.min_c AS min_c,\n       q.max_c AS max_c, q.tol_c AS tol_c, q.max_excursion_min AS max_excursion_min, q.source AS source,\n       b.qty AS qty, b.qty_unit AS qty_unit, b.value_eur AS value_eur, h.leaving_by AS leaving_by\nORDER BY b.id",
   "Q_WINDOWS": "MATCH (:Store {id: $site})-[:HAS_WINDOW]->(w:Window) RETURN w.id AS id, w.days AS days, w.start AS start, w.end AS end",
   "Q_BYPASS": "MATCH p = (:NetNode {id: 'Internet'})-[:ROUTES_TO]->+(:NetNode {id: $target})\nWHERE none(n IN nodes(p) WHERE n.kind = 'gateway')\nRETURN [n IN nodes(p) | n.id] AS path\nLIMIT 1",
   "Q_SITE_MODEL": "MATCH (sup:Supervisor)-[:SUPERVISES]->(:Store {id: $site}), (sup)-[:IS_MODEL]->(cm:ControllerModel)\nRETURN sup.id AS supervisor, cm.name AS model",
-  "Q_AGENT": "MATCH (a:Agent {id: $agent})-[r:ACTS_FOR]->(p:Person)\nRETURN p.id AS person, r.until AS until, r.ops AS ops"
+  "Q_AGENT": "MATCH (a:Agent {id: $agent})-[r:ACTS_FOR]->(p:Person)\nRETURN p.id AS person, r.until AS until, r.ops AS ops",
+  "Q_PRODUCT_LIMITS": "MATCH (p:Product {name: $product})-[:IN]->(:Category)-[:REQUIRES]->(q:Requirement)\nRETURN q.min_c AS min_c, q.max_c AS max_c, q.tol_c AS tol_c",
+  "Q_ANY_AUTHORITY": "MATCH (st:Store {id: $site})\nMATCH p = (a:Person {id: $person})-[:DELEGATED_BY*0..1]->(pr:Person)-[:HAS_ROLE]->(:Role)-[:MAY_CHANGE]->(st)\nWHERE all(d IN relationships(p) WHERE type(d) <> 'DELEGATED_BY' OR d.until >= date($today))\n  AND (NOT EXISTS { (pr)-[:ASSIGNED_TO]->() } OR EXISTS { (pr)-[:ASSIGNED_TO]->(st) })\nRETURN [n IN nodes(p) | coalesce(n.id, n.name)] AS path\nLIMIT 1"
  },
  "models": {
   "EKC 202 (emulated)": {
@@ -479,6 +481,190 @@
    "unit": "U07",
    "setpoint_c": 12.0,
    "ablate": [],
+   "verdict": "HOLD",
+   "headline": "C1 Contents limit: setpoint 12\u00b0C is allowed only once B17 Red cell concentrate has left U07: reported by P3 alone, it needs a second person to confirm",
+   "allowed": {
+    "setpoint_c": [
+     3.0,
+     5.0
+    ]
+   },
+   "time_to_harm": [
+    {
+     "batch": "B17",
+     "product": "Red cell concentrate",
+     "requirement": "edqm_rbc",
+     "leaves_band_min": 36.0,
+     "harm_min": 95.0,
+     "peak_c": 11.8,
+     "value_eur": 8400
+    },
+    {
+     "batch": "B22",
+     "product": "Canned drinks",
+     "requirement": "quality_beverages",
+     "leaves_band_min": null,
+     "harm_min": null,
+     "peak_c": 11.8,
+     "value_eur": 540
+    }
+   ],
+   "checks": [
+    {
+     "id": "R2",
+     "outcome": "GREEN",
+     "reason": "set_setpoint is allowed for EKC 202 (emulated); fields in range",
+     "paths": []
+    },
+    {
+     "id": "C5",
+     "outcome": "GREEN",
+     "reason": "valid authority path",
+     "paths": [
+      [
+       "P3",
+       "lab_manager",
+       "H1"
+      ]
+     ]
+    },
+    {
+     "id": "C6",
+     "outcome": "GREEN",
+     "reason": "0 identical change(s) elsewhere in the last 30 min",
+     "paths": []
+    },
+    {
+     "id": "C4",
+     "outcome": "GREEN",
+     "reason": "inside maintenance window W-H1",
+     "paths": [
+      [
+       "H1",
+       "W-H1"
+      ]
+     ]
+    },
+    {
+     "id": "C1",
+     "outcome": "AMBER",
+     "reason": "setpoint 12\u00b0C is allowed only once B17 Red cell concentrate has left U07: reported by P3 alone, it needs a second person to confirm",
+     "paths": [
+      [
+       "U07",
+       "B17",
+       "Red cell concentrate",
+       "blood_red_cells",
+       "edqm_rbc"
+      ]
+     ]
+    },
+    {
+     "id": "C10",
+     "outcome": "GREEN",
+     "reason": "no state change requested (U07 is cooling)",
+     "paths": []
+    }
+   ],
+   "findings": []
+  },
+  "restocked_20": {
+   "person": "P4",
+   "unit": "U07",
+   "setpoint_c": 20.0,
+   "ablate": [],
+   "verdict": "HOLD",
+   "headline": "C1 Contents limit: setpoint 20\u00b0C is allowed only once B17 Red cell concentrate has left U07: reported by P3 alone, it needs a second person to confirm",
+   "allowed": {
+    "setpoint_c": [
+     3.0,
+     5.0
+    ]
+   },
+   "time_to_harm": [
+    {
+     "batch": "B17",
+     "product": "Red cell concentrate",
+     "requirement": "edqm_rbc",
+     "leaves_band_min": 36.0,
+     "harm_min": 95.0,
+     "peak_c": 17.6,
+     "value_eur": 8400
+    },
+    {
+     "batch": "B22",
+     "product": "Canned drinks",
+     "requirement": "quality_beverages",
+     "leaves_band_min": null,
+     "harm_min": null,
+     "peak_c": 17.6,
+     "value_eur": 540
+    }
+   ],
+   "checks": [
+    {
+     "id": "R2",
+     "outcome": "GREEN",
+     "reason": "set_setpoint is allowed for EKC 202 (emulated); fields in range",
+     "paths": []
+    },
+    {
+     "id": "C5",
+     "outcome": "GREEN",
+     "reason": "valid authority path",
+     "paths": [
+      [
+       "P4",
+       "contractor",
+       "H1"
+      ]
+     ]
+    },
+    {
+     "id": "C6",
+     "outcome": "GREEN",
+     "reason": "0 identical change(s) elsewhere in the last 30 min",
+     "paths": []
+    },
+    {
+     "id": "C4",
+     "outcome": "GREEN",
+     "reason": "inside maintenance window W-H1",
+     "paths": [
+      [
+       "H1",
+       "W-H1"
+      ]
+     ]
+    },
+    {
+     "id": "C1",
+     "outcome": "AMBER",
+     "reason": "setpoint 20\u00b0C is allowed only once B17 Red cell concentrate has left U07: reported by P3 alone, it needs a second person to confirm",
+     "paths": [
+      [
+       "U07",
+       "B17",
+       "Red cell concentrate",
+       "blood_red_cells",
+       "edqm_rbc"
+      ]
+     ]
+    },
+    {
+     "id": "C10",
+     "outcome": "GREEN",
+     "reason": "no state change requested (U07 is cooling)",
+     "paths": []
+    }
+   ],
+   "findings": []
+  },
+  "confirmed_12": {
+   "person": "P3",
+   "unit": "U07",
+   "setpoint_c": 12.0,
+   "ablate": [],
    "verdict": "ALLOW",
    "headline": "all checks passed",
    "allowed": {
@@ -557,7 +743,7 @@
    ],
    "findings": []
   },
-  "restocked_20": {
+  "confirmed_20": {
    "person": "P4",
    "unit": "U07",
    "setpoint_c": 20.0,

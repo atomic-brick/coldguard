@@ -35,7 +35,7 @@ def test_day3_tripwire():
 
 def test_restock_scene():
     r = scenes.restock(out=lambda _: None)
-    assert r == {"verdicts": ["BLOCK", "ALLOW"], "device_setpoint": 12.0}
+    assert r == {"verdicts": ["BLOCK", "HOLD", "ALLOW"], "device_setpoint": 12.0}
 
 
 def test_gateway_requires_its_own_login(env):

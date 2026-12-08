@@ -116,10 +116,10 @@ RETURN [n IN nodes(p) | coalesce(n.id, n.name)] AS path
 LIMIT 1
 """
 Q_CONTENTS = """
-MATCH (u:Unit {id: $unit})-[:HOLDS]->(b:Batch)-[:OF]->(p:Product)-[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)
+MATCH (u:Unit {id: $unit})-[h:HOLDS]->(b:Batch)-[:OF]->(p:Product)-[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)
 RETURN b.id AS batch, p.name AS product, c.name AS category, q.id AS requirement, q.min_c AS min_c,
        q.max_c AS max_c, q.tol_c AS tol_c, q.max_excursion_min AS max_excursion_min, q.source AS source,
-       b.qty AS qty, b.qty_unit AS qty_unit, b.value_eur AS value_eur
+       b.qty AS qty, b.qty_unit AS qty_unit, b.value_eur AS value_eur, h.leaving_by AS leaving_by
 ORDER BY b.id
 """
 Q_NEIGHBOURS = """
@@ -371,6 +371,15 @@ def _c1(conn, d: Decision, p: Proposal, before, after, current: Config | None, a
     if p.op == "set_setpoint" and not lo <= sp <= hi:
         res = harm.time_to_harm(kind, model, current, {"setpoint_c": sp}, limits)
         d.time_to_harm = _harm_rows(res, rows)
+        leaving = [r for r in rows if r.get("leaving_by")]
+        staying = [r for r in rows if not r.get("leaving_by")]
+        if leaving:
+            lo2, hi2 = harm.allowed_setpoints(limits_of(staying), model, diff) if staying else (None, None)
+            if lo2 is None or lo2 <= sp <= hi2:
+                names = ", ".join(f"{r['batch']} {r['product']}" for r in leaving)
+                return Check("C1", "AMBER", f"setpoint {sp:g}°C is allowed only once {names} has left {p.unit}: "
+                                            f"reported by {leaving[0]['leaving_by']} alone, it needs a second "
+                                            f"person to confirm", [contents_path(r, p.unit) for r in leaving])
         worst = min((h.harm_min for h in res if h.harm_min is not None), default=None)
         when = f"; harm in {worst:g} min" if worst is not None else ""
         names = ", ".join(sorted({r["product"] for r in rows}))
@@ -632,29 +641,104 @@ def apply_approved(conn, d: Decision, audit, at: datetime) -> str:
     return ev
 
 
-def restock(conn, unit: str, *, remove: list[str], add: dict, person: str, at: datetime) -> None:
-    """An inventory change is itself a change to what ColdGuard protects: record it and bump the revision."""
+Q_PRODUCT_LIMITS = """
+MATCH (p:Product {name: $product})-[:IN]->(:Category)-[:REQUIRES]->(q:Requirement)
+RETURN q.min_c AS min_c, q.max_c AS max_c, q.tol_c AS tol_c
+"""
+
+
+def _band(rows) -> tuple[float, float] | None:
+    """The temperature band every batch in `rows` tolerates (None for no requirement at all)."""
+    if not rows:
+        return None
+    return max(r["min_c"] for r in rows), min(r["max_c"] + (r["tol_c"] or 0.0) for r in rows)
+
+
+def loosens(conn, unit: str, remove: list[str], add: dict | None) -> bool:
+    """Would removing these batches widen the band the unit's contents allow?"""
+    rows = contents(conn, unit)
+    added = _rows(conn, Q_PRODUCT_LIMITS, product=add["product"]) if add else []
+    if not any(r["batch"] in remove for r in rows):
+        return False
+    before = _band(rows + added)
+    after = _band([r for r in rows if r["batch"] not in remove] + added)
+    return after is None or after[0] < before[0] or after[1] > before[1]
+
+
+def restock(conn, unit: str, *, remove: list[str], add: dict | None, person: str, at: datetime) -> list[str]:
+    """An inventory change is itself a change to what ColdGuard protects: record it and bump the revision.
+
+    One record can only make a unit stricter. New stock counts at once; a removal that would widen the band the
+    unit's contents allow (red cells out, drinks in) is only marked as leaving, and the batch keeps protecting
+    the unit until a second person confirms it (`confirm_removal`). Returns the batches left pending."""
+    pending = remove if loosens(conn, unit, remove, add) else []
     conn.autocommit = False
     try:
-        conn.execute("""
-            MATCH (u:Unit {id: $unit})-[h:HOLDS]->(b:Batch) WHERE b.id IN $remove
-            DELETE h CREATE (u)-[:HELD {until: datetime($at)}]->(b)
-            """, {"unit": unit, "remove": remove, "at": at.isoformat()})
-        conn.execute("""
-            MATCH (u:Unit {id: $unit}), (p:Product {name: $product})
-            CREATE (u)-[:HOLDS]->(:Batch {id: $id, qty: $qty, qty_unit: $qty_unit, value_eur: $value})-[:OF]->(p)
-            """, {"unit": unit, **add})
-        _rows(conn, Q_REV)
-        _, ch = _next_ids(conn)
-        conn.execute("MATCH (m:Meta {id: 'graph'}) SET m.rev = m.rev + 1 "
-                     "WITH m MATCH (u:Unit {id: $unit}), (pe:Person {id: $person}) "
-                     "CREATE (c:Change {id: $ch, op: 'restock', source: 'inventory', "
-                     "at: datetime($at), status: 'applied', params: $params})-[:ON]->(u), (c)-[:BY]->(pe)",
-                     {"unit": unit, "person": person, "at": at.isoformat(), "ch": ch,
-                      "params": json.dumps({"remove": remove, "add": add["id"]})})
+        if pending:
+            conn.execute("""
+                MATCH (u:Unit {id: $unit})-[h:HOLDS]->(b:Batch) WHERE b.id IN $remove
+                SET h.leaving_by = $person, h.leaving_at = datetime($at)
+                """, {"unit": unit, "remove": pending, "person": person, "at": at.isoformat()})
+        else:
+            conn.execute("""
+                MATCH (u:Unit {id: $unit})-[h:HOLDS]->(b:Batch) WHERE b.id IN $remove
+                DELETE h CREATE (u)-[:HELD {until: datetime($at)}]->(b)
+                """, {"unit": unit, "remove": remove, "at": at.isoformat()})
+        if add:
+            conn.execute("""
+                MATCH (u:Unit {id: $unit}), (p:Product {name: $product})
+                CREATE (u)-[:HOLDS]->(:Batch {id: $id, qty: $qty, qty_unit: $qty_unit, value_eur: $value})-[:OF]->(p)
+                """, {"unit": unit, **add})
+        _record(conn, unit, person, at, "restock",
+                {"remove": remove, "add": add["id"] if add else None, "pending": pending})
         conn.commit()
     except BaseException:
         conn.rollback()
         raise
     finally:
         conn.autocommit = True
+    return pending
+
+
+Q_UNIT_SITE = "MATCH (st:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit {id: $unit}) RETURN st.id AS site"
+
+
+def confirm_removal(conn, unit: str, *, person: str, at: datetime) -> list[str]:
+    """A second person confirms the stock reported as leaving `unit` has left. The confirmer must not be the
+    reporter, nor reach the store through the reporter (independent authority path). Returns the batches removed."""
+    rows = [r for r in contents(conn, unit) if r.get("leaving_by")]
+    if not rows:
+        raise NotApproved(f"no stock is waiting to leave {unit}")
+    site = _rows(conn, Q_UNIT_SITE, unit=unit)[0]["site"]
+    path = _rows(conn, Q_ANY_AUTHORITY, site=site, person=person, today=at.date().isoformat())
+    if not path:
+        raise NotApproved(f"{person} has no authority at {site}")
+    reporters = {r["leaving_by"] for r in rows}
+    if reporters & set(path[0]["path"]):
+        raise NotApproved(f"{person} is not independent of {', '.join(sorted(reporters))}, who reported it")
+    gone = [r["batch"] for r in rows]
+    conn.autocommit = False
+    try:
+        conn.execute("""
+            MATCH (u:Unit {id: $unit})-[h:HOLDS]->(b:Batch) WHERE b.id IN $gone
+            DELETE h CREATE (u)-[:HELD {until: datetime($at), confirmed_by: $person}]->(b)
+            """, {"unit": unit, "gone": gone, "at": at.isoformat(), "person": person})
+        _record(conn, unit, person, at, "confirm_removal", {"batches": gone})
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    finally:
+        conn.autocommit = True
+    return gone
+
+
+def _record(conn, unit: str, person: str, at: datetime, op: str, params: dict) -> None:
+    _rows(conn, Q_REV)
+    _, ch = _next_ids(conn)
+    conn.execute("MATCH (m:Meta {id: 'graph'}) SET m.rev = m.rev + 1 "
+                 "WITH m MATCH (u:Unit {id: $unit}), (pe:Person {id: $person}) "
+                 "CREATE (c:Change {id: $ch, op: $op, source: 'inventory', "
+                 "at: datetime($at), status: 'applied', params: $params})-[:ON]->(u), (c)-[:BY]->(pe)",
+                 {"unit": unit, "person": person, "at": at.isoformat(), "ch": ch, "op": op,
+                  "params": json.dumps(params)})

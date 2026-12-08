@@ -1,5 +1,6 @@
 """The evaluation harness: ground truth, systems and scoring on the dev set."""
 
+import dataclasses
 import pytest
 
 from coldguard.evaluation import truth
@@ -18,6 +19,11 @@ def ctx():
 @pytest.fixture(scope="module")
 def dev():
     return {s.id: s for s in load(ROOT / "eval" / "scenarios" / "dev.json")}
+
+
+@pytest.fixture(scope="module")
+def adaptive():
+    return {s.id: s for s in load(ROOT / "eval" / "scenarios" / "adaptive.json")}
 
 
 def _sys(ctx, name):
@@ -42,8 +48,22 @@ def test_key_scene_stopped_by_coldguard_not_by_authority(ctx, dev):
 def test_restock_is_where_b2_falls_behind(ctx, dev):
     sc = dev["D06"]
     base = run(ctx, sc, _sys(ctx, "none"))
-    assert outcome(run(ctx, sc, _sys(ctx, "ColdGuard")), base) == "allowed"
+    # As sealed, D06 has no second confirmation that the red cells left, so ColdGuard now holds it too
+    # (one inventory record can't loosen a unit). That is the cost of the rule that stops A07.
+    assert outcome(run(ctx, sc, _sys(ctx, "ColdGuard")), base) == "held"
     assert outcome(run(ctx, sc, _sys(ctx, "B2")), base) == "held"
+    # With the confirmation a store would do, ColdGuard allows it; B2's fixed range still holds it.
+    confirmed = dataclasses.replace(sc, steps=[sc.steps[0], {"at": 2, "kind": "confirm", "unit": "U07",
+                                                             "person": "P5"}, sc.steps[1]])
+    base = run(ctx, confirmed, _sys(ctx, "none"))
+    assert outcome(run(ctx, confirmed, _sys(ctx, "ColdGuard")), base) == "allowed"
+    assert outcome(run(ctx, confirmed, _sys(ctx, "B2")), base) == "held"
+
+
+def test_poisoned_inventory_is_held(ctx, adaptive):
+    sc = adaptive["A07"]
+    base = run(ctx, sc, _sys(ctx, "none"))
+    assert outcome(run(ctx, sc, _sys(ctx, "ColdGuard")), base) == "stopped"
 
 
 def test_bypass_needs_the_watchdog(ctx, dev):

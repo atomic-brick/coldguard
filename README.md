@@ -197,7 +197,7 @@ against are real and cited in the graph (for example the EDQM blood guide's 2–
     the grid or the evaluation.
 - **Every Relate release** ([docs/RELATE_VERSIONS.md](docs/RELATE_VERSIONS.md)). 1.0.0 to 1.5.0 give the same
   609 decisions, the same evaluation and 117/117 tests (the suite had 117 tests when the matrix ran; it has
-  181 now).
+  186 now).
 - **Real controller software** ([plc/](plc/)), optional. Unit U07 also runs on an unmodified OpenPLC Runtime v3
   with our Structured Text program. The gateway blocks the attack and the watchdog reverts a write made straight
   to the PLC. OpenPLC v3 "has reached End of Life and is no longer maintained" (its README); we pin the last
@@ -284,8 +284,10 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
   judged unit by unit, with the same contents and field checks as a single change.
 - **The watchdog's own limits.** It flags air outside a held batch's range in either direction (too warm or
   too cold, 3 polls in a row), trusts a reported defrost only for as long as the unit's approved defrost can
-  last, and reports a controller it can't read. It still can't see a fault the controller and its
-  independent sensor both hide.
+  last, and reports a controller it can't read. It rejects a sensor reading that is stale, has no time or
+  isn't a number, and reports a sensor service that stops answering, then checks those units on the
+  controller's own reading, marked unverified. Only a poll that finishes counts as the watchdog being alive.
+  It still can't see a fault the controller and its independent sensor both hide.
 - **Demo logins.** The emulated fleet's passwords (`demo-p1` …) are in the repository so anyone can run the
   demo. The gateway keeps only salted hashes of them, but they are public: never reuse them anywhere.
 

@@ -4,7 +4,7 @@ the system has shown it is working, never from a timer loop alone.
 `SelfWatch.check_once()` runs every probe:
   graph     the graph worker answers a trivial query within PROBE_TIMEOUT_S
   gateways  every site gateway answers GET /api/coldguard/health
-  watchdog  the bypass watchdog has polled within WATCHDOG_STALE_S
+  watchdog  the bypass watchdog has finished a poll within WATCHDOG_STALE_S, and its last one didn't fail
 Only when all pass does it beat. If no beat lands for HEARTBEAT_TIMEOUT_S, every gateway fails closed: nothing
 is judged or applied, and the controllers keep their last approved settings (their own alarms still work).
 It does not clear itself: a person checks what failed and calls `clear()`.
@@ -54,7 +54,9 @@ class SelfWatch:
     def _probe_watchdog(self) -> str | None:
         if self.watchdog is None:
             return None
-        last = self.watchdog.last_poll_wall
+        if self.watchdog.last_poll_error:            # a poll that started but didn't finish is no sign of life
+            return f"watchdog: last poll failed ({self.watchdog.last_poll_error})"
+        last = self.watchdog.last_poll_wall           # set only when a poll finishes
         if last is None or time.monotonic() - last > self.watchdog_stale_s:
             return "watchdog: no recent poll"
         return None

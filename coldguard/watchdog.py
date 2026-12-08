@@ -19,8 +19,14 @@ independent sensor (a separate device and path), and compares both with the grap
   stuck defrost  "defrost" is trusted only for the unit's approved defrost_max_min + drip + one poll; past that
                  -> ESCALATE and the excursion checks run again.
   unreadable     a controller that can't be read -> ESCALATE for that unit; the rest of the poll goes on.
+  sensors down   a site's sensor service can't be read -> ESCALATE once for the site; its units are checked on
+                 the controllers' own readings, unverified, and the poll goes on.
+  bad reading    a sensor reading with no time, a non-finite value, or a time more than SENSOR_MAX_AGE_S from now
+                 (replayed or frozen) -> ESCALATE once for the unit; the reading is not used.
 
 Units without an independent sensor are listed as unverifiable: for them only drift can be caught.
+Only a poll that finishes sets `last_poll_wall`, the self-watchdog's sign of life; a failed one sets
+`last_poll_error`, which the self-watchdog reports at once.
 """
 
 from __future__ import annotations
@@ -28,6 +34,7 @@ from __future__ import annotations
 import time
 
 import json
+import math
 from datetime import datetime, timedelta
 
 from coldguard import decide as core
@@ -38,6 +45,7 @@ from coldguard.sim.emulator import call
 
 CONFIG_REGS = [r for r in REGISTERS if r.address < 9]
 MAX_REVERTS = 2
+SENSOR_MAX_AGE_S = 600     # a sensor reading older than two 5-minute polls is not trusted (our choice)
 REVERT_WINDOW_MIN = 30
 DOV_C, DOV_POLLS = 2.0, 2
 CUSUM_K, CUSUM_H = 0.5, 12.0
@@ -67,7 +75,9 @@ def _to_config(raw: list[int]) -> dict:
 class Watchdog:
     def __init__(self, fleet, worker, *, audit=None, start: datetime = datetime(2026, 12, 10, 7, 30)):
         self.fleet, self.worker, self.audit, self.start = fleet, worker, audit, start
-        self.last_poll_wall: float | None = None
+        self.last_poll_wall: float | None = None        # when the last poll *finished*; the self-watchdog reads it
+        self.last_poll_started: float | None = None
+        self.last_poll_error: str | None = None         # why the last poll failed; cleared by the next one that finishes
         self.reverts: dict[str, list[datetime]] = {}
         self.dov: dict[str, int] = {}
         self.cusum: dict[str, float] = {}
@@ -183,11 +193,66 @@ class Watchdog:
 
     # ---- one poll ---------------------------------------------------------------------------------------
     def poll(self) -> list[dict]:
-        self.last_poll_wall = time.monotonic()      # the self-watchdog checks this is fresh
+        """One pass over every site. Only a pass that finishes counts as the watchdog being alive."""
+        self.last_poll_started = time.monotonic()
+        try:
+            events = self._poll()
+        except Exception as e:
+            self.last_poll_error = f"{type(e).__name__}: {e}"[:200]
+            raise
+        self.last_poll_wall, self.last_poll_error = time.monotonic(), None
+        return events
+
+    def _sensors(self, site: str, emu, at: datetime) -> tuple[dict, list[dict]]:
+        """The site's independent sensor readings. An unreachable service is an incident for the site, not the
+        end of the poll: its units are checked on the controllers' own readings, marked unverified."""
+        try:
+            status, body = call("GET", emu.urls["sensors"] + "/sensors")
+            if status != 200 or not isinstance(body, dict):
+                raise ValueError(f"HTTP {status}")
+        except (OSError, ValueError) as e:
+            if (site, "sensors") in self.flagged:
+                return {}, []
+            self.flagged.add((site, "sensors"))
+            headline = (f"{site}: the independent sensors can't be read ({type(e).__name__}); temperatures there are "
+                        "the controllers' own, unverified, until they answer again")
+            return {}, [self._write(site, None, "ESCALATE", headline, at, "sensors_down", {"error": str(e)[:200]},
+                                    {"checks": []}, f"INC-{site}-sensors")]
+        self.flagged.discard((site, "sensors"))
+        return body, []
+
+    def _reading(self, site: str, unit: str, sensor: str | None, sensors: dict, at: datetime):
+        """(air °C or None, events). A reading is trusted only if it is a finite number with a time no more than
+        SENSOR_MAX_AGE_S from now: a replayed or frozen reading must not stand in for the truth."""
+        if sensor is None or not sensors:              # no sensor, or the service is down (reported per site)
+            return None, []
+        r = sensors.get(sensor)
+        why = None
+        if not isinstance(r, dict):
+            why = "missing from the sensor service"
+        elif not isinstance(r.get("t"), (int, float)) or isinstance(r.get("t"), bool):
+            why = "no time"
+        elif not isinstance(r.get("air_c"), (int, float)) or isinstance(r.get("air_c"), bool)                 or not math.isfinite(r["air_c"]):
+            why = "not a number"
+        elif abs(self.fleet.sites[site].sim_time_s - r["t"]) > SENSOR_MAX_AGE_S:
+            why = f"stale: {abs(self.fleet.sites[site].sim_time_s - r['t']):.0f} s from now"
+        if why is None:
+            self.flagged.discard((unit, "sensor"))
+            return float(r["air_c"]), []
+        if (unit, "sensor") in self.flagged:
+            return None, []
+        self.flagged.add((unit, "sensor"))
+        headline = (f"{unit}: independent sensor {sensor} reading rejected ({why}); using the controller's own "
+                    "reading, unverified")
+        return None, [self._write(site, unit, "ESCALATE", headline, at, "sensor_rejected", {"sensor": sensor},
+                                  self._contents(unit), f"INC-{unit}-sensor")]
+
+    def _poll(self) -> list[dict]:
         events = []
         for site, emu in self.fleet.sites.items():
             at = self.now(site)
-            sensors = call("GET", emu.urls["sensors"] + "/sensors")[1]
+            sensors, found = self._sensors(site, emu, at)
+            events += found
             observed = {}
             m = self._mb(site)
             try:
@@ -206,7 +271,8 @@ class Watchdog:
                             m = self._mb(site)
                         continue
                     self.flagged.discard((unit, "unreadable"))
-                    truth = sensors.get(u["sensor"], {}).get("air_c") if u["sensor"] else None
+                    truth, found = self._reading(site, unit, u["sensor"], sensors, at)
+                    events += found
                     observed[unit] = {"state": state, "temp_c": truth if truth is not None else reported,
                                       "prev_state": props.get("state")}
                     drift = {k: (props[k], v) for k, v in cfg.items()

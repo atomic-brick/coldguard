@@ -7,7 +7,8 @@ For each release, in its own process and runtime folder, it records:
   features   the Relate features ColdGuard relies on (python -m coldguard precheck)
   graph      the seed script loads, node and relationship counts, load time
   decisions  every setpoint decision in tests/data/web_parity.json (605 cases recorded on 1.5.0) plus the
-             six demo scenes: same verdict and check outcomes? and the median decision time
+             the demo-scene decisions recorded in web/data/bundle.json (except the restocked ones, which
+             need the restock write): same verdict and check outcomes? and the median decision time
   tests      the test suite (without the OpenPLC and browser tests, which don't involve Relate's version)
   eval       dev, held-out, adaptive and generated sets: same summary as the sealed run? (no soak)
 Writes docs/relate_versions.json and prints a table.
@@ -80,16 +81,18 @@ def worker(do_eval: bool, do_tests: bool) -> dict:
                               "checks": {k: [g["checks"].get(k), got.get(k)] for k in set(got) | set(g["checks"])
                                          if g["checks"].get(k) != got.get(k)}})
         rec = json.loads((ROOT / "web" / "data" / "bundle.json").read_text(encoding="utf-8"))["recorded"]
+        scene_cases = 0
         for name, r in rec.items():
             if name.startswith("restocked"):
                 continue                      # needs the restock write; covered by the test suite
+            scene_cases += 1
             u = units[r["unit"]]
             d = core.decide(conn, core.Proposal(r["person"], "set_setpoint", u["site"], r["unit"],
                                                 {"setpoint_c": r["setpoint_c"]}, SCENE_TIME),
                             current=cfgs[r["unit"]], ablate=frozenset(r["ablate"]))
             if d.verdict != r["verdict"] or d.headline != r["headline"] or d.time_to_harm != r["time_to_harm"]:
                 diffs.append({"scene": name, "verdict": [r["verdict"], d.verdict], "headline": [r["headline"], d.headline]})
-        out["decisions"] = {"cases": len(grid) + 4, "different": len(diffs), "examples": diffs[:5],
+        out["decisions"] = {"cases": len(grid) + scene_cases, "different": len(diffs), "examples": diffs[:5],
                             "median_ms": round(statistics.median(times), 2), "p95_ms": round(sorted(times)[int(len(times) * .95)], 2)}
         conn.close()
     except Exception as e:                     # an old release may lack a feature: record it, don't stop

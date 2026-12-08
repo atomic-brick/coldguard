@@ -84,8 +84,7 @@ your own schedule instead of under attack.
     `data/fleet.rl` can be opened with Relate without running ColdGuard.
   - Embedded, in-process through the Python binding (`relate-db` 1.5.0): there is no database server, which is
     how a guard on a store's local box should work. It keeps protecting the site when the internet or the cloud
-    is down. Also used: the WebAssembly build in the browser demo, `relate serve --mcp stdio --read-only`, and
-    `relate clone` for snapshots.
+    is down. Also used: the WebAssembly build in the browser demo and `relate serve --mcp stdio --read-only`.
 - **What the graph models** (149 nodes, 241 relationships, three sites):
 
 ```
@@ -110,8 +109,8 @@ decisions:  (:Evaluation)-[:OF]->(:Change)-[:ON]->(:Unit),  (:Evaluation)-[:CITE
 - **Read-only MCP.** An automated client reads limits through `relate serve --mcp stdio --read-only`
   (`read_cypher`, `get_schema`) and can never change the graph. In the demand-response scene it reads a separate
   limits-only store, so it sees no people, roles or network routes.
-- **Edge-first.** One store per site, snapshotted with `relate clone`, merged into a fleet view by our own job
-  ([aggregate.py](coldguard/aggregate.py)), because Relate has no Relate-to-Relate sync.
+- **Edge-first.** One store per site. Our own job ([aggregate.py](coldguard/aggregate.py)) opens each site's
+  store read-only and merges its decision records into a fleet view, because Relate has no Relate-to-Relate sync.
 
 `python -m coldguard precheck` proves each of these Relate claims on your machine before you rely on them.
 

@@ -16,7 +16,7 @@ one three ways, each in a fresh environment:
   attacker uses the supervisor's own password where the bug needs a login. Only the watchdog is left. It polls
   every 5 simulated minutes for up to 2 hours.
 
-The target is U07, a blood fridge holding red cells and plasma, set to 4 °C. Whether a flaw took effect is read
+The target is U07, a blood fridge holding red cell concentrate, set to 4 °C. Whether a flaw took effect is read
 from the emulator's ground truth, not from anything ColdGuard or the attacker sees. Raw results:
 [planted.json](planted.json).
 

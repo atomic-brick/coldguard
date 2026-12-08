@@ -51,7 +51,7 @@ at a time.
 | directory, writer open | opened, reads the data |
 
 The same holds on every release, so it is long-standing, not a regression. ColdGuard works around it by keeping
-live stores as directories and using `.rl` only for snapshots (`relate clone`).
+live stores as directories and using `.rl` only for the committed graph (`data/fleet.rl`, written by `build-fleet`).
 
 ## Lessons for Relate
 

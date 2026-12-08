@@ -37,7 +37,8 @@ paths stored as evidence. Phrase as "we found no prior system that…", never "f
 **Relate architecture (P0).**
 - A `.rl` file being written can't be opened by anyone else (issue #1137), and `--read-only=live` works only
   on directory stores. → Runtime uses a **directory store** with **one writer process**; MCP/CLI/dashboard
-  read it via `--read-only=live`; `relate clone` produces the committed `data/fleet.rl` snapshot.
+  read it via `--read-only=live`; the committed `data/fleet.rl` is built directly from the fleet definition
+  by `python -m coldguard build-fleet` (`store.build`).
 - No Relate-to-Relate sync (`pull`/`push` talk to Neo4j/Aura only). → Edge-to-fleet sync is a **Python
   merge job** (read each store read-only, `MERGE` on stable keys).
 - The browser (WASM) build can't open `.rl` files and has no transactions. → Commit a **Cypher seed script**
@@ -337,8 +338,8 @@ batches that passed their limits.
 
 ## 7. Relate features used (each one *needed*)
 
-- **Directory store at runtime + committed `.rl` snapshot.** One writer process writes `data/fleet_live/`;
-  `relate clone` produces `data/fleet.rl`, the single file you can hand to an auditor or insurer. (A `.rl`
+- **Directory store at runtime + committed `.rl` snapshot.** One writer process writes `runtime/fleet_live/`;
+  `build-fleet` writes `data/fleet.rl` directly, the single file you can hand to an auditor or insurer. (A `.rl`
   held by a writer blocks every other opener, issue #1137.) ✅ Day 1
 - **Transactions** (Python, `autocommit=False` + `rollback()`) for dry-run checks, and revision-guarded
   approvals. Single-level, no savepoints; one connection per thread. ✅ Day 1
@@ -369,7 +370,7 @@ batches that passed their limits.
                               │ (Cypher on    │
                               │  Relate dir   │ ──► Evaluation log (keyed chain,
                               │  store; one   │      anchored checkpoints)
-                              │  writer)      │ ──► relate clone → data/fleet.rl
+                              │  writer)      │
                               └──────┬────────┘
               CLI · MCP (read-only) · dashboard (--read-only=live) · Browser UI (WASM + seed script)
 ```
@@ -384,7 +385,7 @@ forward, so check `pip index versions relate-db` before submission and upgrade o
 
 ```
 coldguard/
-  data/fleet.rl              # committed snapshot (relate clone of data/fleet_live/, which is gitignored)
+  data/fleet.rl              # committed graph, written by build-fleet (runtime store: runtime/fleet_live/, gitignored)
   web/fleet_seed.cypher      # same graph as a Cypher script, for the WASM browser demo
   data/sources/              # requirements.csv (with source_url), incidents.md
   coldguard/
@@ -408,7 +409,7 @@ pushed demo.
 | Day | Date | Work | End-of-day tripwire |
 |---|---|---|---|
 | 1 ✅ | Dec 3–5 | **Done (`docs/DAY1_RESULTS.md`).** Project, git, private GitHub repo. Relate 1.5.0 (Python + CLI) and OpenPLC v3 installed and verified. Schema and policy seed. | — |
-| 2 ✅ | Dec 5–6 | **Done (`docs/DAY2_RESULTS.md`).** **Zero-install core path.** Emulated controllers (HTTP supervisor + Modbus/TCP case controllers) driven by the benchmark-derived thermal model with ambient and heater terms. Fleet generator. Runtime directory store → `relate clone` → committed `data/fleet.rl` → exported `web/fleet_seed.cypher`. `python -m coldguard demo` skeleton. | `pip install -e .` + one command starts a fleet on a clean venv |
+| 2 ✅ | Dec 5–6 | **Done (`docs/DAY2_RESULTS.md`).** **Zero-install core path.** Emulated controllers (HTTP supervisor + Modbus/TCP case controllers) driven by the benchmark-derived thermal model with ambient and heater terms. Fleet generator. `build-fleet` writes the committed `data/fleet.rl` and exports `web/fleet_seed.cypher`; the runtime directory store is loaded from that seed. `python -m coldguard demo` skeleton. | `pip install -e .` + one command starts a fleet on a clean venv |
 | 3 ✅ | Dec 6 | **Done Dec 5 (`docs/DAY3_RESULTS.md`).** **The key scene, end to end.** Gateway (real HTTP/Modbus proxy, 12 operation classes, clean request rebuild, ceiling BLOCK). Decision core: dry run in a rolled-back transaction, C1–C5, C9, alarm integrity, verdict + status + evidence path + allowed range + time-to-harm. Contents-edge ablation switch. | Valid login → setpoint 20°C (below the controller ceiling) → harm path to red-cell batch → BLOCK; same replay with contents edges off → ALLOW. Setpoint 50°C → BLOCK by the ring-2 ceiling rule with or without the graph (so it can't show the graph's value). **Restock scene:** same unit, same person, same command (`setpoint 12°C`): BLOCK while U07 holds red cells, ALLOW after it is restocked with canned drinks, and no policy edit in between |
 | 4 ✅ | Dec 7 | **Done Dec 5 (`docs/DAY4_RESULTS.md`; restart delay built as a 5-min floor on the controller's own min-off time).** **Explore and defend.** Watchdog (independent sensor, denial-of-view, REVERT / ESCALATE, restart delay, slow drift). C6, C7, C8, C10, C11, break-glass with disjoint approvers. Keyed audit chain with checkpoints; `coldguard why <verdict>`; read-only MCP config; **`coldguard precheck`** (verifies every Relate claim on the judge's machine). **JUDGES.md tour v1**, including the related-work block from `docs/RELATED_WORK.md` (plain language; claim the combination). **Agent scene:** a scripted MCP client playing an ops agent (no LLM or API key at runtime) asks the read-only MCP for U07's allowed range, gets BLOCK with the evidence path when it overreaches, then retries within range and is allowed. **Agent identities in the graph:** `(:Agent)-[:ACTS_FOR {until, ops}]->(:Person)`, so an agent's authority is a path through the human who delegated it, with an expiry and a list of operations narrower than the person's own. The gateway authenticates agents like people; C5 follows Agent → Person → Role → Store; contents still decide. The scene shows an agent blocked once its delegation expires, and blocked for an operation outside its list even when the person could do it. Python fleet aggregator (U4). | A stranger can follow JUDGES.md from clone to "why was unit 7 blocked?" in < 5 min |
 | 5 ✅ | Dec 8 | **Done Dec 5 (`docs/EVALUATION.md`; held-out 11/11 in-scope harmful stopped, 87/93 sealed predictions right, OpenTimestamps-anchored).** **Evaluation.** Dev / held-out / generated scenario sets; benign soak; adaptive attacks; sealed bundle hashed and **anchored publicly before the run**; B0–B2 + no-guard (B2 = fixed-range baseline: report where it misses or false-holds and the graph doesn't); ablations; event-level metrics; honest misses. **Rig decision deadline.** | Results table + honest-misses table committed |
@@ -691,7 +692,7 @@ version still gets built; the fallback only guarantees there is always something
 | **Functionality and completeness (25)** | How much of the **core use case** works | Core = change arrives → graph check → verdict with evidence → stock protected, across gateway, checks and watchdog. Extras score elsewhere. | 19–23 (≈12 if half-built) |
 | **Usefulness (20)** | A real problem, an intended user, who benefits, **and whether the project shows this clearly** | Real 2026 attacks, an unpatched critical flaw, end-of-life models; named user (cold-chain security lead). Demo shows the benefit: batch saved, silenced alarm caught, value protected. | 18–19 |
 | **Documentation and reproducibility (15)** | How clearly the README explains the project and how to try it | First screen: mission line, 3-sentence problem, GIF, copy-paste quick start. Quick start timed on a clean machine in CI. | 13–14 |
-| **Creativity (10)** | An original idea **or an inventive way to use Relate** | Lead with the inventive uses: dry runs in a rolled-back transaction; the graph path as a verdict's evidence; policy in the graph so it guards itself; one store per site snapshotted with `relate clone`; read-only MCP so an AI can audit but never change; an agent that checks its allowed range before acting. Claim the combination, not the principle (CPAC protects the plant; ColdGuard protects what's in it). | 8–9 |
+| **Creativity (10)** | An original idea **or an inventive way to use Relate** | Lead with the inventive uses: dry runs in a rolled-back transaction; the graph path as a verdict's evidence; policy in the graph so it guards itself; one store per site, merged read-only into a fleet view; read-only MCP so an AI can audit but never change; an agent that checks its allowed range before acting. Claim the combination, not the principle (CPAC protects the plant; ColdGuard protects what's in it). | 8–9 |
 
 **Projected total:** ~83–92 if the core is finished and easy to run; ~75–82 with full scope but fiddly
 setup. Run-ability is worth more than any single extra, which is why §9 puts it first.

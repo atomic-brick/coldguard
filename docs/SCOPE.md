@@ -431,7 +431,7 @@ rig (Pi, smart plug, sensor) was dropped on Dec 7; the demo is software only and
 **Day 7 status (Dec 8):** mutation tests 46 of 48 caught, M28 and M33 equivalent, rerun on the Dec 8 code with
 the same result ([MUTATION.md](MUTATION.md)). Planted-bug matrix: 11 flaws, 10 stopped at the gateway, 11/11 caught
 by the watchdog around it ([PLANTED.md](PLANTED.md)). CI green on Linux, Windows and macOS, including the timed
-quick start and the `reproduce` job (run on `bbc512c`). Water example, OpenPLC CVEs, `tools/precheck.py` and the
+quick start and the `reproduce` job (run on `674529e`). Water example, OpenPLC CVEs, `tools/precheck.py` and the
 Relate version check are done. Scene recordings are banked in `docs/recordings/`. Added on Dec 8: every safety limit
 verified against its source, the second-source rule for stock (closes A07), and the thermal model checked against
 ORNL, NREL and NIST ([VALIDATION.md](VALIDATION.md)). Still open: the video, the Devpost text, making the repo public

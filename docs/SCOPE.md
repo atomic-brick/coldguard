@@ -387,16 +387,22 @@ forward, so check `pip index versions relate-db` before submission and upgrade o
 coldguard/
   data/fleet.rl              # committed graph, written by build-fleet (runtime store: runtime/fleet_live/, gitignored)
   web/fleet_seed.cypher      # same graph as a Cypher script, for the WASM browser demo
-  data/sources/              # requirements.csv (with source_url), incidents.md
+  data/devices.json          # what the emulated controllers know (no contents, no people)
   coldguard/
-    schema.cypher  checks/*.cypher
-    sim/ (fleet, thermal)  gateway.py  watchdog.py  update_gate.py
-    decide.py  audit.py  oracle.py  cli.py  mcp_server.py
-  eval/scenarios/*.yaml  eval/run.py  eval/results/
-  web/ (index.html, app.js, relate wasm)
-  tests/
-  README.md  (hackathon template)  LICENSE (Apache-2.0)
+    schema.cypher  policy_seed.cypher  fleet.py  store.py  graphio.py  graphworker.py
+    decide.py  harm.py  fleetchecks.py  gateway.py  watchdog.py  accounts.py  audit.py
+    guardupdate.py  selfwatch.py  agent.py  aggregate.py  adapters.py  planted.py
+    scenes.py  reproduce.py  cli.py
+    sim/ (thermal, controller, emulator, plc, planted)   protocols/ (modbus, registers)
+    evaluation/ (generate, run, soak, systems, truth, report, main)
+  eval/scenarios/*.json  eval/results/  eval/rerun/  eval/SEAL.json
+  plc/refrigeration.st      # the OpenPLC program
+  web/ (index.html, app.js, coldguard.js, style.css, relate wasm)
+  tests/  tools/  docs/
+  README.md  JUDGES.md  LICENSE (Apache-2.0)
 ```
+
+(The layout above was a plan until Dec 8; it now lists the files that exist.)
 
 ---
 

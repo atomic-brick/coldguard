@@ -9,8 +9,8 @@ $ python -m coldguard scene guard-update
       -> BLOCK  image hash does not match the release manifest; drops check C2: exposes 4 batch(es) on 4 unit(s), EUR 3,830
   P1 (store manager) and P4 (contractor) review the exposure and approve:
       independent paths: P1 -> store_manager -> S1; P4 -> contractor -> S1
-      S1 self-test: known-harmful change on U01 blocked in 0.04 s. S1 now runs 1.1.
+      S1 self-test: known-harmful change on U01 blocked in 0.02 s. S1 now runs 1.1.
   Release 1.2 keeps every check but ships a broken decision timeout. Canary at S2:
-      self-test failed (decision took 0.03 s, over the release's 0 s limit) -> rolled back; S2 runs 1.0 again
+      self-test failed (decision took 0.02 s, over the release's 0 s limit) -> rolled back; S2 runs 1.0 again
 
 Ask why:  python -m coldguard why U07

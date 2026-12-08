@@ -1,9 +1,9 @@
-{"version": 2, "width": 120, "height": 40, "timestamp": 1796501234, "title": "ColdGuard: python -m coldguard scene ablation", "env": {"TERM": "xterm-256color"}}
+{"version": 2, "width": 120, "height": 40, "timestamp": 1796726331, "title": "ColdGuard: python -m coldguard scene ablation", "env": {"TERM": "xterm-256color"}}
 [0.0, "o", "$ python -m coldguard scene ablation\r\n"]
-[0.927, "o", "\r\n"]
-[0.927, "o", "  == Ablation: the same attack without the contents edges ==\r\n"]
-[4.33, "o", "  Same request, ColdGuard run with the contents edges switched off (Unit -[:HOLDS]-> Batch):\r\n"]
-[4.4, "o", "      -> HTTP 200  ALLOW  all checks passed\r\n"]
-[4.401, "o", "  U07 is now set to 20°C: authority, window and controller range all said yes.\r\n"]
-[5.336, "o", "\r\n"]
-[5.336, "o", "Ask why:  python -m coldguard why U07\r\n"]
+[0.456, "o", "\r\n"]
+[0.456, "o", "  == Ablation: the same attack without the contents edges ==\r\n"]
+[2.967, "o", "  Same request, ColdGuard run with the contents edges switched off (Unit -[:HOLDS]-> Batch):\r\n"]
+[3.044, "o", "      -> HTTP 200  ALLOW  all checks passed\r\n"]
+[3.045, "o", "  U07 is now set to 20°C: authority, window and controller range all said yes.\r\n"]
+[3.811, "o", "\r\n"]
+[3.811, "o", "Ask why:  python -m coldguard why U07\r\n"]

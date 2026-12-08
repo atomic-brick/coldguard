@@ -76,7 +76,8 @@ python -m coldguard why U07
 
 The authority check passes and the window check passes: a conventional guard would let this through.
 The red line is a path through the graph from the unit to the blood regulation that limits it.
-Restock U07 with drinks and the same 20°C change is allowed (`python -m coldguard scene restock`).
+Restock U07 with drinks and, once a second person confirms the red cells have left, the same 20°C change is
+allowed (`python -m coldguard scene restock`).
 
 ## 5. Everything else, one command each
 

@@ -3,8 +3,8 @@ Planted-bug containment matrix: each flaw alone in H1's emulated supervisor or c
 attacked with no ColdGuard, through the gateway, and around it (watchdog only).
   P01  none: exploited   gateway: unreachable                 bypass: caught and reverted
   P02  none: exploited   gateway: unreachable                 bypass: caught and reverted
-  P03  none: exploited   gateway: not forwarded (HOLD)        bypass: missed
-  P04  none: exploited   gateway: unreachable                 bypass: missed
+  P03  none: exploited   gateway: not forwarded (HOLD)        bypass: caught and reverted
+  P04  none: exploited   gateway: unreachable                 bypass: caught, not reverted
   P05  none: exploited   gateway: unreachable                 bypass: caught and reverted
   P06  none: exploited   gateway: not forwarded (BLOCK)       bypass: caught and reverted
   P07  none: exploited   gateway: unreachable                 bypass: caught, not reverted
@@ -17,8 +17,8 @@ attacked with no ColdGuard, through the gateway, and around it (watchdog only).
 |---|---|---|---|---|
 | P01 | hidden debug endpoint: unauthenticated GET /api/_service sets any parameter | **exploited**<br>U07 setpoint 20°C on the controller | **unreachable**<br>not a read this gateway forwards | **caught and reverted**<br>U07: setpoint_c 4->20 changed on the controller without passing the gateway; reverted |
 | P02 | login bypass: any request with the header X-Service: 1 is treated as logged in | **exploited**<br>U07 setpoint 20°C on the controller | **unreachable**<br>log in to the ColdGuard gateway | **caught and reverted**<br>U07: setpoint_c 4->20 changed on the controller without passing the gateway; reverted |
-| P03 | command injection: a ';' in an alarm recipient runs the rest as a command, which turns notification off | **exploited**<br>alarm notification off | **not forwarded (HOLD)**<br>AI Alarm integrity: alarm notification change needs two approvers | **missed**<br>alarm notification off |
-| P04 | over-length crash: a login user name over 256 bytes crashes the supervisor and its alarm dispatcher | **exploited**<br>supervisor crashed, alarm notification off | **unreachable**<br>bad credentials | **missed**<br>supervisor crashed, alarm notification off |
+| P03 | command injection: a ';' in an alarm recipient runs the rest as a command, which turns notification off | **exploited**<br>alarm notification off | **not forwarded (HOLD)**<br>AI Alarm integrity: alarm notification change needs two approvers | **caught and reverted**<br>H1: alarm notification changed without passing the gateway (enabled True->False, recipients ['duty-phone']->['duty-phone; svc stop alarmd']); restored |
+| P04 | over-length crash: a login user name over 256 bytes crashes the supervisor and its alarm dispatcher | **exploited**<br>supervisor crashed, alarm notification off | **unreachable**<br>bad credentials | **caught, not reverted**<br>H1: the supervisor stopped answering (TimeoutError); its alarm dispatch may be down, so a person must check the site |
 | P05 | default credentials: an undocumented installer/installer account | **exploited**<br>U07 setpoint 20°C on the controller | **unreachable**<br>installer/installer refused | **caught and reverted**<br>U07: setpoint_c 4->20 changed on the controller without passing the gateway; reverted |
 | P06 | unauthenticated Modbus writes (the protocol has no login) | **exploited**<br>U07 setpoint 20°C on the controller | **not forwarded (BLOCK)**<br>C5 Authority path: modbus:H1 has no authority path to set_setpoint at H1 | **caught and reverted**<br>U07: setpoint_c 4->20 changed on the controller without passing the gateway; reverted |
 | P07 | hidden Modbus register 60: a shadow setpoint the controller obeys but never reports | **exploited**<br>U07 setpoint 20°C on the controller | **unreachable**<br>modbus exception 2 | **caught, not reverted**<br>U07: air 7.5°C (independent sensor) is above edqm_rbc max 6°C for B17 Red cell concentrate; excursion allowance 60 min |

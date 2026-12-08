@@ -32,8 +32,8 @@ BLOCK  setpoint 20°C is outside 3..5°C allowed for Red cell concentrate in U07
   RED C1  contents               U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc
 ```
 
-Restock U07 with canned drinks and the same 20 °C change is allowed: the limit comes from the stock, not from a
-rule about U07 (`python -m coldguard scene restock`).
+Restock U07 with canned drinks and, once a second person confirms the red cells have left, the same 20 °C change
+is allowed: the limit comes from the stock, not from a rule about U07 (`python -m coldguard scene restock`).
 
 **Who it's for:** the security or operations lead for a cold chain (a supermarket chain, a hospital blood
 bank, a pharmacy network) whose refrigeration controllers are old, exposed and not going to be replaced this

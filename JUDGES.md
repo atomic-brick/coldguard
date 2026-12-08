@@ -104,6 +104,7 @@ Restock U07 with drinks and the same 20°C change is allowed (`python -m coldgua
 | `python -m coldguard planted` | about 5 min: 11 flaws planted in our own emulator, each attacked with no guard, through the gateway, and around it. All 11 work with no guard, 10 are stopped at the gateway, and the misses are listed ([docs/PLANTED.md](docs/PLANTED.md)) | `coldguard/planted.py`, `coldguard/sim/planted.py` |
 | `python examples/water/water.py` | the same idea on a water plant: a chlorine pump rate that is fine by day is 2× the legal limit at night-time flow; a fixed pump range allows all four changes, the graph blocks three | `examples/water/` |
 | `python -m coldguard reproduce` | about 15 min: reruns the evaluation, the 609-decision grid and the planted-bug matrix and prints MATCH/MISMATCH against the committed results (`--quick`: 1 min) | `coldguard/reproduce.py` |
+| `python tools/validate_thermal.py` | seconds: the thermal model against three published measurements of cases with cooling cut (ORNL, NREL, NIST); it warms 2–9× faster than the supermarket cases, so time-to-harm is early ([docs/VALIDATION.md](docs/VALIDATION.md)) | `tools/validate_thermal.py`, `tests/test_validation.py` |
 | `python tools/mutate.py` | about 1.5 h: 48 deliberate faults in the decision core; 46 caught, 2 equivalent; which source catches each ([docs/MUTATION.md](docs/MUTATION.md)) | `tools/mutate.py` |
 
 `update-gate` and `policy-check` exit 0 for ALLOW, 3 for HOLD and 6 for BLOCK (6 is Relate's validation_error;

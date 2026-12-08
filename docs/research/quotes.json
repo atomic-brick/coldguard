@@ -283,6 +283,62 @@
    "source": "40 CFR 141.65(a) (govinfo, 2024 edition)",
    "url": "https://www.govinfo.gov/content/pkg/CFR-2024-title40-vol25/pdf/CFR-2024-title40-vol25-sec141-65.pdf",
    "quote": "Chlorine ................................................ 4.0 (as Cl 2)"
+  },
+  {
+   "id": "val-ornl-start",
+   "claim": "ORNL open MT case: product simulators at -3.56 °C, discharge air -3.89 °C when the refrigerant was cut (18:30)",
+   "source": "Fricke et al. (ORNL), Utilizing Thermal Mass in Refrigerated Display Cases to Reduce Peak Demand, Purdue 2016 (DOE copy)",
+   "url": "https://betterbuildingssolutioncenter.energy.gov/sites/default/files/attachments/Utilizing-thermal-mass.pdf",
+   "page": 3,
+   "quote": "the average temperature of the 48 product simulators within the display case was −3.56°C, and the display case discharge air temperature was approximately −3.89°C"
+  },
+  {
+   "id": "val-ornl-end",
+   "claim": "2.5 h later the product averaged 2.33 °C",
+   "source": "Fricke et al. 2016",
+   "url": "https://betterbuildingssolutioncenter.energy.gov/sites/default/files/attachments/Utilizing-thermal-mass.pdf",
+   "page": 3,
+   "quote": "approximately 5.5°C to 2.33°C"
+  },
+  {
+   "id": "val-ornl-air-end",
+   "claim": "and the discharge air 6.11 °C",
+   "source": "Fricke et al. 2016",
+   "url": "https://betterbuildingssolutioncenter.energy.gov/sites/default/files/attachments/Utilizing-thermal-mass.pdf",
+   "page": 3,
+   "quote": "the discharge air temperature ha d risen to 6.11°C"
+  },
+  {
+   "id": "val-ornl-setup",
+   "claim": "48 product simulators in an open MT display case, placed as ASHRAE Standard 72 specifies",
+   "source": "Fricke et al. 2016",
+   "url": "https://betterbuildingssolutioncenter.energy.gov/sites/default/files/attachments/Utilizing-thermal-mass.pdf",
+   "page": 3,
+   "quote": "distributed throughout one of the medium-temperature open refrigerated display cases, as specified in ASHRAE Standard 72 (2005)"
+  },
+  {
+   "id": "val-nrel-freezer",
+   "claim": "Real store: frozen reach-in product simulators rose 0.16 °F/min (9.6 °F/h) with refrigeration off",
+   "source": "Deru et al., ACEEE Summer Study 2016",
+   "url": "https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf",
+   "page": 4,
+   "quote": "reach-in frozen food case when refrigeration was turned off, based on an average of three product simulators, was found to be 0.16°F/min or 9.6°F/h"
+  },
+  {
+   "id": "val-nist-fastest",
+   "claim": "Small pharmaceutical fridge, power off: first vial above 8 °C after 0:33 h:min",
+   "source": "NIST IR 7900 (2012), Table 4",
+   "url": "https://nvlpubs.nist.gov/nistpubs/ir/2012/NIST.IR.7900.pdf",
+   "page": 12,
+   "quote": "vial 11 (inside mfc packaging) 0:35 0:33"
+  },
+  {
+   "id": "val-nist-slowest",
+   "claim": "last vial above 8 °C after 2:25 h:min",
+   "source": "NIST IR 7900 (2012)",
+   "url": "https://nvlpubs.nist.gov/nistpubs/ir/2012/NIST.IR.7900.pdf",
+   "page": 12,
+   "quote": "exceeded the allowed maximum temperature within 1:16 h:min for the medium density trial, and within 2:25 h:min during the high density trial"
   }
  ],
  "unverified": [

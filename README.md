@@ -178,6 +178,8 @@ against are real and cited in the graph (for example the EDQM blood guide's 2–
   - With the contents edges removed from the graph, ColdGuard falls from 51 of 51 to 15 of 51 on the generated
     set: the graph is doing the work.
   - **87 of 93 predictions were right.**
+  - **Thermal model vs real cases** ([VALIDATION.md](docs/VALIDATION.md)): never slower than three published
+    measurements (ORNL, NREL, NIST); 2–9× faster in supermarket cases, so its time-to-harm is conservative.
   - **After the run (Dec 8):** we closed the one attack the sealed run showed ColdGuard missing, a poisoned
     inventory feed (A07): one record can no longer loosen a unit, a second person must confirm stock left.
     Rerun on the current code ([eval/rerun/](eval/rerun/)): A07 is now stopped (adaptive set 5 of 6, €8,400
@@ -247,6 +249,12 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
 - **Not a safety system.** It's a hackathon prototype and an argument. The thermal model is illustrative,
   derived from a published supermarket refrigeration benchmark, and is not a certified food- or blood-safety
   calculation.
+- **The thermal model is conservative, not accurate** ([VALIDATION.md](docs/VALIDATION.md)). Against published
+  measurements of real cases with their cooling cut, it warms 8–9× too fast for an open display case (ORNL),
+  2× too fast for a frozen reach-in (NREL, operating store), and within the measured range for a vaccine
+  fridge (NIST). So "harm in 95 min" is early: real stock usually lasts longer. Blocking a setpoint outside the
+  stock's limits doesn't depend on the model; its timing only affects transient changes such as defrosts, where
+  it errs toward false alarms, never missed harm. A test fails if the model ever warms slower than a measurement.
 - **Emulated fleet.** The controllers, supervisors and sensors are emulated (plus one real OpenPLC runtime).
   They don't reproduce any vendor's product.
 - **Out of scope:** physical access, a compromised gateway host, tampering with both a controller and its

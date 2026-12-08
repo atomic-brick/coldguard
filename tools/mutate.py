@@ -205,12 +205,16 @@ def run_mutant(m: tuple | None, baseline: dict | None) -> dict:
             f.write_text(src.replace(m[3], m[4], 1), encoding="utf-8")
         t0 = time.time()
         # tests: stop at the first failure (killed is killed)
-        p = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider",
-                            "--ignore=tests/test_plc.py", "--ignore=tests/test_web.py"], cwd=repo, env=_env(repo),
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
-        failed = [l.split(" - ")[0].replace("FAILED ", "").replace("ERROR ", "") for l in p.stdout.splitlines()
-                  if l.startswith(("FAILED", "ERROR"))]
-        res["tests"] = {"killed": p.returncode != 0, "by": failed[:1] or ([] if p.returncode == 0 else [f"exit {p.returncode}"])}
+        try:
+            p = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider",
+                                "--ignore=tests/test_plc.py", "--ignore=tests/test_web.py"], cwd=repo, env=_env(repo),
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
+            failed = [l.split(" - ")[0].replace("FAILED ", "").replace("ERROR ", "") for l in p.stdout.splitlines()
+                      if l.startswith(("FAILED", "ERROR"))]
+            res["tests"] = {"killed": p.returncode != 0,
+                            "by": failed[:1] or ([] if p.returncode == 0 else [f"exit {p.returncode}"])}
+        except subprocess.TimeoutExpired:            # a mutant that hangs the suite is caught by it, but say so
+            res["tests"] = {"killed": True, "by": ["tests timed out after 30 min"]}
         g, err = _worker(repo, "--grid")
         res["grid"] = {"killed": True, "by": [f"crashed: {err}"]} if g is None else \
             {"killed": g["different"] > 0, "by": g["examples"], "different": g["different"]}

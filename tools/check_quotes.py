@@ -16,6 +16,8 @@ import html
 import io
 import json
 import re
+import ssl
+import subprocess
 import sys
 import tempfile
 import unicodedata
@@ -40,8 +42,16 @@ def fetch(url: str, cache: Path) -> bytes:
     if f.exists():
         return f.read_bytes()
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (coldguard quote check)"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        data = r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = r.read()
+    except urllib.error.URLError as e:
+        # Some servers (energy.gov) send an incomplete certificate chain. Python can't complete it; the system
+        # curl usually can (it fetches the missing intermediate). Certificates are still verified.
+        if not isinstance(getattr(e, "reason", None), ssl.SSLError):
+            raise
+        data = subprocess.run(["curl", "-sSfL", "--max-time", "120", "-A", "Mozilla/5.0 (coldguard quote check)",
+                               url], capture_output=True, check=True).stdout
     f.write_bytes(data)
     return data
 

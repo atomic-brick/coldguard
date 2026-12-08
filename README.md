@@ -294,7 +294,7 @@ public OpenPLC CVEs were checked on NVD and against our pinned commit, not repro
 
 ## Built with
 
-- **Relate** `relate-db` 1.5.0 (Python), `@relate/relate-wasm` 1.5.0 (browser), the `relate` CLI (MCP, clone).
+- **Relate** `relate-db` 1.5.0 (Python), `@relate/relate-wasm` 1.5.0 (browser), the `relate` CLI (read-only MCP server).
 - **OpenPLC Runtime v3** (pinned commit `b5d4135`; end of life) for the real-controller tier.
 - pytest, pymodbus (interoperability test only), Node (browser parity check), OpenTimestamps (sealing the
   evaluation).

@@ -56,7 +56,7 @@ class SiteGateway:
         self.accounts = accounts or Accounts(passwords)
         self._upstream_user = upstream_user
         self._upstream_token: str | None = None
-        self._tokens: dict[str, tuple[str, float]] = {}      # token -> (person, expires at, monotonic)
+        self._tokens: dict[str, tuple[str, float, int]] = {}  # token -> (person, expires at, session epoch)
         # decide -> apply -> record is atomic across the whole fleet: every site shares one graph revision, so a
         # per-site lock let another site's record make this one stale after its write had reached a controller.
         # One process only: several gateway processes would need a lease in the graph (not built).
@@ -104,7 +104,7 @@ class SiteGateway:
         if why:
             return None, why
         token = secrets.token_hex(16)
-        self._tokens[token] = (person, self.accounts.now() + TOKEN_TTL_S)
+        self._tokens[token] = (person, self.accounts.now() + TOKEN_TTL_S, self.accounts.epoch(person))
         return token, None
 
     def login(self, person: str, password: str) -> str | None:
@@ -115,14 +115,27 @@ class SiteGateway:
         self.accounts.add(person, password)
 
     def person_for(self, token: str | None) -> str | None:
+        """Who a token belongs to, or None. A suspended account's token answers None too: see session()."""
+        person, why = self.session(token)
+        return None if why else person
+
+    def session(self, token: str | None) -> tuple[str | None, str | None]:
+        """(person, None) for a live session; (person or None, why) otherwise. A token dies when it expires or
+        when its account is suspended (the account's session epoch moves on), and stays dead after the
+        suspension is cleared: the owner logs in again."""
         found = self._tokens.get(token) if token else None
         if found is None:
-            return None
-        person, expires = found
+            return None, "BAD_REQUEST"
+        person, expires, epoch = found
         if self.accounts.now() >= expires:
             self._tokens.pop(token, None)
-            return None
-        return person
+            return None, "BAD_REQUEST"
+        if person in self.accounts.suspended:      # said plainly while it lasts; the token is already dead
+            return person, "SUSPENDED"
+        if epoch != self.accounts.epoch(person):   # issued before a suspension: dead even once it is cleared
+            self._tokens.pop(token, None)
+            return None, "BAD_REQUEST"
+        return person, None
 
     def unsuspend(self, person: str, by: str) -> dict:
         """Another person with authority at this site clears a suspended account."""
@@ -383,9 +396,15 @@ def _handler(gw: SiteGateway):
     class H(_Quiet):
         def _person(self) -> str | None:
             h = self.headers.get("Authorization", "")
-            person = gw.person_for(h[7:] if h.startswith("Bearer ") else None)
-            if person is None:
+            person, why = gw.session(h[7:] if h.startswith("Bearer ") else None)
+            if why == "SUSPENDED":
+                self._send(errors.http("SUSPENDED"), errors.body(
+                    "SUSPENDED", f"{person} is suspended ({gw.accounts.suspended.get(person, '')}); another person "
+                    "with authority at this site must clear it"))
+                return None
+            if why:
                 self._send(401, errors.body("BAD_REQUEST", "log in to the ColdGuard gateway"))
+                return None
             return person
 
         def do_GET(self):
@@ -406,6 +425,10 @@ def _handler(gw: SiteGateway):
                                              "needed": core.approvers_needed(d)} for k, (d, _) in gw.held.items()])
                 return self._send(200, [d.to_dict() if full else withheld_view(d) for d in gw.decisions])
             if _known_read(gw, path):            # reads are allow-listed too: a GET can have side effects
+                if not gw.may_see_evidence(person):   # a login is not a reason to read this site
+                    return self._send(errors.http("REFUSED"), errors.body(
+                        "REFUSED", f"{person} has no authority path to {gw.site}; reads are for people who work "
+                        "there"))
                 status, body = gw._up("GET", path)
                 return self._send(status, body)
             self._send(404, {"error": "not a read this gateway forwards"})

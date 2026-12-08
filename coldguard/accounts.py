@@ -6,8 +6,10 @@ module is the layer in front of them:
   - passwords are kept only as salted scrypt hashes (Python's hashlib), compared in constant time;
   - after MAX_FAILURES wrong passwords an account is locked for LOCKOUT_S seconds;
   - an account whose changes are BLOCKed PROBE_BLOCKS times within PROBE_WINDOW_MIN minutes is suspended: it is
-    probing for the edge of what the graph allows. Every further change from it is refused until another person
-    with authority at the site clears it.
+    probing for the edge of what the graph allows. Every further request from it, reads included, is refused
+    until another person with authority at the site clears it, and it can't log in meanwhile;
+  - a suspension ends every session the account had: each account has a session epoch, stamped into its tokens
+    and raised by a suspension, so clearing the suspension does not revive a token that may have been stolen.
 
 Tokens and their expiry live in each site gateway; lockout and suspension are shared by all sites of one
 gateway, so probing one store suspends the account everywhere.
@@ -46,6 +48,7 @@ class Accounts:
         self._locked_until: dict[str, float] = {}
         self._blocks: dict[str, deque] = {}
         self.suspended: dict[str, str] = {}          # person -> why
+        self._epoch: dict[str, int] = {}             # person -> session epoch; a token from an older one is dead
         for person, password in passwords.items():
             self.add(person, password)
 
@@ -63,6 +66,9 @@ class Accounts:
         with self._lock:
             if ok:
                 self._failures.pop(person, None)
+                if person in self.suspended:     # told only to someone who knows the password
+                    return (f"account suspended ({self.suspended[person]}); another person with authority at the "
+                            "site must clear it before it can log in")
                 return None
             n = self._failures[person] = self._failures.get(person, 0) + 1
             if n >= MAX_FAILURES:
@@ -82,8 +88,14 @@ class Accounts:
             if len(q) >= PROBE_BLOCKS and person not in self.suspended:
                 self.suspended[person] = (f"{len(q)} changes blocked within {PROBE_WINDOW_MIN} min: probing for "
                                           "the edge of what the graph allows")
+                self._epoch[person] = self._epoch.get(person, 0) + 1      # every existing session ends
                 return True
         return False
+
+    def epoch(self, person: str) -> int:
+        """The session epoch a token issued now carries."""
+        with self._lock:
+            return self._epoch.get(person, 0)
 
     def clear(self, person: str) -> None:
         with self._lock:

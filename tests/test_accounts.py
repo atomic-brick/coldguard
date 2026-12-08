@@ -69,10 +69,12 @@ def test_a_probing_account_is_suspended_until_someone_else_clears_it():
             "MATCH (i:Incident {kind: 'probing', person: 'P4'}) RETURN i.site AS site").fetchall())
         assert [r["site"] for r in inc] == ["H1"]
         s, b = call("POST", url + "/api/coldguard/unsuspend", {"person": "P4"}, p4)
-        assert s == 409                                          # not by the suspended person
+        assert s == 403 and b["code"] == "SUSPENDED"             # not by the suspended person
         p5 = call("POST", url + "/api/login", {"user": "P5", "password": "demo-p5"})[1]["token"]
         s, b = call("POST", url + "/api/coldguard/unsuspend", {"person": "P4"}, p5)
         assert s == 200 and b["cleared"] == "P4"
+        assert call("POST", url + "/api/units/U07/params", {"setpoint_c": 4.5}, p4)[0] == 401   # old session ended
+        p4 = call("POST", url + "/api/login", {"user": "P4", "password": "demo-p4"})[1]["token"]
         s, b = call("POST", url + "/api/units/U07/params", {"setpoint_c": 4.5}, p4)
         assert b["verdict"] == "ALLOW"
 

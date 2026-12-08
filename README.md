@@ -197,7 +197,7 @@ against are real and cited in the graph (for example the EDQM blood guide's 2–
     the grid or the evaluation.
 - **Every Relate release** ([docs/RELATE_VERSIONS.md](docs/RELATE_VERSIONS.md)). 1.0.0 to 1.5.0 give the same
   609 decisions, the same evaluation and 117/117 tests (the suite had 117 tests when the matrix ran; it has
-  177 now).
+  181 now).
 - **Real controller software** ([plc/](plc/)), optional. Unit U07 also runs on an unmodified OpenPLC Runtime v3
   with our Structured Text program. The gateway blocks the attack and the watchdog reverts a write made straight
   to the PLC. OpenPLC v3 "has reached End of Life and is no longer maintained" (its README); we pin the last
@@ -276,10 +276,12 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
 - **Refusals can teach.** A caller with authority sees the allowed range in a refusal, so a stolen login with
   authority can learn the edge. Repeated refusals suspend the account (3 blocks in 15 minutes), but the first
   refusals still show the range. Callers without authority see only the verdict, in a refusal and when they
-  list decisions or held changes. A suspended account can't approve, and no approval applies while ColdGuard
-  is in its fail-safe state. Break-glass overrides a safety verdict, never missing authority: approvers can't
-  lend theirs to a requester who has none. A bulk configuration restore is judged unit by unit, with the same
-  contents and field checks as a single change.
+  list decisions or held changes, and can't read a site's units, history, events, alarm settings or users at
+  all. A suspension ends every session the account had, at every site: while it lasts the account can't read,
+  approve or log in, and once a person clears it the old tokens stay dead, so a stolen one isn't revived.
+  No approval applies while ColdGuard is in its fail-safe state. Break-glass overrides a safety verdict, never
+  missing authority: approvers can't lend theirs to a requester who has none. A bulk configuration restore is
+  judged unit by unit, with the same contents and field checks as a single change.
 - **The watchdog's own limits.** It flags air outside a held batch's range in either direction (too warm or
   too cold, 3 polls in a row), trusts a reported defrost only for as long as the unit's approved defrost can
   last, and reports a controller it can't read. It still can't see a fault the controller and its

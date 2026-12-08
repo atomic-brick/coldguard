@@ -50,14 +50,17 @@ class SiteGateway:
     def __init__(self, site_id: str, upstream: dict, upstream_user: tuple[str, str], worker: GraphWorker,
                  passwords: dict[str, str], *, clock: Callable[[], datetime] = datetime.now,
                  ablate: frozenset = frozenset(), modbus_person: str | None = None, host: str = "127.0.0.1",
-                 audit=None, accounts: Accounts | None = None):
+                 audit=None, accounts: Accounts | None = None, change_lock=None):
         self.site, self.upstream, self.worker, self.clock = site_id, upstream, worker, clock
         self.ablate, self.modbus_person, self.host = ablate, modbus_person, host
         self.accounts = accounts or Accounts(passwords)
         self._upstream_user = upstream_user
         self._upstream_token: str | None = None
         self._tokens: dict[str, tuple[str, float]] = {}      # token -> (person, expires at, monotonic)
-        self.lock = threading.Lock()          # decide -> apply -> record is atomic per site
+        # decide -> apply -> record is atomic across the whole fleet: every site shares one graph revision, so a
+        # per-site lock let another site's record make this one stale after its write had reached a controller.
+        # One process only: several gateway processes would need a lease in the graph (not built).
+        self.lock = change_lock or threading.RLock()
         self.decisions: list[core.Decision] = []
         self.audit = audit
         self.failsafe: str | None = None      # set by the self-watchdog; while set, nothing passes (fail closed)
@@ -195,10 +198,11 @@ class SiteGateway:
             if op == "set_alarm_notify":
                 extra["notify"] = self._up("GET", "/api/notify")[1]
             p = core.Proposal(person, op, self.site, unit, params, at=self.clock(), source=source)
+
+            def _judge(conn):              # the checks this store's installed ColdGuard release runs
+                return core.decide(conn, p, current=current, extra=extra,
+                                   ablate=frozenset(self.ablate) | guardupdate.ablations(conn, self.site))
             try:
-                def _judge(conn):          # the checks this store's installed ColdGuard release runs
-                    return core.decide(conn, p, current=current, extra=extra,
-                                       ablate=frozenset(self.ablate) | guardupdate.ablations(conn, self.site))
                 d = self.worker.call(_judge, timeout=self.decide_timeout_s)
             except GraphTimeout as e:
                 raise Refused(errors.http("TIMEOUT"), errors.body("TIMEOUT", f"{e}; nothing was applied")) from None
@@ -212,13 +216,65 @@ class SiteGateway:
                     result = apply()
                     applied = True
             finally:                       # recorded even when the upstream write fails (applied=False)
-                self.worker.call(core.record, d, applied=applied, audit=self.audit)
+                d = self._record(d, applied, _judge, current, extra)
             self.decisions.append(d)
             if self.accounts.note(person, d.verdict, p.at):
                 self._suspend_record(person, self.accounts.suspended[person], p.at)
             if d.verdict in ("HOLD", "BLOCK"):
                 self.held[d.evaluation_id] = (d, apply)
             return d, result
+
+    def _record(self, d: core.Decision, applied: bool, judge, current, extra) -> core.Decision:
+        """Record a decision. If the graph moved between the decision and a write that reached a controller (an
+        inventory update made outside the gateway can still do that), the change is judged again on the graph as
+        it is now and recorded in the same graph call, so nothing can move in between. If the new verdict no
+        longer allows it, the write is undone at once and the caller is told: a controller change is never left
+        out of the graph."""
+        try:
+            self.worker.call(core.record, d, applied=applied, audit=self.audit)
+            return d
+        except core.StaleDecision as stale:
+            if not applied:
+                raise
+
+            def again(conn):
+                d2 = judge(conn)
+                if d2.verdict == "ALLOW":
+                    core.record(conn, d2, applied=True, audit=self.audit)
+                return d2
+            d2 = self.worker.call(again)
+            if d2.verdict == "ALLOW":
+                return d2
+            restored = self._undo(d2.proposal, current, extra)
+            self.worker.call(core.record, d2, applied=False, audit=self.audit,
+                             change_status="undone" if restored else "applied_unrecorded")
+            self.decisions.append(d2)
+            raise Refused(errors.http("CONFLICT"), errors.body(
+                "CONFLICT", f"the graph changed while this change was being applied ({stale}); judged again: "
+                f"{d2.verdict}: {d2.headline}. " + (
+                    "The previous value was restored; nothing changed." if restored else
+                    "It could not be undone here; the watchdog will restore the approved value."),
+                evaluation=d2.evaluation_id)) from None
+
+    def _undo(self, p: core.Proposal, current, extra) -> bool:
+        """Write back what a unit held before an allowed write, for writes of controller parameters."""
+        if p.op == "restore_config":
+            before = {u: (extra.get("current") or {}).get(u) for u in (p.params.get("values") or {})}
+        elif p.unit and current is not None and p.op not in ("start_defrost",):
+            before = {p.unit: current}
+        else:
+            return False
+        try:
+            for unit, cfg in before.items():
+                if cfg is None:
+                    return False
+                fields = (p.params.get("values") or {}).get(unit, {}) if p.op == "restore_config" else p.params
+                old = {k: getattr(cfg, k) for k in fields if hasattr(cfg, k)}
+                if not old or self._up("POST", f"/api/units/{unit}/params", old)[0] != 200:
+                    return False
+            return True
+        except Exception:              # an unreachable controller: the watchdog restores it on its next poll
+            return False
 
     def approve(self, evaluation: str, approver: str, reason: str) -> dict:
         """One approval; applies the held change when enough independent approvers have signed."""
@@ -253,8 +309,26 @@ class SiteGateway:
                 fresh = self.worker.call(lambda c: c.execute(core.Q_REV).fetchall()[0]["rev"]) == d.rev
                 if not fresh:
                     raise core.StaleDecision("the graph changed since this decision; submit the change again")
+                p = d.proposal
+                units = list(p.params.get("values") or {}) if p.op == "restore_config" else [p.unit] if p.unit else []
+                try:
+                    before = {u: self.read_config(u) for u in units if u in self.address_of}
+                except Exception as e:     # can't undo what we can't read: don't apply
+                    raise Refused(errors.http("GUARD_UNAVAILABLE"), errors.body(
+                        "GUARD_UNAVAILABLE", f"the guard could not read the controller ({type(e).__name__}); "
+                        "nothing was applied")) from None
                 result = apply()
-                r["evaluation"] = self.worker.call(core.apply_approved, d, self.audit, at)
+                try:
+                    r["evaluation"] = self.worker.call(core.apply_approved, d, self.audit, at)
+                except core.StaleDecision as stale:   # the graph moved while the write was in flight
+                    restored = self._undo(p, before.get(p.unit), {"current": before})
+                    self.worker.call(core.record, d, applied=False, audit=self.audit,
+                                     change_status="undone" if restored else "applied_unrecorded")
+                    del self.held[evaluation]
+                    raise core.StaleDecision(
+                        f"the graph changed while the approved change was being applied ({stale}); " + (
+                            "it was undone, submit it again" if restored else
+                            "it could not be undone here; the watchdog will restore the approved value")) from None
                 r["result"] = result
                 del self.held[evaluation]
             return r
@@ -485,9 +559,11 @@ class Gateway:
     def __init__(self, fleet, worker: GraphWorker, passwords: dict[str, str], devices: dict, **kw):
         self.sites = {}
         self.accounts = kw.pop("accounts", None) or Accounts(passwords)     # shared: probing one store suspends everywhere
+        self.lock = threading.RLock()       # shared: one graph revision, so one decide -> apply -> record at a time
         for sid, site in fleet.sites.items():
             user, pw = next(iter(devices[sid]["supervisor"]["users"].items()))
-            self.sites[sid] = SiteGateway(sid, site.urls, (user, pw), worker, passwords, accounts=self.accounts, **kw)
+            self.sites[sid] = SiteGateway(sid, site.urls, (user, pw), worker, passwords, accounts=self.accounts,
+                                          change_lock=self.lock, **kw)
 
     def start(self) -> "Gateway":
         for g in self.sites.values():

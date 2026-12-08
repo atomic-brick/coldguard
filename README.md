@@ -197,7 +197,7 @@ against are real and cited in the graph (for example the EDQM blood guide's 2–
     the grid or the evaluation.
 - **Every Relate release** ([docs/RELATE_VERSIONS.md](docs/RELATE_VERSIONS.md)). 1.0.0 to 1.5.0 give the same
   609 decisions, the same evaluation and 117/117 tests (the suite had 117 tests when the matrix ran; it has
-  173 now).
+  177 now).
 - **Real controller software** ([plc/](plc/)), optional. Unit U07 also runs on an unmodified OpenPLC Runtime v3
   with our Structured Text program. The gateway blocks the attack and the watchdog reverts a write made straight
   to the PLC. OpenPLC v3 "has reached End of Life and is no longer maintained" (its README); we pin the last

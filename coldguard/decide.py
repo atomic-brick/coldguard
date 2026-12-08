@@ -571,13 +571,15 @@ def write_evaluation(conn, audit, *, verdict: str, status: str, headline: str, d
     return ev
 
 
-def record(conn, d: Decision, *, applied: bool, audit=None) -> str:
-    """Write the Change and its Evaluation. Refuses if the graph changed since the decision was made."""
+def record(conn, d: Decision, *, applied: bool, audit=None, change_status: str | None = None) -> str:
+    """Write the Change and its Evaluation. An applied change is refused if the graph changed since the decision
+    was made. A change that was not applied changes no state, so it is recorded as decided (`change_status`
+    overrides the Change's status, e.g. 'undone')."""
     p = d.proposal
     conn.autocommit = False
     try:
         rev = _rows(conn, Q_REV)[0]["rev"]
-        if rev != d.rev:
+        if applied and rev != d.rev:
             raise StaleDecision(f"graph revision moved {d.rev} -> {rev}; decide again")
         incident = None
         if any(c.id == "C6" and c.outcome == "RED" for c in d.checks):
@@ -586,7 +588,8 @@ def record(conn, d: Decision, *, applied: bool, audit=None) -> str:
         props = {k: v for k, v in p.params.items() if isinstance(v, (int, float))} if applied else None
         ev = write_evaluation(
             conn, audit, verdict=d.verdict, status=d.status, headline=d.headline, detail=d.to_dict(), at=p.at,
-            op=p.op, params=p.params, source=p.source, change_status="applied" if applied else d.verdict.lower(),
+            op=p.op, params=p.params, source=p.source,
+            change_status=change_status or ("applied" if applied else d.verdict.lower()),
             person=p.person, unit=p.unit, site=p.site,
             cites=[n for c in d.checks for path in c.paths for n in path], apply_props=props, incident=incident)
         if applied:

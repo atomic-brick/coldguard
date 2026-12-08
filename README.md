@@ -221,7 +221,7 @@ range allows it; the graph, which knows the flow and who drinks the water, block
 ## Optional, experimental: automation that changes setpoints
 
 Researchers have tested letting software raise display-case setpoints to save energy: "During the energy
-event, the algorithm can increase the setpoint to shed load" ([Wheeler et al., ACEEE 2026](https://www.aceee.org/wp-content/uploads/2026/10/efficient-refrigerated-display-cases-can-they-flex.pdf), a lab study of
+event, the algorithm can increase the setpoint to shed load" ([Wheeler et al., ACEEE 2022](https://www.aceee.org/wp-content/uploads/2026/10/efficient-refrigerated-display-cases-can-they-flex.pdf), a lab study of
 one case). Store owners have been wary of it. In an NREL/BPA field test, "Store owners are reluctant to allow MT
 case set point changes" ([Deru et al., ACEEE 2016](https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf)): medium-temperature cases were left out because "these
 products have a narrow temperature range between freezing on the low end and spoilage at the high end".

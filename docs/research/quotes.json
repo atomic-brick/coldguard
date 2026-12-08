@@ -35,14 +35,14 @@
   {
    "id": "dr-algorithm-raises-setpoint",
    "claim": "A demand-response control algorithm raises a display case's setpoint during an energy event (lab study, one case)",
-   "source": "Wheeler, Ghatpande, Faramarzi, Bulk (NREL) and Catano Montoya et al. (Emerson), Efficient Refrigerated Display Cases: Can They Flex Their Power?, ACEEE 2026",
+   "source": "Wheeler, Ghatpande, Faramarzi, Bulk (NREL) and Catano Montoya et al. (Emerson), Efficient Refrigerated Display Cases: Can They Flex Their Power?, ACEEE 2022",
    "url": "https://www.aceee.org/wp-content/uploads/2026/10/efficient-refrigerated-display-cases-can-they-flex.pdf",
    "quote": "During the energy event, the algorithm can increase the setpoint to shed load"
   },
   {
    "id": "dr-owner-concern",
    "claim": "Medium-temperature cases were left out of the earlier field test because of the owner's concern",
-   "source": "Wheeler et al., ACEEE 2026",
+   "source": "Wheeler et al., ACEEE 2022",
    "url": "https://www.aceee.org/wp-content/uploads/2026/10/efficient-refrigerated-display-cases-can-they-flex.pdf",
    "page": 1,
    "quote": "not used due to concern from the supermarket owner and lack of control capabilities"

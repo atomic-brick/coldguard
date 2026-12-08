@@ -18,6 +18,7 @@ so a decision made against stale state is refused rather than applied.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
@@ -324,6 +325,8 @@ def _ring2(p: Proposal, model: str, unit) -> Check:
             continue          # site operations: the gateway validates their fields before building a proposal
         if not isinstance(value, (int, float)) or isinstance(value, bool):
             return Check("R2", "RED", f"{name}={value!r} is not a number")
+        if not math.isfinite(value):          # NaN compares false with every limit, so it could slip past them
+            return Check("R2", "RED", f"{name}={value!r} is not a finite number")
         if spec is None:
             continue
         if name == "setpoint_c":
@@ -441,7 +444,7 @@ def _alarm_integrity(p: Proposal, current: Config | None, extra: dict) -> Check:
     if p.op == "set_alarm_notify":
         notify = {**extra.get("notify", {}), **q}
         if not notify.get("enabled", True) or not notify.get("recipients", ["?"]):
-            return Check("AI", "RED", "switches alarm notification off (the 2026 attacks silenced alarms first)")
+            return Check("AI", "RED", "switches alarm notification off")
         return Check("AI", "AMBER", "alarm notification change needs two approvers")
     if current is None:
         return Check("AI", "AMBER", "controller configuration unavailable")

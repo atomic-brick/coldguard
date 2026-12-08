@@ -15,6 +15,10 @@ independent sensor (a separate device and path), and compares both with the grap
   excursion      the sensor shows air above a held batch's limit for 3 polls in a row (not during or just after
                  a defrost) -> ESCALATE with the batch path.
   slow drift     one-sided CUSUM on (sensor - setpoint - diff/2) -> ESCALATE (Urbina et al. 2016).
+  too cold       air below a held batch's minimum for 3 polls in a row -> ESCALATE (freezing harms too).
+  stuck defrost  "defrost" is trusted only for the unit's approved defrost_max_min + drip + one poll; past that
+                 -> ESCALATE and the excursion checks run again.
+  unreadable     a controller that can't be read -> ESCALATE for that unit; the rest of the poll goes on.
 
 Units without an independent sensor are listed as unverifiable: for them only drift can be caught.
 """
@@ -41,6 +45,8 @@ EXCURSION_POLLS = 3        # air must stay above the limit this many polls in a 
                            # own alarm delay: normal thermostat cycling touches the limit for a minute or two
 RECOVERY_MAX_MIN = 180     # after a defrost the air is warm while the case recovers; that isn't an excursion or
                            # drift. Recovery ends when the air is back in its band, or after this long at most.
+DRIP_ALLOW_MIN = 10        # drip time isn't a register the watchdog can read; 10 min is our allowance, not a vendor value
+POLL_SLACK_MIN = 5         # one poll interval: "defrost" is trusted up to defrost_max_min + drip + one poll
 INT_PARAMS = ("defrost_interval_min", "defrost_max_min", "alarm_delay_min", "comp_min_off_min")
 
 Q_SITE_UNITS = """
@@ -70,6 +76,8 @@ class Watchdog:
         self.over: dict[str, int] = {}
         self.under: dict[str, int] = {}
         self.recovering: dict[str, datetime] = {}       # unit -> when its last defrost ended
+        self.defrost_since: dict[str, datetime] = {}    # unit -> first poll that saw it in defrost/drip
+        self.cold: dict[str, int] = {}                  # unit -> polls in a row below a held batch's minimum
         self.notify_ok: dict[str, dict] = {}            # site -> alarm-notification settings as last approved
         self.supervisor_down: set[str] = set()
         self._sup_tokens: dict[str, str] = {}
@@ -185,10 +193,19 @@ class Watchdog:
             try:
                 for u in self._units(site):
                     unit, addr, props = u["unit"], u["address"], u["props"]
-                    cfg = _to_config(m.read_holding(addr, 0, len(CONFIG_REGS)))
-                    air_raw, state_code, _alarm, _comp = m.read_holding(addr, 100, 4)
-                    reported = decode(BY_NAME["reported_air_c"], air_raw)
-                    state = STATES[state_code]
+                    try:
+                        cfg = _to_config(m.read_holding(addr, 0, len(CONFIG_REGS)))
+                        air_raw, state_code, _alarm, _comp = m.read_holding(addr, 100, 4)
+                        reported = decode(BY_NAME["reported_air_c"], air_raw)
+                        state = STATES[state_code]
+                    except (ModbusError, OSError, ValueError, KeyError, IndexError) as e:
+                        # one unreadable controller is an incident for that unit, never the end of the whole poll
+                        events += self._unreadable(site, unit, at, e)
+                        if isinstance(e, OSError):          # the connection may be gone: open a new one
+                            m.close()
+                            m = self._mb(site)
+                        continue
+                    self.flagged.discard((unit, "unreadable"))
                     truth = sensors.get(u["sensor"], {}).get("air_c") if u["sensor"] else None
                     observed[unit] = {"state": state, "temp_c": truth if truth is not None else reported,
                                       "prev_state": props.get("state")}
@@ -199,11 +216,21 @@ class Watchdog:
                     expected_sp = props.get("setpoint_c", cfg["setpoint_c"])
                     air = truth if truth is not None else reported
                     if state in ("defrost", "drip"):
-                        self.recovering[unit] = at
+                        # trust "defrost" only as long as the unit's own approved defrost can last
+                        started = self.defrost_since.setdefault(unit, at)
+                        limit = float(props.get("defrost_max_min") or cfg["defrost_max_min"]) + DRIP_ALLOW_MIN + POLL_SLACK_MIN
+                        if at - started > timedelta(minutes=limit):
+                            events += self._stuck_defrost(site, unit, state, started, limit, at)
+                            self.recovering.pop(unit, None)
+                        else:
+                            self.recovering[unit] = at
                     elif unit in self.recovering and (
                             air <= expected_sp + props.get("diff_c", 2.0) / 2 + 0.5
                             or at - self.recovering[unit] >= timedelta(minutes=RECOVERY_MAX_MIN)):
                         del self.recovering[unit]
+                    if state not in ("defrost", "drip"):
+                        self.defrost_since.pop(unit, None)
+                        self.flagged.discard((unit, "stuck_defrost"))
                     if truth is not None:
                         events += self._dov(site, unit, reported, truth, at)
                         if unit not in self.recovering:
@@ -212,6 +239,7 @@ class Watchdog:
                         # air rises in every defrost and stays warm while the case recovers
                         events += self._excursion(site, unit, truth if truth is not None else reported, at,
                                                   trusted=truth is not None)
+                    events += self._too_cold(site, unit, air, at, trusted=truth is not None)
             finally:
                 m.close()
 
@@ -323,6 +351,48 @@ class Watchdog:
                             {"checks": [{"id": "C1", "outcome": "RED", "reason": headline,
                                          "paths": [core.contents_path(x, unit) for x in over]}]},
                             f"INC-{unit}-excursion")]
+
+    def _too_cold(self, site, unit, air, at, *, trusted: bool) -> list[dict]:
+        """Freezing harms red cells and vaccines as surely as warming: air below a held batch's minimum, for
+        EXCURSION_POLLS polls in a row, is an excursion too."""
+        rows = self.worker.call(core.contents, unit)
+        under = [r for r in rows if r["min_c"] is not None and air < r["min_c"] - (r["tol_c"] or 0)]
+        if not under:
+            self.cold[unit] = 0
+            self.flagged.discard((unit, "too_cold"))
+            return []
+        self.cold[unit] = self.cold.get(unit, 0) + 1
+        if self.cold[unit] < EXCURSION_POLLS or (unit, "too_cold") in self.flagged:
+            return []
+        self.flagged.add((unit, "too_cold"))
+        r = under[0]
+        source = "independent sensor" if trusted else "controller's own reading, unverified: no independent sensor"
+        headline = (f"{unit}: air {air:.1f}°C ({source}) is below {r['requirement']} min {r['min_c']:g}°C "
+                    f"for {r['batch']} {r['product']}: too cold")
+        return [self._write(site, unit, "ESCALATE", headline, at, "excursion_cold", {"air_c": air},
+                            {"checks": [{"id": "C1", "outcome": "RED", "reason": headline,
+                                         "paths": [core.contents_path(x, unit) for x in under]}]},
+                            f"INC-{unit}-cold")]
+
+    def _stuck_defrost(self, site, unit, state, started, limit, at) -> list[dict]:
+        """A unit that stays in defrost longer than its own approved defrost can last is faulty or lying; its
+        temperature is checked again from here on."""
+        if (unit, "stuck_defrost") in self.flagged:
+            return []
+        self.flagged.add((unit, "stuck_defrost"))
+        mins = (at - started).total_seconds() / 60
+        headline = (f"{unit}: reported {state} for {mins:.0f} min, longer than its approved defrost can last "
+                    f"({limit:g} min): stuck or lying; temperature checks resume")
+        return [self._write(site, unit, "ESCALATE", headline, at, "stuck_defrost",
+                            {"state": state, "minutes": round(mins)}, self._contents(unit), f"INC-{unit}-defrost")]
+
+    def _unreadable(self, site, unit, at, e: Exception) -> list[dict]:
+        if (unit, "unreadable") in self.flagged:
+            return []
+        self.flagged.add((unit, "unreadable"))
+        headline = f"{unit}: the controller can't be read ({type(e).__name__}: {e}); its state is unknown"
+        return [self._write(site, unit, "ESCALATE", headline, at, "unreadable", {"error": str(e)[:200]},
+                            self._contents(unit), f"INC-{unit}-unreadable")]
 
     def _contents(self, unit) -> dict:
         rows = self.worker.call(core.contents, unit)

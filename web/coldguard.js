@@ -51,8 +51,8 @@ export function decide(db, bundle, { person, unit, setpoint_c, ablate = [] }) {
   const sup = query(db, Q.Q_SITE_MODEL, { site });
 
   // R2: field ranges (the operation is on both models' allow-lists)
-  if (typeof setpoint_c !== "number" || Number.isNaN(setpoint_c)) {
-    d.checks.push(check("R2", "RED", `setpoint_c=${setpoint_c} is not a number`));
+  if (typeof setpoint_c !== "number" || !Number.isFinite(setpoint_c)) {
+    d.checks.push(check("R2", "RED", `setpoint_c=${setpoint_c} is not a finite number`));
     return finish();
   }
   if (setpoint_c >= model.setpoint_max) {

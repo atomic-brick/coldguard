@@ -17,6 +17,7 @@ limits and its time to harm are withheld.
 
 from __future__ import annotations
 
+import math
 import threading
 from datetime import datetime
 from http.server import ThreadingHTTPServer
@@ -133,6 +134,11 @@ class SiteGateway:
         self.accounts.clear(person)
         return {"cleared": person, "by": by, "path": path[0]["path"]}
 
+    def may_see_evidence(self, person: str) -> bool:
+        """Listing decisions shows their evidence only to a person with an authority path at this site."""
+        return bool(self.worker.call(lambda c: c.execute(core.Q_ANY_AUTHORITY, {
+            "site": self.site, "person": person, "today": self.clock().date().isoformat()}).fetchall()))
+
     def _suspend_record(self, person: str, why: str, at: datetime) -> None:
         def _rec(conn):
             conn.execute("CREATE (:Incident {id: $id, kind: 'probing', person: $person, site: $site, at: datetime($at), "
@@ -173,7 +179,12 @@ class SiteGateway:
                 raise Refused(errors.http("GUARD_UNAVAILABLE"), errors.body(
                     "GUARD_UNAVAILABLE", f"ColdGuard is in its fail-safe state ({self.failsafe}); no change is "
                     "applied and the controllers keep their last approved settings"))
-            current = self.read_config(unit) if unit in self.address_of else None
+            try:
+                current = self.read_config(unit) if unit in self.address_of else None
+            except Exception as e:                    # an unreadable controller is a refusal, never a dropped call
+                raise Refused(errors.http("GUARD_UNAVAILABLE"), errors.body(
+                    "GUARD_UNAVAILABLE", f"the guard could not read {unit}'s controller ({type(e).__name__}); "
+                    "nothing was applied")) from None
             extra = {}
             if op == "set_alarm_notify":
                 extra["notify"] = self._up("GET", "/api/notify")[1]
@@ -208,6 +219,14 @@ class SiteGateway:
         with self.lock:
             if evaluation not in self.held:
                 raise core.NotApproved(f"no held change {evaluation} at {self.site}")
+            if self.failsafe:                         # fail closed: approvals don't apply anything either
+                raise Refused(errors.http("GUARD_UNAVAILABLE"), errors.body(
+                    "GUARD_UNAVAILABLE", f"ColdGuard is in its fail-safe state ({self.failsafe}); no approval is "
+                    "accepted until a person clears it"))
+            if approver in self.accounts.suspended:   # a suspended account can't approve either
+                raise Refused(errors.http("SUSPENDED"), errors.body(
+                    "SUSPENDED", f"{approver} is suspended ({self.accounts.suspended[approver]}); another person "
+                    "with authority at this site must clear it"))
             d, apply = self.held[evaluation]
             at = self.clock()
 
@@ -296,13 +315,16 @@ def _handler(gw: SiteGateway):
             if path == "/api/info":
                 status, body = gw._up("GET", path)
                 return self._send(status, {**(body or {}), "guarded_by": "ColdGuard gateway"})
-            if not self._person():
+            person = self._person()
+            if not person:
                 return
-            if path == "/api/coldguard/held":
-                return self._send(200, [{"evaluation": k, "verdict": d.verdict, "headline": d.headline,
-                                         "needed": core.approvers_needed(d)} for k, (d, _) in gw.held.items()])
-            if path == "/api/coldguard/decisions":
-                return self._send(200, [d.to_dict() for d in gw.decisions])
+            if path in ("/api/coldguard/held", "/api/coldguard/decisions"):
+                full = gw.may_see_evidence(person)
+                if path == "/api/coldguard/held":
+                    return self._send(200, [{"evaluation": k, "verdict": d.verdict,
+                                             "headline": d.headline if full else WITHHELD,
+                                             "needed": core.approvers_needed(d)} for k, (d, _) in gw.held.items()])
+                return self._send(200, [d.to_dict() if full else withheld_view(d) for d in gw.decisions])
             if _known_read(gw, path):            # reads are allow-listed too: a GET can have side effects
                 status, body = gw._up("GET", path)
                 return self._send(status, body)
@@ -322,6 +344,8 @@ def _handler(gw: SiteGateway):
                     r = gw.approve(str(body.get("evaluation", "")), person, str(body.get("reason", "")))
                 except (core.NotApproved, core.StaleDecision) as e:
                     return self._send(errors.http("CONFLICT"), errors.body("CONFLICT", str(e)))
+                except Refused as e:
+                    return self._send(e.status, e.body)
                 return self._send(200, r)
             if parts == ["api", "coldguard", "unsuspend"]:
                 try:
@@ -368,6 +392,18 @@ def client_view(d: core.Decision) -> dict:
             "withheld": "no authority path for this change, so the unit's contents, limits and time to harm are not shown"}
 
 
+WITHHELD = "withheld: no authority path at this site, so contents, limits and time to harm are not shown"
+
+
+def withheld_view(d: core.Decision) -> dict:
+    """A decision as listed to a person with no authority path at the site: the verdict and the check outcomes,
+    but none of the evidence (the unit's contents, its limits, time to harm, or anyone's authority paths)."""
+    return {**d.to_dict(), "headline": WITHHELD,
+            "checks": [{"id": c.id, "name": c.name, "outcome": c.outcome, "reason": "withheld", "paths": []}
+                       for c in d.checks],
+            "findings": [], "allowed": {}, "time_to_harm": [], "withheld": WITHHELD}
+
+
 READS = {("api", "units"), ("api", "history"), ("api", "events"), ("api", "notify"), ("api", "users")}
 
 
@@ -384,6 +420,8 @@ def _num(v) -> float:
         return float(v)
     if not isinstance(v, (int, float)):
         raise ValueError(f"{v!r} is not a number")
+    if not math.isfinite(v):                  # Python's json accepts NaN and Infinity; a controller must never get one
+        raise ValueError(f"{v!r} is not a finite number")
     return float(v)
 
 

@@ -88,7 +88,7 @@ allowed (`python -m coldguard scene restock`).
 | `python -m coldguard scene restock` | the limit moves with the stock | `decide.py` `restock` |
 | `python -m coldguard scene bypass` | a change made around the gateway is reverted; the watchdog escalates and stops fighting after repeated reverts | `coldguard/watchdog.py` |
 | `python -m coldguard scene lying` | compromised firmware reports 4°C; an independent sensor reads 7°C; flagged | `watchdog.py` |
-| `python -m coldguard scene approvals` | a HOLD approved by someone else; break-glass needs a reason and two approvers with disjoint authority paths | `decide.py` `approve` |
+| `python -m coldguard scene approvals` | a HOLD approved by someone else; break-glass needs a reason and two approvers with disjoint authority paths, and never supplies authority the requester lacks | `decide.py` `approve` |
 | `python -m coldguard scene demand-response` | optional, experimental: a scripted demand-response service (no AI) acting for store manager P2 raises case setpoints. It reads a limits-only store over read-only MCP; milk 5°C is blocked and it backs off to 4°C; a defrost it wasn't delegated is blocked; outside the window it is held; after its delegation expires it is blocked | `coldguard/scenes.py` `demand_response`, `coldguard/agent.py` |
 | `python -m coldguard scene guard-update` | ColdGuard's own release 1.1 drops the shared-rack check: held, with the exposed batches listed; a broken 1.2 fails its self-test and rolls back | `coldguard/guardupdate.py` |
 | `python -m coldguard scene failsafe` | the graph hangs, the heartbeat misses, every gateway refuses with 503 until a person clears it | `coldguard/selfwatch.py` |

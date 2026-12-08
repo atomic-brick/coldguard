@@ -253,6 +253,9 @@ def decide(conn, p: Proposal, *, current: Config | None = None, ablate: frozense
         conn.rollback()
         conn.autocommit = True
 
+    if p.op == "restore_config":
+        d.checks.extend(_restore_checks(conn, p, extra, ablate))
+
     if risk == "RED" and not any(c.id == "AI" for c in d.checks):
         d.checks.append(_red_op(p))
 
@@ -262,6 +265,44 @@ def decide(conn, p: Proposal, *, current: Config | None = None, ablate: frozense
         d.findings.append(Check("C9", "INFO", "the supervisor is reachable without passing the gateway, so "
                                 "changes can bypass ColdGuard (the watchdog is the backstop)", [bypass[0]["path"]]))
     return _finish(d)
+
+
+RESTORE_JUDGED = ("R2", "C1", "C2", "C10", "AI")   # per-unit checks; authority, window and fleet are the restore's own
+
+
+def restore_values(p: Proposal) -> dict:
+    """The numeric values a restore_config would write, per unit: {unit: {register: value}}."""
+    return {u: {k: v for k, v in vals.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
+            for u, vals in (p.params.get("values") or {}).items()}
+
+
+def _restore_checks(conn, p: Proposal, extra, ablate) -> list[Check]:
+    """A restore writes many units at once. Judge each unit's values as the single-unit operations they amount
+    to (grouped by register), so a bulk load can't skip the contents check or the field ranges."""
+    raw = p.params.get("values") or {}
+    out = []
+    for unit, vals in sorted(raw.items()):
+        groups: dict[str, dict] = {}
+        for name, value in vals.items():
+            reg = REGISTERS.get(name)
+            if reg is None or reg.operation in (None, "start_defrost"):
+                out.append(Check("R2", "RED", f"{unit}: {name} can't be restored"))
+                continue
+            groups.setdefault(reg.operation, {})[name] = value
+        for op, sub in sorted(groups.items()):
+            live = (extra or {}).get("current", {}).get(unit)
+            sd = decide(conn, Proposal(p.person, op, p.site, unit, sub, p.at, source=p.source), current=live,
+                        extra=extra, ablate=frozenset(ablate) | {"authority", "fleet", "window"})
+            out += [Check(c.id, c.outcome, f"{unit}: {c.reason}", c.paths) for c in sd.checks
+                    if c.id in RESTORE_JUDGED]
+    if not raw:
+        out.append(Check("R2", "RED", "a restore must carry the values it writes, so they can be judged"))
+    return out
+
+
+def _apply_restore(conn, p: Proposal) -> None:
+    for unit, props in restore_values(p).items():
+        conn.execute("MATCH (u:Unit {id: $unit}) SET u += $props", {"unit": unit, "props": props})
 
 
 def _no_authority(conn, p: Proposal) -> str:
@@ -549,6 +590,8 @@ def record(conn, d: Decision, *, applied: bool, audit=None) -> str:
             person=p.person, unit=p.unit, site=p.site,
             cites=[n for c in d.checks for path in c.paths for n in path], apply_props=props, incident=incident)
         if applied:
+            if p.op == "restore_config":
+                _apply_restore(conn, p)
             conn.execute("MATCH (m:Meta {id: 'graph'}) SET m.rev = m.rev + 1")
         conn.commit()
     except BaseException:
@@ -589,6 +632,11 @@ def approve(conn, d: Decision, approver: str, reason: str, at: datetime) -> dict
         raise NotApproved("nothing to approve: the change was allowed")
     if d.verdict == "BLOCK" and not reason.strip():
         raise NotApproved("break-glass needs a written reason")
+    if any(c.id == "C5" and c.outcome == "RED" for c in d.checks):
+        # break-glass overrides a safety verdict, never missing authority: approvers would otherwise lend
+        # their authority to a requester who has none (an outsider, a stolen login, an expired delegation)
+        raise NotApproved(f"{p.person} has no authority for {p.op} at {p.site}; approvals can't supply it. "
+                          "A person with authority must submit the change themselves")
     requester_chain = {n for c in d.checks if c.id == "C5" for path in c.paths for n in path[:-2]} | {p.person}
     if approver in requester_chain:
         raise NotApproved(f"{approver} is on the requester's own authority path and can't approve it")
@@ -633,6 +681,8 @@ def apply_approved(conn, d: Decision, audit, at: datetime) -> str:
                               at=at, op=p.op, params=p.params, source=p.source, change_status="applied",
                               person=p.person, unit=p.unit, site=p.site, cites=by + [d.evaluation_id],
                               apply_props=props)
+        if p.op == "restore_config":
+            _apply_restore(conn, p)
         conn.execute("MATCH (:Evaluation {id: $ev})-[:OF]->(c:Change) SET c.status = 'approved' "
                      "WITH 1 AS x MATCH (m:Meta {id: 'graph'}) SET m.rev = m.rev + 1", {"ev": d.evaluation_id})
         conn.commit()

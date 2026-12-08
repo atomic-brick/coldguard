@@ -6,6 +6,8 @@
 4 NaN / Infinity passed JSON parsing; NaN reached a controller and crashed the watchdog's poll
 5 the watchdog never flagged a unit running too cold
 6 a controller stuck in (or lying about) defrost switched the temperature checks off indefinitely
+N1 two approvers could break-glass a change from a requester with no authority at the site
+7 a restore_config skipped the contents check and field ranges, and an approved restore was reverted
 """
 
 from datetime import datetime
@@ -91,6 +93,72 @@ def test_non_finite_numbers_are_refused_at_the_gateway(env, body):
     s, r = call("POST", h1.urls["supervisor"] + "/api/units/U07/params", body, login(h1, scenes.STOLEN))
     assert s == 400 and "finite" in r["error"]
     assert fleet.sites["H1"].units["U07"].cfg.alarm_high_c == 6.0
+
+
+def test_break_glass_cannot_supply_a_requesters_missing_authority(env):
+    fleet, gw, _ = env
+    h1 = gw.sites["H1"]
+    url = h1.urls["supervisor"]
+    p2 = login(h1, ("P2", "demo-p2"))           # store manager at S2: no authority at H1
+    _, b = call("POST", url + "/api/units/U07/params", {"setpoint_c": 4.5}, p2)   # harmless value: only C5 fails
+    assert b["verdict"] == "BLOCK"
+    for who in (("P5", "demo-p5"), scenes.STOLEN):
+        s, r = call("POST", url + "/api/coldguard/approve", {"evaluation": b["evaluation"], "reason": "urgent"},
+                    login(h1, who))
+        assert s == 409 and "approvals can't supply it" in r["error"]
+    assert setpoint(fleet) == 4.0
+
+
+def test_break_glass_still_overrides_a_safety_block_for_a_requester_with_authority():
+    from coldguard import graphio, store
+    import tempfile
+    from pathlib import Path
+    from coldguard.sim.emulator import make_controller
+    conn = graphio.connect(Path(tempfile.mkdtemp()) / "s")
+    graphio.load_seed(conn, store.SEED.read_text(encoding="utf-8"))
+    cfg = make_controller({"unit_id": "x", "address": 1, "kind": "blood_fridge", "model": "EKC 202 (emulated)",
+                           "setpoint_c": 4.0}).cfg
+    d = core.decide(conn, core.Proposal("P3", "set_setpoint", "H1", "U07", {"setpoint_c": 12.0}, scenes.SCENE_TIME),
+                    current=cfg)
+    assert d.verdict == "BLOCK" and next(c for c in d.checks if c.id == "C5").outcome == "GREEN"
+    core.record(conn, d, applied=False)
+    core.approve(conn, d, "P5", "moved to BF-2", scenes.SCENE_TIME)
+    assert core.approve(conn, d, "P4", "moved to BF-2", scenes.SCENE_TIME)["complete"]
+    conn.close()
+
+
+GRANT_RESTORE = ("MATCH (:Role {name: 'security_lead'})-[m:MAY_CHANGE]->(:Store {id: 'H1'}) "
+                 "SET m.ops = m.ops + ['restore_config'] "
+                 "WITH 1 AS x MATCH (g:Meta {id: 'graph'}) SET g.rev = g.rev + 1")
+
+
+def test_a_restore_is_judged_by_the_contents_of_each_unit_it_writes(env):
+    env.worker.call(lambda c: c.execute(GRANT_RESTORE))     # no demo role may restore; grant one here
+    h1 = env.gw.sites["H1"]
+    s, b = call("POST", h1.urls["supervisor"] + "/api/config/restore", {"units": {"U07": {"setpoint_c": 20}}},
+                login(h1, ("P5", "demo-p5")))
+    assert s == 403 and b["verdict"] == "BLOCK"
+    c1 = [c for c in b["checks"] if c["id"] == "C1"]
+    assert c1 and c1[0]["outcome"] == "RED" and "Red cell concentrate" in c1[0]["reason"]
+    assert setpoint(env.fleet) == 4.0
+
+
+def test_an_approved_restore_is_kept_not_reverted(env):
+    env.worker.call(lambda c: c.execute(GRANT_RESTORE))
+    h1 = env.gw.sites["H1"]
+    url = h1.urls["supervisor"]
+    _, b = call("POST", url + "/api/config/restore", {"units": {"U07": {"setpoint_c": 4.5}}},
+                login(h1, ("P5", "demo-p5")))
+    assert b["verdict"] == "HOLD"
+    for who in (scenes.LAB_MANAGER, scenes.STOLEN):
+        s, _ = call("POST", url + "/api/coldguard/approve", {"evaluation": b["evaluation"], "reason": "restore"},
+                    login(h1, who))
+        assert s == 200
+    assert setpoint(env.fleet) == 4.5
+    events = []
+    for _ in range(6):
+        events += [e for e in env.poll(5) if e["unit"] == "U07"]
+    assert events == [] and setpoint(env.fleet) == 4.5
 
 
 def test_non_finite_numbers_are_red_in_the_decision_core():

@@ -179,13 +179,19 @@ class SiteGateway:
                 raise Refused(errors.http("GUARD_UNAVAILABLE"), errors.body(
                     "GUARD_UNAVAILABLE", f"ColdGuard is in its fail-safe state ({self.failsafe}); no change is "
                     "applied and the controllers keep their last approved settings"))
+            extra = {}
+            reading = unit
             try:
                 current = self.read_config(unit) if unit in self.address_of else None
+                if op == "restore_config":            # every unit a restore writes is judged on its live config
+                    extra["current"] = {}
+                    for reading in sorted(params.get("values") or {}):
+                        if reading in self.address_of:
+                            extra["current"][reading] = self.read_config(reading)
             except Exception as e:                    # an unreadable controller is a refusal, never a dropped call
                 raise Refused(errors.http("GUARD_UNAVAILABLE"), errors.body(
-                    "GUARD_UNAVAILABLE", f"the guard could not read {unit}'s controller ({type(e).__name__}); "
+                    "GUARD_UNAVAILABLE", f"the guard could not read {reading}'s controller ({type(e).__name__}); "
                     "nothing was applied")) from None
-            extra = {}
             if op == "set_alarm_notify":
                 extra["notify"] = self._up("GET", "/api/notify")[1]
             p = core.Proposal(person, op, self.site, unit, params, at=self.clock(), source=source)
@@ -460,7 +466,8 @@ def _parse(gw: SiteGateway, parts: list[str], body: dict):
         return "manage_users", None, {"user": clean["user"], "delete": bool(body.get("delete"))}, "/api/users", clean
     if parts == ["api", "config", "restore"]:
         units = {str(u): {k: _num(v) for k, v in cfg.items() if k in BY_NAME} for u, cfg in body["units"].items()}
-        return "restore_config", None, {"units": sorted(units)}, "/api/config/restore", {"units": units}
+        return ("restore_config", None, {"units": sorted(units), "values": units}, "/api/config/restore",
+                {"units": units})
     if parts == ["api", "firmware"]:
         clean = {"version": str(body["version"])}
         return "firmware_update", None, dict(clean), "/api/firmware", clean

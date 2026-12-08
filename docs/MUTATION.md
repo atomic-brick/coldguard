@@ -36,7 +36,10 @@ CRE, RER, RTT and CRC are XACML operators from that paper. BND and PLM are our o
 - **grid:** the 605-case decision grid and the demo scenes, whose verdicts the browser's separate JavaScript
   port reproduces. Caught 15.
 - **eval:** ColdGuard on the dev, held-out, adaptive and generated scenario sets, compared with the unmutated
-  code. Caught 17.
+  code. Caught 18.
+
+**Rerun on Dec 8** (after the second-source rule for stock): the same result, 46 of 48 caught and the same 2
+equivalent. One difference: the evaluation now also catches M19 (17 → 18 for eval).
 
 Some faults are caught by only one source: grid alone caught M25, and eval alone caught
 M30, M40, M44. Without those two sources, the test suite would have missed them.
@@ -96,7 +99,7 @@ catch more, never less. The 10 that survived the first run were rerun through al
 | M16 | RER | C4 removed | caught | caught | caught |
 | M17 | RER | the RED-operation rule removed | caught | – | caught |
 | M18 | RER | contents path removed (no unit holds anything) | caught | caught | caught |
-| M19 | RER | ring 2: the controller-ceiling setpoint rule removed | caught | caught | – |
+| M19 | RER | ring 2: the controller-ceiling setpoint rule removed | caught | caught | caught |
 | M20 | RER | C9 bypass finding removed | caught | – | – |
 | M21 | RER | allowed range ignores every lower limit | caught | caught | caught |
 | M22 | RTT | C5: a role's operation list is ignored | caught | – | – |

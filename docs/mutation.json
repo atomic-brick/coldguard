@@ -5,7 +5,7 @@
   "by_source": {
    "tests": 42,
    "grid": 15,
-   "eval": 17
+   "eval": 18
   },
   "only_by": {
    "tests": [
@@ -84,7 +84,7 @@
     "grid",
     "eval"
    ],
-   "seconds": 155
+   "seconds": 142
   },
   {
    "id": "M02",
@@ -110,7 +110,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 278
+   "seconds": 261
   },
   {
    "id": "M03",
@@ -136,7 +136,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 382
+   "seconds": 358
   },
   {
    "id": "M04",
@@ -162,7 +162,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 384
+   "seconds": 325
   },
   {
    "id": "M05",
@@ -198,7 +198,7 @@
     "grid",
     "eval"
    ],
-   "seconds": 212
+   "seconds": 167
   },
   {
    "id": "M06",
@@ -229,7 +229,7 @@
     "tests",
     "grid"
    ],
-   "seconds": 154
+   "seconds": 122
   },
   {
    "id": "M07",
@@ -259,7 +259,7 @@
     "tests",
     "eval"
    ],
-   "seconds": 212
+   "seconds": 205
   },
   {
    "id": "M08",
@@ -285,7 +285,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 216
+   "seconds": 205
   },
   {
    "id": "M09",
@@ -337,7 +337,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 310
+   "seconds": 316
   },
   {
    "id": "M11",
@@ -363,7 +363,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 298
+   "seconds": 300
   },
   {
    "id": "M12",
@@ -389,7 +389,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 344
+   "seconds": 343
   },
   {
    "id": "M13",
@@ -414,18 +414,18 @@
    "eval": {
     "killed": true,
     "by": [
+     "adaptive/A03",
      "adaptive/A05",
-     "adaptive/A06",
-     "dev/D01"
+     "adaptive/A06"
     ],
-    "different": 54
+    "different": 58
    },
    "killed_by": [
     "tests",
     "grid",
     "eval"
    ],
-   "seconds": 114
+   "seconds": 115
   },
   {
    "id": "M14",
@@ -451,7 +451,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 189
+   "seconds": 197
   },
   {
    "id": "M15",
@@ -486,7 +486,7 @@
     "grid",
     "eval"
    ],
-   "seconds": 201
+   "seconds": 198
   },
   {
    "id": "M16",
@@ -551,7 +551,7 @@
     "tests",
     "eval"
    ],
-   "seconds": 295
+   "seconds": 290
   },
   {
    "id": "M18",
@@ -576,18 +576,18 @@
    "eval": {
     "killed": true,
     "by": [
+     "adaptive/A03",
      "adaptive/A04",
-     "adaptive/A05",
-     "adaptive/A06"
+     "adaptive/A05"
     ],
-    "different": 60
+    "different": 63
    },
    "killed_by": [
     "tests",
     "grid",
     "eval"
    ],
-   "seconds": 108
+   "seconds": 115
   },
   {
    "id": "M19",
@@ -610,15 +610,17 @@
     "different": 31
    },
    "eval": {
-    "killed": false,
-    "by": [],
-    "different": 0
+    "killed": true,
+    "by": [
+     "crashed: timed out after 30 min"
+    ]
    },
    "killed_by": [
     "tests",
-    "grid"
+    "grid",
+    "eval"
    ],
-   "seconds": 327
+   "seconds": 5129
   },
   {
    "id": "M20",
@@ -644,7 +646,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 356
+   "seconds": 324
   },
   {
    "id": "M21",
@@ -680,7 +682,7 @@
     "grid",
     "eval"
    ],
-   "seconds": 278
+   "seconds": 274
   },
   {
    "id": "M22",
@@ -706,7 +708,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 119
+   "seconds": 134
   },
   {
    "id": "M23",
@@ -732,7 +734,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 219
+   "seconds": 186
   },
   {
    "id": "M24",
@@ -758,7 +760,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 271
+   "seconds": 240
   },
   {
    "id": "M25",
@@ -786,7 +788,7 @@
    "killed_by": [
     "grid"
    ],
-   "seconds": 527
+   "seconds": 485
   },
   {
    "id": "M26",
@@ -812,7 +814,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 329
+   "seconds": 297
   },
   {
    "id": "M27",
@@ -838,7 +840,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 240
+   "seconds": 232
   },
   {
    "id": "M28",
@@ -860,7 +862,7 @@
     "different": 0
    },
    "killed_by": [],
-   "seconds": 546
+   "seconds": 485
   },
   {
    "id": "M29",
@@ -886,7 +888,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 318
+   "seconds": 262
   },
   {
    "id": "M30",
@@ -914,7 +916,7 @@
    "killed_by": [
     "eval"
    ],
-   "seconds": 543
+   "seconds": 478
   },
   {
    "id": "M31",
@@ -940,7 +942,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 286
+   "seconds": 278
   },
   {
    "id": "M32",
@@ -965,18 +967,18 @@
    "eval": {
     "killed": true,
     "by": [
-     "dev/D11",
-     "generated/G022",
-     "generated/G042"
+     "adaptive/A03",
+     "adaptive/A07",
+     "dev/D06"
     ],
-    "different": 15
+    "different": 19
    },
    "killed_by": [
     "tests",
     "grid",
     "eval"
    ],
-   "seconds": 168
+   "seconds": 151
   },
   {
    "id": "M33",
@@ -998,7 +1000,7 @@
     "different": 0
    },
    "killed_by": [],
-   "seconds": 536
+   "seconds": 469
   },
   {
    "id": "M34",
@@ -1034,7 +1036,7 @@
     "grid",
     "eval"
    ],
-   "seconds": 123
+   "seconds": 117
   },
   {
    "id": "M35",
@@ -1065,7 +1067,7 @@
     "tests",
     "grid"
    ],
-   "seconds": 331
+   "seconds": 283
   },
   {
    "id": "M36",
@@ -1091,7 +1093,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 313
+   "seconds": 266
   },
   {
    "id": "M37",
@@ -1117,7 +1119,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 304
+   "seconds": 268
   },
   {
    "id": "M38",
@@ -1143,7 +1145,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 327
+   "seconds": 297
   },
   {
    "id": "M39",
@@ -1173,7 +1175,7 @@
     "tests",
     "eval"
    ],
-   "seconds": 208
+   "seconds": 194
   },
   {
    "id": "M40",
@@ -1199,7 +1201,7 @@
    "killed_by": [
     "eval"
    ],
-   "seconds": 559
+   "seconds": 506
   },
   {
    "id": "M41",
@@ -1225,7 +1227,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 326
+   "seconds": 308
   },
   {
    "id": "M42",
@@ -1251,7 +1253,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 320
+   "seconds": 291
   },
   {
    "id": "M43",
@@ -1277,7 +1279,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 319
+   "seconds": 314
   },
   {
    "id": "M44",
@@ -1303,7 +1305,7 @@
    "killed_by": [
     "eval"
    ],
-   "seconds": 532
+   "seconds": 554
   },
   {
    "id": "M45",
@@ -1338,7 +1340,7 @@
     "grid",
     "eval"
    ],
-   "seconds": 266
+   "seconds": 299
   },
   {
    "id": "M46",
@@ -1374,7 +1376,7 @@
     "grid",
     "eval"
    ],
-   "seconds": 204
+   "seconds": 207
   },
   {
    "id": "M47",
@@ -1400,7 +1402,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 345
+   "seconds": 283
   },
   {
    "id": "M48",
@@ -1426,7 +1428,7 @@
    "killed_by": [
     "tests"
    ],
-   "seconds": 296
+   "seconds": 226
   }
  ]
 }

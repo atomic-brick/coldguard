@@ -46,7 +46,7 @@ process reading the directory store while it is written; the `.rl` lock (issue #
 
 ## Deviations from the plan
 - **Restart delay** is a floor, not a timer: the watchdog sets the controller's own minimum compressor off time
-  to 5 min at baseline (our engineering choice; EKC 202 ships with 0, XR60CX with 1), ring 2 refuses to lower it,
+  to 5 min at baseline (our engineering choice; the emulated EKC 202 defaults to 0, the XR60CX to 1), ring 2 refuses to lower it,
   and a revert writes it first. The controller itself then can't short-cycle, whatever is written later.
 - **The agent never needs an LLM or API key.** If the Relate CLI is missing it reads through a read-only Python
   connection instead of MCP and says so.

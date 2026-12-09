@@ -8,7 +8,7 @@
 | Piece | File | Notes |
 |---|---|---|
 | Thermal model | `coldguard/sim/thermal.py` | Larsen 2007 benchmark + ambient-coupled load + defrost heater (Day 1 notes) |
-| Case controller | `coldguard/sim/controller.py` | EKC 202 / XR60CX-style: thermostat, defrost cycle, alarm, anti-short-cycle, manual ceilings |
+| Case controller | `coldguard/sim/controller.py` | EKC 202 / XR60CX-style: thermostat, defrost cycle, alarm, anti-short-cycle, the model's own ceilings |
 | Modbus/TCP (own) | `coldguard/protocols/modbus.py` | FC 3/6/16, strict parser, clean re-framing. Interop-tested against pymodbus 3.16.3 |
 | Register map | `coldguard/protocols/registers.py` | Each writable register → its ColdGuard operation class |
 | Store emulator | `coldguard/sim/emulator.py` | Per site: Modbus server, supervisor JSON API (one endpoint per operation class), independent sensor endpoint, sim clock |

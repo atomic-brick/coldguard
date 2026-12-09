@@ -1,6 +1,6 @@
 """The demo fleet: three sites, eleven units, and everything the graph needs to judge a change.
 
-All names are fictional. Controller behaviour is modelled on public manuals; models are labelled
+All names are fictional. Controller defaults are our own assumptions; models are labelled
 "(emulated)". Batches, people and network paths are synthetic and stated as such in the README.
 
 The same Python data feeds two consumers that must never disagree:

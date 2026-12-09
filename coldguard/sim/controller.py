@@ -1,9 +1,10 @@
 """Emulated case controller: thermostat, defrost cycle, alarm, compressor protection.
 
-Behaviour and defaults follow the public manuals of two common controllers:
-  - Danfoss EKC 202 style: defrost every 8 h, max 45 min, terminate at 6°C, setpoint ceiling +50°C,
+Two emulated models, named after common controller families. Their defaults and ranges are our own
+assumptions for the demo; we don't claim they match any vendor's product:
+  - EKC 202 (emulated): defrost every 8 h, max 45 min, terminate at 6°C, setpoint ceiling +50°C,
     compressor min on/off 0 min by default.
-  - Dixell XR60CX style: defrost every 6 h, max 30 min, terminate at 8°C, setpoint ceiling 110°C,
+  - XR60CX (emulated): defrost every 6 h, max 30 min, terminate at 8°C, setpoint ceiling 110°C,
     anti-short-cycle 1 min.
 
 The controller is deliberately as weak as the real ones: it obeys any parameter write within its own
@@ -27,8 +28,8 @@ class ModelSpec:
     vendor: str
     setpoint_min: float
     setpoint_max: float
-    defrost_term_max: float     # manual range ceiling for defrost termination temperature
-    defrost_max_max: int        # manual range ceiling for max defrost time (min)
+    defrost_term_max: float     # the model's own ceiling for defrost termination temperature
+    defrost_max_max: int        # the model's own ceiling for max defrost time (min)
     defaults: dict
 
 
@@ -60,8 +61,8 @@ class Config:
     alarm_delay_min: int = 30
     alarm_enabled: bool = True
     comp_min_off_min: int = 0
-    alarm_after_defrost_min: int = 60   # alarm held off while the case recovers from a defrost (both manuals
-                                        # have such a parameter; 60 min is our modelling choice, not a vendor value)
+    alarm_after_defrost_min: int = 60   # alarm held off while the case recovers from a defrost
+                                        # (60 min is our modelling choice, not a vendor value)
 
 
 @dataclass

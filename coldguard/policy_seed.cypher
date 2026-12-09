@@ -22,7 +22,7 @@ SET o.risk = op.risk, o.desc = op.desc;
 
 // --- Controller state machine (C10). min_interval_min guards short-cycling;
 // the 5-minute compressor restart delay is ColdGuard's own engineering choice
-// (Danfoss EKC 202 ships with none).
+// (the emulated EKC 202 defaults to none).
 UNWIND ['cooling','defrost','drip','off','alarm','safe'] AS s
 MERGE (:State {name: s});
 UNWIND [

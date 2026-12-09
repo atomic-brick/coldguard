@@ -293,7 +293,7 @@ state. "Stock at risk" and "stock saved" are computed from this, not asserted.
 | Incident timelines, both waves | The fleet: stores, racks, units, batches |
 | Affected controller models (CERT-FR) | Controller states and telemetry |
 | Temperature requirements per category, sourced (loaded in `coldguard/policy_seed.cypher`): frozen ≤ −18°C, +3°C retail tolerance (89/108/EEC); red cells +2 to +6°C; **plasma ≤ −25°C (frozen)**; vaccines 2–8°C, alarm > 8°C for 10 h or ≤ −0.5°C for 60 min (WHO); UK chill ≤ 8°C; FDA 5°C, 4 h / 6 h TPHC | Thermal model parameters (ranges from published references where we can find them) |
-| Defrost practice from manufacturers' public manuals | People, roles, vendors, updates |
+| Defrost practice (our own assumed defaults) | People, roles, vendors, updates |
 | Incident patterns: SolarWinds-style signed malicious update, CrowdStrike-style faulty fleet push | |
 
 We do **not** scan or touch any real device. ColdGuard is decision support, not a certified safety system.
@@ -533,8 +533,8 @@ pre-install comparison can't see.
 - **An independent temperature sensor**: ESP32 + DS18B20 reporting to the watchdog (ring 3, "can't cause harm").
 - The video shows it live: the attack cuts cooling, a real thermometer climbs, ColdGuard catches it and reverts.
 - Equipment safety: ColdGuard enforces a **minimum compressor restart delay** (5 minutes, **our own
-  engineering choice**: no manual recommends a value, and controllers ship with little or none: Danfoss
-  EKC 202 c01/c02 default 0 min, Dixell XR60CX 1 min), so reverts never short-cycle the compressor.
+  engineering choice**; the emulated controllers default to little or none: the EKC 202 to 0 min, the
+  XR60CX to 1 min), so reverts never short-cycle the compressor.
 - Use a certified smart plug, with no DIY mains wiring.
 
 **Level 3: scale.** The many-store fleet uses emulated controllers driven by the published thermal model,

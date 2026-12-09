@@ -158,7 +158,7 @@ MATCH (st:Store) WHERE st.id = t.id OR EXISTS { (st)-[:HAS_RACK]->(:Rack)-[:COOL
 RETURN collect(DISTINCT t.id) AS targets, collect(DISTINCT st.id) AS stores, collect(c.id) AS changes
 """
 RESTART_DELAY_MIN = 5     # minimum compressor off time. Our own engineering choice, not a vendor value
-                          # (EKC 202 ships with 0 min, XR60CX with 1 min); see docs/SCOPE.md, equipment safety
+                          # (the emulated EKC 202 defaults to 0 min, the XR60CX to 1); see docs/SCOPE.md
 FLEET_WINDOW_MIN = 30      # C6: identical changes this close together are one pattern
 FLEET_MIN_TARGETS = 2      # ... at this many other units or sites (so 3 including this one)
 Q_REV = "MERGE (m:Meta {id: 'graph'}) ON CREATE SET m.rev = 0, m.seq = 0 RETURN m.rev AS rev, m.seq AS seq"

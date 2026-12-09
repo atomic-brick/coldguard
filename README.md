@@ -276,6 +276,18 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
 - **The gateway must be the only way in.** ColdGuard judges what passes through it. Controllers and
   supervisors must be firewalled so that only the gateway can reach them. C9 finds routes that skip the gateway
   in the network graph, and the watchdog reverts what it can, but neither replaces the firewall.
+- **Modbus has no login.** Reads through the gateway's Modbus port need none. A Modbus write is judged as an
+  identity with no authority, so it is blocked, unless a site names a person in the gateway's `modbus_person`
+  setting: then every Modbus write at that site is judged with that person's authority, and anyone who can reach
+  the port acts as them. Nothing in the demo sets it. The HTTP API, which logs people in, is the way to make changes.
+- **The watchdog learns some approved values when it starts.** The graph holds each unit's setpoint; the other
+  controller settings (differential, defrost, alarm limit, delay and switch, and the compressor's minimum off time,
+  which ColdGuard never lets fall below its floor) and each site's alarm-notification settings are read from the
+  live devices at start and taken as approved. A controller tampered with before ColdGuard first starts is
+  trusted for those values, so check them before the first start.
+- **One gateway process.** Every site's gateway shares one lock around decide → apply → record, because all sites
+  share one graph revision. That holds inside one process; several gateway processes on one graph would need a
+  lock in the graph itself, which isn't built.
 - **Stock data can only be loosened by two people.** One inventory record can make a unit stricter at once
   (red cells in), but a removal that would widen its allowed range (red cells out) waits for a second person,
   with authority not through the reporter, to confirm it; until then the batch keeps protecting the unit. This

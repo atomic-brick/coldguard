@@ -29,7 +29,7 @@ blocks it:
 ```
 BLOCK  setpoint 20°C is outside 3..5°C allowed for Red cell concentrate in U07 today; harm in 95 min
   ok  C5  valid authority path   P4 -> contractor -> H1
-  RED C1  contents               U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc
+  RED C1  contents               U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc -> FR
 ```
 
 Restock U07 with canned drinks and, once a second person confirms the red cells have left, the same 20 °C change
@@ -85,10 +85,11 @@ your own schedule instead of under attack.
   - Embedded, in-process through the Python binding (`relate-db` 1.5.0): there is no database server, which is
     how a guard on a store's local box should work. It keeps protecting the site when the internet or the cloud
     is down. Also used: the WebAssembly build in the browser demo and `relate serve --mcp stdio --read-only`.
-- **What the graph models** (149 nodes, 241 relationships, three sites):
+- **What the graph models** (154 nodes, 260 relationships, three sites in three countries):
 
 ```
 (:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(:Unit)-[:HOLDS]->(:Batch)-[:OF]->(:Product)-[:IN]->(:Category)-[:REQUIRES]->(:Requirement)
+(:Requirement)-[:APPLIES_IN]->(:Jurisdiction)<-[:IN_COUNTRY]-(:Store)     a rule counts only in its own countries
 (:Controller)-[:CONTROLS]->(:Unit)          (:Controller)-[:IS_MODEL]->(:ControllerModel)<-[:ALLOWED_FOR]-(:Operation)
 (:Person)-[:HAS_ROLE]->(:Role)-[:MAY_CHANGE {ops}]->(:Store)     (:Agent)-[:ACTS_FOR {until, ops}]->(:Person)
 (:NetNode)-[:ROUTES_TO]->(:NetNode)         (:Unit)-[:MONITORED_BY]->(:Sensor)          (:State)-[:CAN_GO_TO]->(:State)
@@ -162,14 +163,53 @@ planted-bug matrix from scratch (about 15 min) and prints MATCH or MISMATCH agai
 | What | Where |
 |---|---|
 | The fleet graph (snapshot, committed) | [data/fleet.rl](data/fleet.rl); as Cypher in [web/fleet_seed.cypher](web/fleet_seed.cypher); built by [coldguard/fleet.py](coldguard/fleet.py) |
+| The demo fleet (sites, units, stock, people, network) | [data/fleet/demo.json](data/fleet/demo.json) |
+| Temperature rules, one file per country | [data/rules/](data/rules/) |
 | Emulated devices (3 sites, 11 controllers) | [data/devices.json](data/devices.json) |
 | Policy (roles, operations, states) | [coldguard/policy_seed.cypher](coldguard/policy_seed.cypher) |
 | Live stores while running | `runtime/` (directory stores, one per scene or site; git-ignored, rebuilt from the snapshot) |
 | Decision logs (keyed hash chains) | `runtime/audit/` |
 | Evaluation: sealed plan, predictions, scenarios, results | [eval/](eval/) |
 
-All data is **synthetic**: the sites, people, stock and values are invented. The rules the stock is checked
-against are real and cited in the graph (for example the EDQM blood guide's 2–6 °C for red cells).
+All data is **synthetic**: the sites, people, stock and values are invented. The three sites are placed in three
+countries, a supermarket in Ohio (US), one in Leeds (England) and a hospital blood bank in Rennes (France), and the
+stock is checked against that country's rules, cited in the graph: milk may be kept up to 8 °C in Leeds (UK
+guidance on a legal requirement) and up to 5 °C in Ohio (FDA Food Code), red cells at 2–6 °C in Rennes (EDQM
+blood guide). Each rule says whether it is law, guidance or our own company policy, and where a time allowance is
+our reading of the source.
+
+## Use it on your own fleet
+
+The demo fleet is data, not code. [data/fleet/demo.json](data/fleet/demo.json) lists the sites (each with its
+country), racks, units, controllers, stock, people and roles, network routes and maintenance windows, and names the
+rule files for its countries in [data/rules/](data/rules/). To describe your own fleet, copy it, replace the
+contents, and run:
+
+```
+python -m coldguard build-fleet --fleet my_fleet.json --out my_graph
+```
+
+It checks the file first and builds nothing if a reference is broken: a batch in an unknown unit, a product that
+isn't listed, a controller model ColdGuard doesn't know, a site whose country has no rule file. Then it builds the
+graph (`my_graph/fleet.rl`, and the same graph as Cypher) and lists what ColdGuard can't protect yet:
+
+- stock with no temperature rule in its site's country: every change to that unit is held for a person (C1),
+  never allowed by default;
+- units without an independent sensor: only configuration drift can be watched;
+- supervisors reachable without passing the gateway (C9).
+
+On the demo fleet it reports 4 gaps, all there on purpose: three units without a sensor, and the 4G modem route
+to SUP-S2 that the bypass scene uses.
+
+**Adding a country is a rule file:** its code and name, and one rule per product category, each with its limits,
+the time allowed outside them, a source and a basis (law, guidance, or company policy). Products at sites in that
+country then get its rules, with no code change. The rule files here are our reading of the sources, not legal
+advice: check them for your own sites.
+
+**Not built yet:** reading stock and staff from your inventory and HR systems (the fleet file is written or
+exported by you), and controller models other than the two ColdGuard emulates (a new model means adding its
+parameter ranges in [sim/controller.py](coldguard/sim/controller.py)). The gateway and watchdog in this repository
+drive the emulated controllers and one OpenPLC runtime.
 
 ## Does it work? Results
 
@@ -182,14 +222,21 @@ against are real and cited in the graph (for example the EDQM blood guide's 2–
   - With the contents edges removed from the graph, ColdGuard falls from 51 of 51 to 15 of 51 on the generated
     set: the graph is doing the work.
   - **87 of 93 predictions were right.**
-  - **Thermal model vs real cases** ([VALIDATION.md](docs/VALIDATION.md)): never slower than three published
-    measurements (ORNL, NREL, NIST); 2–9× faster in supermarket cases, so its time-to-harm is conservative.
+  - **Thermal model vs a real fridge** ([VALIDATION.md](docs/VALIDATION.md)): the blood fridge crosses 8 °C
+    inside the range NIST measured for small vaccine refrigerators with their power cut; the supermarket cases
+    are our assumptions and not validated.
   - **After the run (Dec 8):** we closed the one attack the sealed run showed ColdGuard missing, a poisoned
     inventory feed (A07): one record can no longer loosen a unit, a second person must confirm stock left.
     Rerun on the current code ([eval/rerun/](eval/rerun/)): A07 is now stopped (adaptive set 5 of 6, €8,400
     of red cells kept), at a cost of two legitimate restocks held for that confirmation (D06, H16; held-out
     wrongly held 2 of 8). The sealed numbers above are unchanged; details in
     [EVALUATION.md](docs/EVALUATION.md#transparent-changes).
+  - **After the run (Dec 9):** sites are now in three countries with their own rules, U08's vaccine became red
+    cells, and the display cases got our own thermal values. Rerun: the generated set's ColdGuard stops 47 of 47
+    harmful changes (four milk changes in Leeds are no longer harmful under England's 8 °C) and wrongly holds 25
+    of 99; adaptive stays 5 of 6 and held-out 11 of 14. Some sealed scenarios no longer fit the fleet (their
+    titles still say vaccine); [EVALUATION.md](docs/EVALUATION.md#rerun-after-the-per-country-rules-dec-9) lists
+    each changed event.
 - **Planted bugs** ([docs/PLANTED.md](docs/PLANTED.md)). We planted 11 flaws in our own emulator.
   - All 11 work with no guard, and 10 are stopped at the gateway.
   - Around the gateway, the watchdog catches all 11: 7 undone, 4 reported for a person.
@@ -239,10 +286,10 @@ depends on it, and ColdGuard works the same without it.
   `(:Agent)-[:ACTS_FOR {until, ops}]->(:Person)`.
 - **Reads only what it needs.** It reads limits over read-only MCP from a separate limits-only store (15 nodes),
   with no people, roles or network routes in it.
-- **Same checks as a person.** Its plan is to raise each case by 2 °C. Canned drinks 3 → 5 °C: ALLOW. Milk
-  3 → 5 °C: BLOCK (allowed 0–4 °C), so it backs off to 4 °C: ALLOW. Ice cream −22 → −20 °C: ALLOW (the EU
-  frozen-food limit is −18 °C). A defrost, which wasn't delegated: BLOCK. The same change at 17:30, outside the
-  store's maintenance window: HOLD for a person. After the delegation expires: BLOCK.
+- **Same checks as a person.** Its plan is to raise each case by 2 °C at the Leeds store. Canned drinks
+  3 → 5 °C: ALLOW. Milk 3 → 5 °C: ALLOW (England allows chilled food up to 8 °C). Quick-frozen chips
+  −22 → −20 °C: ALLOW (England's limit is −18 °C). A defrost, which wasn't delegated: BLOCK. The same change at
+  17:30, outside the store's maintenance window: HOLD for a person. After the delegation expires: BLOCK.
 
 **Limits of this scene:** emulators only, not field-tested. A refusal tells the caller the allowed range, so a
 client can run at its edge. A change held outside the maintenance window needs someone other than the manager
@@ -252,15 +299,14 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
 
 ## Limits (read these)
 
-- **Not a safety system.** It's a hackathon prototype and an argument. The thermal model is illustrative,
-  derived from a published supermarket refrigeration benchmark, and is not a certified food- or blood-safety
-  calculation.
-- **The thermal model is conservative, not accurate** ([VALIDATION.md](docs/VALIDATION.md)). Against published
-  measurements of real cases with their cooling cut, it warms 8–9× too fast for an open display case (ORNL),
-  2× too fast for a frozen reach-in (NREL, operating store), and within the measured range for a vaccine
-  fridge (NIST). So "harm in 95 min" is early: real stock usually lasts longer. Blocking a setpoint outside the
-  stock's limits doesn't depend on the model; its timing only affects transient changes such as defrosts, where
-  it errs toward false alarms, never missed harm. A test fails if the model ever warms slower than a measurement.
+- **Not a safety system.** It's a hackathon prototype and an argument. The thermal model is illustrative: its
+  equations follow a published supermarket refrigeration benchmark, its values are ours, and it is not a
+  certified food- or blood-safety calculation.
+- **The thermal model is checked against one measurement** ([VALIDATION.md](docs/VALIDATION.md)). The blood
+  fridge crosses 8 °C after 62–79 min with its power cut, inside the 33–145 min NIST measured for small
+  vaccine refrigerators; a test fails if it ever crosses later. The supermarket cases use our own assumed values
+  and are not validated, so their time-to-harm figures are illustrative. Blocking a setpoint outside the stock's
+  limits doesn't depend on the model; its timing only affects transient changes such as defrosts.
 - **Emulated fleet.** The controllers, supervisors and sensors are emulated (plus one real OpenPLC runtime).
   They don't reproduce any vendor's product.
 - **Firmware is simulated.** There are no firmware files: an update names a version, and the published images'
@@ -294,7 +340,11 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
   with authority not through the reporter, to confirm it; until then the batch keeps protecting the unit. This
   stops a poisoned inventory feed (adaptive case A07). What remains: two colluding or careless people, and
   stock that arrives without ever being recorded, which the graph can't know about. Product limits come from
-  cited regulations ([quotes](docs/research/quotes.json)).
+  per-country rule files ([data/rules/](data/rules/), [quotes](docs/research/quotes.json)); only the US, England
+  and France are written, and a product with no rule in its site's country is held for a person.
+- **Rules are our reading, not legal advice.** Where a source gives no time allowed outside the limits, or gives
+  one for a different situation, the rule says so (for example the EDQM 60 min and the FDA 4 h are our reading).
+  France's own chilled-food rule isn't in the graph: we couldn't read and check its text.
 - **Refusals can teach.** A caller with authority sees the allowed range in a refusal, so a stolen login with
   authority can learn the edge. Repeated refusals suspend the account (3 blocks in 15 minutes), but the first
   refusals still show the range. Callers without authority see only the verdict, in a refusal and when they
@@ -328,8 +378,8 @@ public OpenPLC CVEs were checked on NVD and against our pinned commit, not repro
   evaluation).
 
 **AI tools used.** The project was designed and written with **Claude Code** (Anthropic's Claude), working
-with the project owner, who directed the scope, made the decisions and reviewed the work. The research notes,
-code, tests, scenario sets and documentation were drafted with it. The evaluation's held-out and adaptive
+with the project owner, who directed the scope, made the decisions and reviewed the work. The research, code,
+tests, scenario sets and documentation were drafted with it. The evaluation's held-out and adaptive
 scenarios were written by the same AI assistant that wrote the checks, which
 [EVALUATION.md](docs/EVALUATION.md#limits) states as a limit. **No AI or LLM runs at runtime.** ColdGuard needs
 no API key, and the service in the demand-response scene is a scripted client.

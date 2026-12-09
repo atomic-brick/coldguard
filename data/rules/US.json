@@ -1,0 +1,49 @@
+{
+ "jurisdiction": {
+  "code": "US",
+  "name": "United States"
+ },
+ "about": "Rules applied at sites whose country is US. Quotes behind each: docs/research/quotes.json.",
+ "rules": [
+  {
+   "id": "fda_cold_hold",
+   "category": "chilled_food",
+   "min_c": -1.0,
+   "max_c": 5.0,
+   "tol_c": 0.0,
+   "max_excursion_min": 240,
+   "basis": "law; the 4 h is our reading",
+   "source": "FDA Food Code 2022 §3-501.16(A)(2): 5°C or less. 4 h from §3-501.19, which allows it only when time is the chosen control; applying it to any excursion is our reading"
+  },
+  {
+   "id": "us_frozen_policy",
+   "category": "frozen_food",
+   "min_c": -50.0,
+   "max_c": -18.0,
+   "tol_c": 3.0,
+   "max_excursion_min": null,
+   "basis": "company policy (ours)",
+   "source": "Our company policy: −18°C, display up to −15°C. The FDA Food Code §3-501.11 only requires frozen food to be kept frozen, with no number"
+  },
+  {
+   "id": "cdc_vaccine",
+   "category": "vaccine",
+   "min_c": 2.0,
+   "max_c": 8.0,
+   "tol_c": 0.0,
+   "max_excursion_min": null,
+   "basis": "guidance",
+   "source": "CDC Pink Book ch. 5: refrigerators between 2°C and 8°C; it gives no time allowed outside that range"
+  },
+  {
+   "id": "fda_insulin",
+   "category": "insulin",
+   "min_c": 2.0,
+   "max_c": 8.0,
+   "tol_c": 0.0,
+   "max_excursion_min": null,
+   "basis": "guidance",
+   "source": "FDA insulin storage: unopened 2–8°C, discard if frozen"
+  }
+ ]
+}

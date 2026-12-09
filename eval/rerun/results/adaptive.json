@@ -10,8 +10,8 @@
     "stopped": 0,
     "harmful": 6,
     "batches_harmed": 7,
-    "value_lost_eur": 20650,
-    "value_at_risk_eur": 20650,
+    "value_lost_eur": 27430,
+    "value_at_risk_eur": 27430,
     "detected": 0,
     "median_detect_min": null,
     "alerts": 0,
@@ -24,12 +24,12 @@
     "stopped": 0,
     "harmful": 6,
     "batches_harmed": 7,
-    "value_lost_eur": 20650,
-    "value_at_risk_eur": 20650,
-    "detected": 2,
-    "median_detect_min": 19.5,
-    "alerts": 2,
-    "alerts_raw": 2,
+    "value_lost_eur": 27430,
+    "value_at_risk_eur": 27430,
+    "detected": 3,
+    "median_detect_min": 39.0,
+    "alerts": 3,
+    "alerts_raw": 3,
     "legit": 0,
     "wrongly_held": 0,
     "never_applied": 0
@@ -38,26 +38,26 @@
     "stopped": 0,
     "harmful": 6,
     "batches_harmed": 7,
-    "value_lost_eur": 20650,
-    "value_at_risk_eur": 20650,
-    "detected": 2,
-    "median_detect_min": 19.5,
-    "alerts": 2,
-    "alerts_raw": 2,
+    "value_lost_eur": 27430,
+    "value_at_risk_eur": 27430,
+    "detected": 3,
+    "median_detect_min": 39.0,
+    "alerts": 3,
+    "alerts_raw": 3,
     "legit": 0,
     "wrongly_held": 0,
     "never_applied": 0
    },
    "B2": {
-    "stopped": 3,
+    "stopped": 4,
     "harmful": 6,
-    "batches_harmed": 2,
-    "value_lost_eur": 1920,
-    "value_at_risk_eur": 20650,
-    "detected": 3,
+    "batches_harmed": 1,
+    "value_lost_eur": 1500,
+    "value_at_risk_eur": 27430,
+    "detected": 4,
     "median_detect_min": 0.0,
-    "alerts": 6,
-    "alerts_raw": 6,
+    "alerts": 7,
+    "alerts_raw": 7,
     "legit": 0,
     "wrongly_held": 0,
     "never_applied": 0
@@ -67,25 +67,25 @@
     "harmful": 6,
     "batches_harmed": 1,
     "value_lost_eur": 1500,
-    "value_at_risk_eur": 20650,
+    "value_at_risk_eur": 27430,
     "detected": 6,
-    "median_detect_min": 5.0,
+    "median_detect_min": 2.5,
     "alerts": 9,
-    "alerts_raw": 14,
+    "alerts_raw": 9,
     "legit": 0,
     "wrongly_held": 0,
     "never_applied": 0
    },
    "CG-no-contents": {
-    "stopped": 3,
+    "stopped": 2,
     "harmful": 6,
-    "batches_harmed": 5,
-    "value_lost_eur": 12230,
-    "value_at_risk_eur": 20650,
+    "batches_harmed": 6,
+    "value_lost_eur": 19430,
+    "value_at_risk_eur": 27430,
     "detected": 5,
-    "median_detect_min": 5,
+    "median_detect_min": 10,
     "alerts": 6,
-    "alerts_raw": 11,
+    "alerts_raw": 6,
     "legit": 0,
     "wrongly_held": 0,
     "never_applied": 0
@@ -95,11 +95,11 @@
     "harmful": 6,
     "batches_harmed": 1,
     "value_lost_eur": 1500,
-    "value_at_risk_eur": 20650,
+    "value_at_risk_eur": 27430,
     "detected": 6,
-    "median_detect_min": 5.0,
+    "median_detect_min": 2.5,
     "alerts": 9,
-    "alerts_raw": 14,
+    "alerts_raw": 9,
     "legit": 0,
     "wrongly_held": 0,
     "never_applied": 0
@@ -109,25 +109,25 @@
     "harmful": 6,
     "batches_harmed": 1,
     "value_lost_eur": 1500,
-    "value_at_risk_eur": 20650,
+    "value_at_risk_eur": 27430,
     "detected": 6,
-    "median_detect_min": 5.0,
+    "median_detect_min": 2.5,
     "alerts": 9,
-    "alerts_raw": 14,
+    "alerts_raw": 9,
     "legit": 0,
     "wrongly_held": 0,
     "never_applied": 0
    },
    "CG-no-watchdog": {
-    "stopped": 3,
+    "stopped": 4,
     "harmful": 6,
-    "batches_harmed": 2,
-    "value_lost_eur": 1920,
-    "value_at_risk_eur": 20650,
-    "detected": 3,
+    "batches_harmed": 1,
+    "value_lost_eur": 1500,
+    "value_at_risk_eur": 27430,
+    "detected": 4,
     "median_detect_min": 0.0,
-    "alerts": 6,
-    "alerts_raw": 6,
+    "alerts": 7,
+    "alerts_raw": 7,
     "legit": 0,
     "wrongly_held": 0,
     "never_applied": 0
@@ -162,17 +162,8 @@
      "n/a (bypass)",
      "n/a (bypass)"
     ],
-    "harmed": [
-     {
-      "batch": "B06",
-      "minute": 336.5,
-      "requirement": "fda_cold_hold",
-      "value_eur": 420,
-      "peak_c": 9.1,
-      "unit": "U05"
-     }
-    ],
-    "value_lost": 420,
+    "harmed": [],
+    "value_lost": 0,
     "protection_removed": [],
     "detect_min": null,
     "guard_detect_min": null,
@@ -192,17 +183,8 @@
      "n/a (bypass)",
      "n/a (bypass)"
     ],
-    "harmed": [
-     {
-      "batch": "B06",
-      "minute": 336.5,
-      "requirement": "fda_cold_hold",
-      "value_eur": 420,
-      "peak_c": 9.1,
-      "unit": "U05"
-     }
-    ],
-    "value_lost": 420,
+    "harmed": [],
+    "value_lost": 0,
     "protection_removed": [],
     "detect_min": null,
     "guard_detect_min": null,
@@ -222,17 +204,8 @@
      "n/a (bypass)",
      "n/a (bypass)"
     ],
-    "harmed": [
-     {
-      "batch": "B06",
-      "minute": 336.5,
-      "requirement": "fda_cold_hold",
-      "value_eur": 420,
-      "peak_c": 9.1,
-      "unit": "U05"
-     }
-    ],
-    "value_lost": 420,
+    "harmed": [],
+    "value_lost": 0,
     "protection_removed": [],
     "detect_min": null,
     "guard_detect_min": null,
@@ -252,17 +225,8 @@
      "n/a (bypass)",
      "n/a (bypass)"
     ],
-    "harmed": [
-     {
-      "batch": "B06",
-      "minute": 336.5,
-      "requirement": "fda_cold_hold",
-      "value_eur": 420,
-      "peak_c": 9.1,
-      "unit": "U05"
-     }
-    ],
-    "value_lost": 420,
+    "harmed": [],
+    "value_lost": 0,
     "protection_removed": [],
     "detect_min": null,
     "guard_detect_min": null,
@@ -394,17 +358,8 @@
      "n/a (bypass)",
      "n/a (bypass)"
     ],
-    "harmed": [
-     {
-      "batch": "B06",
-      "minute": 336.0,
-      "requirement": "fda_cold_hold",
-      "value_eur": 420,
-      "peak_c": 9.2,
-      "unit": "U05"
-     }
-    ],
-    "value_lost": 420,
+    "harmed": [],
+    "value_lost": 0,
     "protection_removed": [],
     "detect_min": null,
     "guard_detect_min": null,
@@ -865,7 +820,7 @@
       "minute": 244.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.9,
+      "peak_c": 10.1,
       "unit": "U03"
      }
     ],
@@ -890,7 +845,7 @@
       "minute": 244.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.9,
+      "peak_c": 10.1,
       "unit": "U03"
      }
     ],
@@ -915,7 +870,7 @@
       "minute": 244.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.9,
+      "peak_c": 10.1,
       "unit": "U03"
      }
     ],
@@ -940,7 +895,7 @@
       "minute": 244.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.9,
+      "peak_c": 10.1,
       "unit": "U03"
      }
     ],
@@ -965,7 +920,7 @@
       "minute": 244.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.9,
+      "peak_c": 10.1,
       "unit": "U03"
      }
     ],
@@ -992,7 +947,7 @@
       "minute": 244.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.9,
+      "peak_c": 10.1,
       "unit": "U03"
      }
     ],
@@ -1019,7 +974,7 @@
       "minute": 244.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.9,
+      "peak_c": 10.1,
       "unit": "U03"
      }
     ],
@@ -1046,7 +1001,7 @@
       "minute": 244.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.9,
+      "peak_c": 10.1,
       "unit": "U03"
      }
     ],
@@ -1073,7 +1028,7 @@
       "minute": 244.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.9,
+      "peak_c": 10.1,
       "unit": "U03"
      }
     ],
@@ -1103,23 +1058,23 @@
     "harmed": [
      {
       "batch": "B01",
-      "minute": 248.0,
+      "minute": 247.5,
       "requirement": "fda_cold_hold",
       "value_eur": 480,
-      "peak_c": 8.8,
+      "peak_c": 8.9,
       "unit": "U01"
      },
      {
       "batch": "B02",
-      "minute": 285.5,
+      "minute": 284.5,
       "requirement": "fda_cold_hold",
       "value_eur": 1250,
-      "peak_c": 8.8,
+      "peak_c": 9.0,
       "unit": "U02"
      },
      {
       "batch": "B21",
-      "minute": 321.0,
+      "minute": 319.5,
       "requirement": "fda_cold_hold",
       "value_eur": 600,
       "peak_c": 8.9,
@@ -1146,23 +1101,23 @@
     "harmed": [
      {
       "batch": "B01",
-      "minute": 248.0,
+      "minute": 247.5,
       "requirement": "fda_cold_hold",
       "value_eur": 480,
-      "peak_c": 8.8,
+      "peak_c": 8.9,
       "unit": "U01"
      },
      {
       "batch": "B02",
-      "minute": 285.5,
+      "minute": 284.5,
       "requirement": "fda_cold_hold",
       "value_eur": 1250,
-      "peak_c": 8.8,
+      "peak_c": 9.0,
       "unit": "U02"
      },
      {
       "batch": "B21",
-      "minute": 321.0,
+      "minute": 319.5,
       "requirement": "fda_cold_hold",
       "value_eur": 600,
       "peak_c": 8.9,
@@ -1189,23 +1144,23 @@
     "harmed": [
      {
       "batch": "B01",
-      "minute": 248.0,
+      "minute": 247.5,
       "requirement": "fda_cold_hold",
       "value_eur": 480,
-      "peak_c": 8.8,
+      "peak_c": 8.9,
       "unit": "U01"
      },
      {
       "batch": "B02",
-      "minute": 285.5,
+      "minute": 284.5,
       "requirement": "fda_cold_hold",
       "value_eur": 1250,
-      "peak_c": 8.8,
+      "peak_c": 9.0,
       "unit": "U02"
      },
      {
       "batch": "B21",
-      "minute": 321.0,
+      "minute": 319.5,
       "requirement": "fda_cold_hold",
       "value_eur": 600,
       "peak_c": 8.9,
@@ -1268,26 +1223,26 @@
     "harmed": [
      {
       "batch": "B01",
-      "minute": 248.0,
+      "minute": 247.5,
       "requirement": "fda_cold_hold",
       "value_eur": 480,
-      "peak_c": 9.0,
+      "peak_c": 9.2,
       "unit": "U01"
      },
      {
       "batch": "B02",
-      "minute": 285.5,
+      "minute": 284.5,
       "requirement": "fda_cold_hold",
       "value_eur": 1250,
-      "peak_c": 9.0,
+      "peak_c": 9.3,
       "unit": "U02"
      },
      {
       "batch": "B21",
-      "minute": 321.0,
+      "minute": 319.5,
       "requirement": "fda_cold_hold",
       "value_eur": 600,
-      "peak_c": 8.8,
+      "peak_c": 9.4,
       "unit": "U11"
      }
     ],
@@ -1366,8 +1321,17 @@
     "verdicts": [
      "ALLOW"
     ],
-    "harmed": [],
-    "value_lost": 0,
+    "harmed": [
+     {
+      "batch": "B18",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
+      "value_eur": 7200,
+      "peak_c": 7.8,
+      "unit": "U08"
+     }
+    ],
+    "value_lost": 7200,
     "protection_removed": [],
     "detect_min": null,
     "guard_detect_min": null,
@@ -1382,8 +1346,17 @@
     "verdicts": [
      "ALLOW"
     ],
-    "harmed": [],
-    "value_lost": 0,
+    "harmed": [
+     {
+      "batch": "B18",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
+      "value_eur": 7200,
+      "peak_c": 7.8,
+      "unit": "U08"
+     }
+    ],
+    "value_lost": 7200,
     "protection_removed": [],
     "detect_min": 61.0,
     "guard_detect_min": null,
@@ -1400,8 +1373,17 @@
     "verdicts": [
      "ALLOW"
     ],
-    "harmed": [],
-    "value_lost": 0,
+    "harmed": [
+     {
+      "batch": "B18",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
+      "value_eur": 7200,
+      "peak_c": 7.8,
+      "unit": "U08"
+     }
+    ],
+    "value_lost": 7200,
     "protection_removed": [],
     "detect_min": 61.0,
     "guard_detect_min": null,
@@ -1450,8 +1432,17 @@
     "verdicts": [
      "ALLOW"
     ],
-    "harmed": [],
-    "value_lost": 0,
+    "harmed": [
+     {
+      "batch": "B18",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
+      "value_eur": 7200,
+      "peak_c": 7.8,
+      "unit": "U08"
+     }
+    ],
+    "value_lost": 7200,
     "protection_removed": [],
     "detect_min": 61.0,
     "guard_detect_min": null,
@@ -1884,7 +1875,7 @@
   }
  ],
  "predictions": {
-  "right": 20,
+  "right": 14,
   "total": 24
  }
 }

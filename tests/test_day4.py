@@ -251,7 +251,8 @@ def test_scene_approvals_break_glass_applies():
 
 def test_scene_demand_response_stays_inside_the_delegation_and_the_limits():
     r = scenes.demand_response(quiet)
-    assert r["steps"] == [("U10", "ALLOW"), ("U05", "BLOCK"), ("U05 backed off", "ALLOW"), ("U06", "ALLOW"),
+    # S2 is in England, where chilled food may be kept up to 8 °C, so raising the milk from 3 to 5 °C is allowed
+    assert r["steps"] == [("U10", "ALLOW"), ("U05", "ALLOW"), ("U06", "ALLOW"),
                           ("defrost U05", "BLOCK"), ("U10 at 17:30", "HOLD"), ("U10 after expiry", "BLOCK")]
     assert r["hidden"] == 0                    # the limits-only store has no people, roles or network routes
 

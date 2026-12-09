@@ -7,7 +7,7 @@ $ python -m coldguard scene restock
       -> HTTP 202  HOLD  C1 Contents limit: setpoint 12°C is allowed only once B17 Red cell concentrate has left U07: reported by P3 alone, it needs a second person to confirm
   One record can't loosen a unit. P5, with authority at H1 not through P3, confirms the red cells left:
       -> HTTP 200  ALLOW  all checks passed
-         C1 path: U07 -> B22 -> Canned drinks -> beverages -> quality_beverages   allowed 1..24°C
+         C1 path: U07 -> B22 -> Canned drinks -> beverages -> quality_beverages -> FR   allowed 1..24°C
   U07 is now set to 12°C.
 
 Ask why:  python -m coldguard why U07

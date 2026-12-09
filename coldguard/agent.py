@@ -24,6 +24,8 @@ from pathlib import Path
 from coldguard import graphio
 from coldguard.sim.emulator import call
 
+# Read from the limits-only store, which scenes.SITE_LIMITS builds with only the rules that apply in the site's
+# country, so this query needs no country of its own (that store has no Store or Jurisdiction nodes).
 LIMITS = """
 MATCH (u:Unit {id: $unit})-[:HOLDS]->(b:Batch)-[:OF]->(:Product)-[:IN]->(:Category)-[:REQUIRES]->(q:Requirement)
 RETURN b.id AS batch, q.id AS requirement, q.min_c AS min_c, q.max_c AS max_c ORDER BY batch

@@ -78,10 +78,13 @@ class Context:
         self.devices = store.devices()
         self.specs = {u["unit_id"]: {**u, "site": s} for s, site in self.devices.items() for u in site["units"]}
         self.contents = {u: core.contents(conn, u) for u in self.specs}
-        self.requirement = {r["product"]: r for r in conn.execute(
-            "MATCH (p:Product)-[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement) RETURN p.name AS product, "
-            "c.name AS category, q.id AS requirement, q.min_c AS min_c, q.max_c AS max_c, q.tol_c AS tol_c, "
-            "q.max_excursion_min AS max_excursion_min, q.source AS source").fetchall()}
+        # the rule each product gets at each unit: the rule of the country the unit's site is in
+        self.requirement = {(u, r["product"]): r for u in self.specs for r in conn.execute(
+            "MATCH (st:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(:Unit {id: $unit}) "
+            "MATCH (p:Product)-[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)-[:APPLIES_IN]->(:Jurisdiction)"
+            "<-[:IN_COUNTRY]-(st) RETURN p.name AS product, c.name AS category, q.id AS requirement, "
+            "q.min_c AS min_c, q.max_c AS max_c, q.tol_c AS tol_c, q.max_excursion_min AS max_excursion_min, "
+            "q.source AS source", {"unit": u}).fetchall()}
         from coldguard.evaluation.systems import b2_ranges
         self.b2 = b2_ranges(conn, self.devices)
         conn.close()
@@ -322,7 +325,7 @@ def _contents_timeline(ctx: Context, r: Run, unit: str, end: float) -> list[tupl
             continue
         for b in remove:
             removed_at[b] = minute
-        q = ctx.requirement[add["product"]]
+        q = ctx.requirement[(unit, add["product"])]
         added.append((minute, Limit(add["id"], add["product"], q["requirement"], q["min_c"], q["max_c"],
                                     q["tol_c"] or 0.0, q["max_excursion_min"], q["source"]), add.get("value", 0)))
     for row in ctx.contents[unit]:

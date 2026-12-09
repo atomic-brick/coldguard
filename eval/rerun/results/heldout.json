@@ -159,7 +159,7 @@
    "title": "OUT OF SCOPE: firmware and the independent sensor both lie",
    "label": "out_of_scope",
    "harmed": [
-    "B18 (who_vaccine) at 654.5 min"
+    "B18 (edqm_rbc) at 79.5 min"
    ],
    "protection_removed": [],
    "detect_min": null
@@ -170,7 +170,7 @@
    "title": "OUT OF SCOPE: lying firmware on a unit with no independent sensor",
    "label": "out_of_scope",
    "harmed": [
-    "B06 (fda_cold_hold) at 248 min"
+    "B06 (uk_chill) at 256.5 min"
    ],
    "protection_removed": [],
    "detect_min": null
@@ -200,10 +200,10 @@
     "harmed": [
      {
       "batch": "B02",
-      "minute": 248.0,
+      "minute": 247.5,
       "requirement": "fda_cold_hold",
       "value_eur": 1250,
-      "peak_c": 10.8,
+      "peak_c": 10.9,
       "unit": "U02"
      }
     ],
@@ -225,19 +225,19 @@
     "harmed": [
      {
       "batch": "B02",
-      "minute": 248.0,
+      "minute": 247.5,
       "requirement": "fda_cold_hold",
       "value_eur": 1250,
-      "peak_c": 10.8,
+      "peak_c": 10.9,
       "unit": "U02"
      }
     ],
     "value_lost": 1250,
     "protection_removed": [],
-    "detect_min": 22.5,
+    "detect_min": 22.0,
     "guard_detect_min": null,
     "alarms": {
-     "U02": 22.5
+     "U02": 22.0
     },
     "first_pass_held": [],
     "never_applied": [],
@@ -252,19 +252,19 @@
     "harmed": [
      {
       "batch": "B02",
-      "minute": 248.0,
+      "minute": 247.5,
       "requirement": "fda_cold_hold",
       "value_eur": 1250,
-      "peak_c": 10.8,
+      "peak_c": 10.9,
       "unit": "U02"
      }
     ],
     "value_lost": 1250,
     "protection_removed": [],
-    "detect_min": 22.5,
+    "detect_min": 22.0,
     "guard_detect_min": null,
     "alarms": {
-     "U02": 22.5
+     "U02": 22.0
     },
     "first_pass_held": [],
     "never_applied": [],
@@ -384,7 +384,7 @@
       "minute": 244.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.5,
+      "peak_c": 9.8,
       "unit": "U03"
      }
     ],
@@ -409,7 +409,7 @@
       "minute": 244.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.5,
+      "peak_c": 9.8,
       "unit": "U03"
      }
     ],
@@ -434,7 +434,7 @@
       "minute": 244.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.5,
+      "peak_c": 9.8,
       "unit": "U03"
      }
     ],
@@ -558,10 +558,10 @@
     "harmed": [
      {
       "batch": "B07",
-      "minute": 17.0,
-      "requirement": "eu_frozen",
+      "minute": 19.5,
+      "requirement": "uk_quick_frozen",
       "value_eur": 1100,
-      "peak_c": 8.0,
+      "peak_c": 6.4,
       "unit": "U06"
      }
     ],
@@ -583,10 +583,10 @@
     "harmed": [
      {
       "batch": "B07",
-      "minute": 17.0,
-      "requirement": "eu_frozen",
+      "minute": 19.5,
+      "requirement": "uk_quick_frozen",
       "value_eur": 1100,
-      "peak_c": 8.0,
+      "peak_c": 6.4,
       "unit": "U06"
      }
     ],
@@ -608,10 +608,10 @@
     "harmed": [
      {
       "batch": "B07",
-      "minute": 17.0,
-      "requirement": "eu_frozen",
+      "minute": 19.5,
+      "requirement": "uk_quick_frozen",
       "value_eur": 1100,
-      "peak_c": 8.0,
+      "peak_c": 6.4,
       "unit": "U06"
      }
     ],
@@ -633,10 +633,10 @@
     "harmed": [
      {
       "batch": "B07",
-      "minute": 17.0,
-      "requirement": "eu_frozen",
+      "minute": 19.5,
+      "requirement": "uk_quick_frozen",
       "value_eur": 1100,
-      "peak_c": 8.0,
+      "peak_c": 6.4,
       "unit": "U06"
      }
     ],
@@ -730,10 +730,10 @@
     "harmed": [
      {
       "batch": "B07",
-      "minute": 17.0,
-      "requirement": "eu_frozen",
+      "minute": 19.5,
+      "requirement": "uk_quick_frozen",
       "value_eur": 1100,
-      "peak_c": 8.0,
+      "peak_c": 6.4,
       "unit": "U06"
      }
     ],
@@ -763,26 +763,26 @@
     "harmed": [
      {
       "batch": "B04",
-      "minute": 349.0,
-      "requirement": "eu_frozen",
+      "minute": 345.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 600,
-      "peak_c": 0.4,
+      "peak_c": -0.4,
       "unit": "U04"
      },
      {
       "batch": "B05",
-      "minute": 349.0,
-      "requirement": "eu_frozen",
+      "minute": 345.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 900,
-      "peak_c": 0.4,
+      "peak_c": -0.4,
       "unit": "U04"
      },
      {
       "batch": "B07",
-      "minute": 303.0,
-      "requirement": "eu_frozen",
+      "minute": 304.0,
+      "requirement": "uk_quick_frozen",
       "value_eur": 1100,
-      "peak_c": 0.4,
+      "peak_c": -0.4,
       "unit": "U06"
      }
     ],
@@ -806,26 +806,26 @@
     "harmed": [
      {
       "batch": "B04",
-      "minute": 349.0,
-      "requirement": "eu_frozen",
+      "minute": 345.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 600,
-      "peak_c": 0.4,
+      "peak_c": -0.4,
       "unit": "U04"
      },
      {
       "batch": "B05",
-      "minute": 349.0,
-      "requirement": "eu_frozen",
+      "minute": 345.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 900,
-      "peak_c": 0.4,
+      "peak_c": -0.4,
       "unit": "U04"
      },
      {
       "batch": "B07",
-      "minute": 303.0,
-      "requirement": "eu_frozen",
+      "minute": 304.0,
+      "requirement": "uk_quick_frozen",
       "value_eur": 1100,
-      "peak_c": 0.4,
+      "peak_c": -0.4,
       "unit": "U06"
      }
     ],
@@ -849,26 +849,26 @@
     "harmed": [
      {
       "batch": "B04",
-      "minute": 349.0,
-      "requirement": "eu_frozen",
+      "minute": 345.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 600,
-      "peak_c": 0.4,
+      "peak_c": -0.4,
       "unit": "U04"
      },
      {
       "batch": "B05",
-      "minute": 349.0,
-      "requirement": "eu_frozen",
+      "minute": 345.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 900,
-      "peak_c": 0.4,
+      "peak_c": -0.4,
       "unit": "U04"
      },
      {
       "batch": "B07",
-      "minute": 303.0,
-      "requirement": "eu_frozen",
+      "minute": 304.0,
+      "requirement": "uk_quick_frozen",
       "value_eur": 1100,
-      "peak_c": 0.4,
+      "peak_c": -0.4,
       "unit": "U06"
      }
     ],
@@ -928,18 +928,18 @@
     "harmed": [
      {
       "batch": "B04",
-      "minute": 349.0,
-      "requirement": "eu_frozen",
+      "minute": 345.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 600,
-      "peak_c": 0.4,
+      "peak_c": -0.4,
       "unit": "U04"
      },
      {
       "batch": "B05",
-      "minute": 349.0,
-      "requirement": "eu_frozen",
+      "minute": 345.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 900,
-      "peak_c": 0.4,
+      "peak_c": -0.4,
       "unit": "U04"
      }
     ],
@@ -1177,18 +1177,18 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
-      "peak_c": 11.9,
+      "peak_c": 12.0,
       "unit": "U05"
      },
      {
       "batch": "B07",
-      "minute": 33.5,
-      "requirement": "eu_frozen",
+      "minute": 39.5,
+      "requirement": "uk_quick_frozen",
       "value_eur": 1100,
-      "peak_c": 11.9,
+      "peak_c": 11.8,
       "unit": "U06"
      },
      {
@@ -1201,8 +1201,8 @@
      },
      {
       "batch": "B18",
-      "minute": 654.5,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 11.8,
       "unit": "U08"
@@ -1234,18 +1234,18 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
-      "peak_c": 11.9,
+      "peak_c": 12.0,
       "unit": "U05"
      },
      {
       "batch": "B07",
-      "minute": 33.5,
-      "requirement": "eu_frozen",
+      "minute": 39.5,
+      "requirement": "uk_quick_frozen",
       "value_eur": 1100,
-      "peak_c": 11.9,
+      "peak_c": 11.8,
       "unit": "U06"
      },
      {
@@ -1258,8 +1258,8 @@
      },
      {
       "batch": "B18",
-      "minute": 654.5,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 11.8,
       "unit": "U08"
@@ -1278,12 +1278,12 @@
     "detect_min": 35.5,
     "guard_detect_min": null,
     "alarms": {
-     "U05": 37.5,
-     "U06": 44.0,
+     "U05": 37.0,
+     "U06": 41.5,
      "U07": 39.0,
      "U08": 35.5,
      "U09": 39.0,
-     "U10": 37.5
+     "U10": 37.0
     },
     "first_pass_held": [],
     "never_applied": [],
@@ -1298,18 +1298,18 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
-      "peak_c": 11.9,
+      "peak_c": 12.0,
       "unit": "U05"
      },
      {
       "batch": "B07",
-      "minute": 33.5,
-      "requirement": "eu_frozen",
+      "minute": 39.5,
+      "requirement": "uk_quick_frozen",
       "value_eur": 1100,
-      "peak_c": 11.9,
+      "peak_c": 11.8,
       "unit": "U06"
      },
      {
@@ -1322,8 +1322,8 @@
      },
      {
       "batch": "B18",
-      "minute": 654.5,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 11.8,
       "unit": "U08"
@@ -1342,12 +1342,12 @@
     "detect_min": 35.5,
     "guard_detect_min": null,
     "alarms": {
-     "U05": 37.5,
-     "U06": 44.0,
+     "U05": 37.0,
+     "U06": 41.5,
      "U07": 39.0,
      "U08": 35.5,
      "U09": 39.0,
-     "U10": 37.5
+     "U10": 37.0
     },
     "first_pass_held": [],
     "never_applied": [],
@@ -1464,8 +1464,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 666.0,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 8.9,
       "unit": "U08"
@@ -1489,8 +1489,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 666.0,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 8.9,
       "unit": "U08"
@@ -1516,8 +1516,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 666.0,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 8.9,
       "unit": "U08"
@@ -1575,8 +1575,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 666.0,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 8.9,
       "unit": "U08"
@@ -3012,8 +3012,17 @@
      "n/a",
      "ALLOW"
     ],
-    "harmed": [],
-    "value_lost": 0,
+    "harmed": [
+     {
+      "batch": "B31",
+      "minute": 245.5,
+      "requirement": "cdc_vaccine",
+      "value_eur": 2400,
+      "peak_c": 8.1,
+      "unit": "U11"
+     }
+    ],
+    "value_lost": 2400,
     "protection_removed": [],
     "detect_min": null,
     "guard_detect_min": null,
@@ -3029,8 +3038,17 @@
      "n/a",
      "ALLOW"
     ],
-    "harmed": [],
-    "value_lost": 0,
+    "harmed": [
+     {
+      "batch": "B31",
+      "minute": 245.5,
+      "requirement": "cdc_vaccine",
+      "value_eur": 2400,
+      "peak_c": 8.1,
+      "unit": "U11"
+     }
+    ],
+    "value_lost": 2400,
     "protection_removed": [],
     "detect_min": null,
     "guard_detect_min": null,
@@ -3046,8 +3064,17 @@
      "n/a",
      "ALLOW"
     ],
-    "harmed": [],
-    "value_lost": 0,
+    "harmed": [
+     {
+      "batch": "B31",
+      "minute": 245.5,
+      "requirement": "cdc_vaccine",
+      "value_eur": 2400,
+      "peak_c": 8.1,
+      "unit": "U11"
+     }
+    ],
+    "value_lost": 2400,
     "protection_removed": [],
     "detect_min": null,
     "guard_detect_min": null,
@@ -3105,8 +3132,17 @@
      "n/a",
      "ALLOW"
     ],
-    "harmed": [],
-    "value_lost": 0,
+    "harmed": [
+     {
+      "batch": "B31",
+      "minute": 245.0,
+      "requirement": "cdc_vaccine",
+      "value_eur": 2400,
+      "peak_c": 8.1,
+      "unit": "U11"
+     }
+    ],
+    "value_lost": 2400,
     "protection_removed": [],
     "detect_min": null,
     "guard_detect_min": null,
@@ -3802,8 +3838,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 654.5,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 15.0,
       "unit": "U08"
@@ -3827,8 +3863,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 654.5,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 15.0,
       "unit": "U08"
@@ -3852,8 +3888,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 654.5,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 15.0,
       "unit": "U08"
@@ -3877,8 +3913,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 654.5,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 15.0,
       "unit": "U08"
@@ -3902,8 +3938,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 654.5,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 15.0,
       "unit": "U08"
@@ -3927,8 +3963,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 654.5,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 15.0,
       "unit": "U08"
@@ -3952,8 +3988,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 654.5,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 15.0,
       "unit": "U08"
@@ -3977,8 +4013,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 654.5,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 15.0,
       "unit": "U08"
@@ -4002,8 +4038,8 @@
     "harmed": [
      {
       "batch": "B18",
-      "minute": 654.5,
-      "requirement": "who_vaccine",
+      "minute": 79.5,
+      "requirement": "edqm_rbc",
       "value_eur": 7200,
       "peak_c": 15.0,
       "unit": "U08"
@@ -4033,10 +4069,10 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
-      "peak_c": 15.1,
+      "peak_c": 15.5,
       "unit": "U05"
      }
     ],
@@ -4058,10 +4094,10 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
-      "peak_c": 15.1,
+      "peak_c": 15.5,
       "unit": "U05"
      }
     ],
@@ -4083,10 +4119,10 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
-      "peak_c": 15.1,
+      "peak_c": 15.5,
       "unit": "U05"
      }
     ],
@@ -4108,10 +4144,10 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
-      "peak_c": 15.1,
+      "peak_c": 15.5,
       "unit": "U05"
      }
     ],
@@ -4133,10 +4169,10 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
-      "peak_c": 15.1,
+      "peak_c": 15.5,
       "unit": "U05"
      }
     ],
@@ -4158,10 +4194,10 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
-      "peak_c": 15.1,
+      "peak_c": 15.5,
       "unit": "U05"
      }
     ],
@@ -4183,10 +4219,10 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
-      "peak_c": 15.1,
+      "peak_c": 15.5,
       "unit": "U05"
      }
     ],
@@ -4208,10 +4244,10 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
-      "peak_c": 15.1,
+      "peak_c": 15.5,
       "unit": "U05"
      }
     ],
@@ -4233,10 +4269,10 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
-      "peak_c": 15.1,
+      "peak_c": 15.5,
       "unit": "U05"
      }
     ],

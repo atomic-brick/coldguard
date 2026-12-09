@@ -39,7 +39,7 @@ def test_valid_authority_does_not_save_the_red_cells(conn):
     assert check(d, "C5").outcome == "GREEN" and check(d, "C4").outcome == "GREEN"
     c1 = check(d, "C1")
     assert c1.outcome == "RED"
-    assert c1.paths == [["U07", "B17", "Red cell concentrate", "blood_red_cells", "edqm_rbc"]]
+    assert c1.paths == [["U07", "B17", "Red cell concentrate", "blood_red_cells", "edqm_rbc", "FR"]]
     assert d.allowed["setpoint_c"] == [3.0, 5.0]
     assert d.time_to_harm[0]["batch"] == "B17" and 0 < d.time_to_harm[0]["harm_min"] < 6 * 60
 

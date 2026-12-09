@@ -68,7 +68,7 @@ python -m coldguard why U07
     setpoint 20°C is outside 3..5°C allowed for Red cell concentrate in U07 today; harm in 95 min
     ok  C5  valid authority path            P4 -> contractor -> H1
     ok  C4  inside maintenance window W-H1
-    RED C1  ...                             U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc
+    RED C1  ...                             U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc -> FR
     allowed setpoint today: 3..5°C
     time to harm: B17 Red cell concentrate after 95 min, EUR 8,400
     audit: entry 1, hash a77cd327…
@@ -99,13 +99,14 @@ allowed (`python -m coldguard scene restock`).
 | `python -m coldguard update-gate examples/update_tampered_2.3.json` | a published version from a valid signer, but the image hash is wrong: blocked | `fleetchecks.py` |
 | `python -m coldguard update-gate examples/update_xr60_1.1.json` | a single-bank controller would have no fallback image after the update: held | `fleetchecks.py` |
 | `python -m coldguard policy-check examples/policy_weakened.cypher` | a policy edit that quietly weakens two protections | `fleetchecks.py` |
+| `python -m coldguard build-fleet --fleet data/fleet/demo.json --out runtime/mygraph` | loading a fleet from a file: it checks every reference, builds the graph and lists what ColdGuard can't protect yet (README, "Use it on your own fleet") | `onboard.py`, `data/fleet/`, `data/rules/` |
 | `python -m coldguard verify-audit` | recomputes every decision log from its key; an edited or deleted entry breaks it | `coldguard/audit.py` |
 | `python -m coldguard aggregate` | merges every site store into one fleet view (Relate has no Relate-to-Relate sync, so this is our merge job) | `coldguard/aggregate.py` |
 | `python -m coldguard mcp-config` | a config to point your own MCP client (Claude Desktop, etc.) at the graph, read-only | `cli.py` |
 | `python -m coldguard planted` | about 5 min: 11 flaws planted in our own emulator, each attacked with no guard, through the gateway, and around it. All 11 work with no guard, 10 are stopped at the gateway, and the misses are listed ([docs/PLANTED.md](docs/PLANTED.md)) | `coldguard/planted.py`, `coldguard/sim/planted.py` |
 | `python examples/water/water.py` | the same idea on a water plant: a chlorine pump rate that is fine by day is 2× the legal limit at night-time flow; a fixed pump range allows all four changes, the graph blocks three | `examples/water/` |
 | `python -m coldguard reproduce` | about 15 min: reruns the evaluation, the 609-decision grid and the planted-bug matrix and prints MATCH/MISMATCH against the committed results (`--quick`: 1 min) | `coldguard/reproduce.py` |
-| `python tools/validate_thermal.py` | seconds: the thermal model against three published measurements of cases with cooling cut (ORNL, NREL, NIST); it warms 2–9× faster than the supermarket cases, so time-to-harm is early ([docs/VALIDATION.md](docs/VALIDATION.md)) | `tools/validate_thermal.py`, `tests/test_validation.py` |
+| `python tools/validate_thermal.py` | seconds: the blood-fridge thermal model against a published NIST measurement of fridges with their power cut; it crosses 8 °C inside the measured range ([docs/VALIDATION.md](docs/VALIDATION.md)) | `tools/validate_thermal.py`, `tests/test_validation.py` |
 | `python tools/mutate.py` | about 1.5 h: 48 deliberate faults in the decision core; 46 caught, 2 equivalent; which source catches each ([docs/MUTATION.md](docs/MUTATION.md)) | `tools/mutate.py` |
 
 `update-gate` and `policy-check` exit 0 for ALLOW, 3 for HOLD and 6 for BLOCK (6 is Relate's validation_error;
@@ -113,7 +114,7 @@ allowed (`python -m coldguard scene restock`).
 
 ## Where Relate does the work
 
-- The graph: `data/fleet.rl` (single file, committed, 149 nodes / 241 relationships) and
+- The graph: `data/fleet.rl` (single file, committed, 154 nodes / 260 relationships) and
   `web/fleet_seed.cypher` (the same graph as Cypher). Built by `coldguard/fleet.py`.
 - Every decision is Cypher over that graph: `coldguard/decide.py` (queries `Q_*` at the top).
 - Every change is first applied inside a transaction, judged, then rolled back: `decide.py` `decide()`.

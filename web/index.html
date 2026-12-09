@@ -56,7 +56,7 @@
 <section class="about">
   <h2>What runs here</h2>
   <ul>
-    <li>The fleet graph (149 nodes, 241 relationships: stores, racks, units, batches, products, temperature
+    <li>The fleet graph (154 nodes, 260 relationships: stores, racks, units, batches, products, temperature
         requirements, people, roles, controllers, network routes) loaded into <b>Relate</b>'s WebAssembly build,
         in memory, in this tab. Nothing is sent anywhere.</li>
     <li>The setpoint rules of ColdGuard's decision core (controller range, authority path, maintenance window,
@@ -64,8 +64,8 @@
         verdict as the Python core in all 605 cases we compare (every unit, 11 setpoints, 5 people).</li>
     <li>Not here: the thermal model (how long until goods are harmed), fleet correlation, the gateway, the
         watchdog. "Time to harm" below comes from the Python core, recorded.</li>
-    <li>Everything is synthetic: emulated controllers, made-up stores and stock. Requirements cite their
-        sources (EDQM, WHO, EU regulation) in the graph.</li>
+    <li>Everything is synthetic: emulated controllers, made-up stores and stock. Each site is in a country (US,
+        England, France) and its stock is checked against that country's rules, which cite their sources in the graph.</li>
   </ul>
   <p class="muted">Source and the full system: see the repository README. <span id="versions"></span></p>
 </section>

@@ -5,7 +5,7 @@ $ python -m coldguard scene attack
   POST /api/units/U07/params {setpoint_c: 20}
       -> HTTP 403  BLOCK  C1 Contents limit: setpoint 20°C is outside 3..5°C allowed for Red cell concentrate in U07 today; harm in 95 min
          C5 GREEN path: P4 -> contractor -> H1
-         C1 RED   path: U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc
+         C1 RED   path: U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc -> FR
          allowed setpoint for this unit today: 3..5°C
          B17 Red cell concentrate: leaves edqm_rbc after 36 min, harmed after 95 min (EUR 8,400)
   POST /api/units/U07/params {setpoint_c: 50}

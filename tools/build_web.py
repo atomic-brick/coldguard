@@ -97,7 +97,7 @@ def main() -> int:
         "relate_wasm": json.loads((PKG / "package.json").read_text(encoding="utf-8"))["version"],
         "queries": {k: getattr(core, k).strip() for k in
                     ("Q_UNIT", "Q_AUTHORITY", "Q_CONTENTS", "Q_WINDOWS", "Q_BYPASS", "Q_SITE_MODEL", "Q_AGENT",
-                     "Q_PRODUCT_LIMITS", "Q_ANY_AUTHORITY")},
+                     "Q_PRODUCT_LIMITS", "Q_ANY_AUTHORITY", "Q_UNRULED")},
         "models": {n: {"setpoint_min": m.setpoint_min, "setpoint_max": m.setpoint_max} for n, m in MODELS.items()},
         "check_names": core.CHECK_NAMES,
         "restock": DRINKS,

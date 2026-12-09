@@ -47,11 +47,20 @@ def test_contents_query_reaches_the_regulation(seeded):
     assert "EDQM" in row["source"]
 
 
-def test_every_stocked_unit_has_a_requirement(seeded):
-    q = """MATCH (u:Unit)-[:HOLDS]->(b:Batch)
-           WHERE NOT (b)-[:OF]->(:Product)-[:IN]->(:Category)-[:REQUIRES]->(:Requirement)
+def test_every_stocked_unit_has_a_requirement_in_its_country(seeded):
+    q = """MATCH (st:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit)-[:HOLDS]->(b:Batch)
+           WHERE NOT EXISTS { (b)-[:OF]->(:Product)-[:IN]->(:Category)-[:REQUIRES]->(:Requirement)
+                              -[:APPLIES_IN]->(:Jurisdiction)<-[:IN_COUNTRY]-(st) }
            RETURN u.id AS unit, b.id AS batch"""
     assert seeded.execute(q).fetchall() == []
+
+
+def test_the_same_product_gets_its_own_countrys_rule(seeded):
+    """Milk is chilled food in both supermarkets, but S1 is in the US and S2 in England."""
+    from coldguard import decide as core
+    us, uk = core.contents(seeded, "U01")[0], core.contents(seeded, "U05")[0]
+    assert (us["product"], us["requirement"], us["max_c"], us["country"]) == ("Whole milk 1 L", "fda_cold_hold", 5.0, "US")
+    assert (uk["product"], uk["requirement"], uk["max_c"], uk["country"]) == ("Whole milk 1 L", "uk_chill", 8.0, "GB-ENG")
 
 
 def test_cellular_modem_bypasses_the_gateway(seeded):
@@ -65,4 +74,4 @@ def test_cellular_modem_bypasses_the_gateway(seeded):
 def test_demo_command_runs(capsys):
     assert cli.main(["demo", "--speed", "600"]) == 0
     out = capsys.readouterr().out
-    assert "149 nodes" in out and "edqm_rbc" in out and "Demo OK" in out
+    assert "154 nodes" in out and "edqm_rbc" in out and "Demo OK" in out

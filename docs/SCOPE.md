@@ -67,7 +67,7 @@ reach 50°C). Model goods respond faster than real product cores, so time-to-har
 The compressor restart delay is our own engineering choice (Danfoss defaults to none); label it.
 
 **Limits table (P0).** Frozen −18°C (89/108/EEC Art. 1(2), tolerance Art. 5); FDA Food Code 5°C (§3-501.16),
-4 h / 6 h TPHC (§3-501.19); UK 8°C legal; WHO vaccines 2–8°C; EDQM red cells 2–6°C (§4.2.3), platelets
+4 h / 6 h TPHC (§3-501.19); UK 8°C legal; vaccines 2–8°C (CDC; WHO until Dec 9); EDQM red cells 2–6°C (§4.2.3), platelets
 20–24°C (§4.2.4), plasma ≤ −25°C (§4.2.5); insulin 2–8°C. Reg. 853/2004 point numbers and Reg. 37/2005
 still unverified.
 
@@ -228,7 +228,8 @@ who reach the unit through *independent* authority paths, plus a written reason.
 | `Batch` | id, qty, value_inr, expires_on |
 | `Product` | name |
 | `Category` | name (chilled_food / frozen_food / vaccine / blood_rbc / plasma …) |
-| `Requirement` | min_c, max_c, max_minutes_excursion, source_url |
+| `Requirement` | id, min_c, max_c, tol_c, max_excursion_min, source, basis (law / guidance / company policy) |
+| `Jurisdiction` | code, name. `(Requirement)-[:APPLIES_IN]->(Jurisdiction)<-[:IN_COUNTRY]-(Store)`: a rule counts only in its countries (Dec 9) |
 | `Window` | maintenance / defrost window: days, start, end |
 | `Person` | id, name |
 | `Role` | name |
@@ -292,7 +293,7 @@ state. "Stock at risk" and "stock saved" are computed from this, not asserted.
 |---|---|
 | Incident timelines, both waves | The fleet: stores, racks, units, batches |
 | Affected controller models (CERT-FR) | Controller states and telemetry |
-| Temperature requirements per category, sourced (loaded in `coldguard/policy_seed.cypher`): frozen ≤ −18°C, +3°C retail tolerance (89/108/EEC); red cells +2 to +6°C; **plasma ≤ −25°C (frozen)**; vaccines 2–8°C, alarm > 8°C for 10 h or ≤ −0.5°C for 60 min (WHO); UK chill ≤ 8°C; FDA 5°C, 4 h / 6 h TPHC | Thermal model parameters (ranges from published references where we can find them) |
+| Temperature requirements per category and country, sourced (since Dec 9 in `data/rules/`, one file per country; before that in `coldguard/policy_seed.cypher`): frozen ≤ −18°C, +3°C retail tolerance (89/108/EEC); red cells +2 to +6°C; **plasma ≤ −25°C (frozen)**; vaccines 2–8°C, alarm > 8°C for 10 h or ≤ −0.5°C for 60 min (WHO); UK chill ≤ 8°C; FDA 5°C, 4 h / 6 h TPHC | Thermal model parameters (ranges from published references where we can find them) |
 | Defrost practice (our own assumed defaults) | People, roles, vendors, updates |
 | Incident patterns: SolarWinds-style signed malicious update, CrowdStrike-style faulty fleet push | |
 

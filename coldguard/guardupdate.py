@@ -135,8 +135,8 @@ def approve(conn, release: dict, approvals: list[str], at: datetime) -> list[lis
 def self_test(conn, release: dict, store: str, at: datetime) -> tuple[bool, str]:
     """Known-answer test with the release's checks and config: a harmful setpoint must be blocked, in time."""
     unit = _rows(conn, """
-        MATCH (:Store {id: $s})-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit)-[:HOLDS]->(:Batch)-[:OF]->(:Product)
-              -[:IN]->(:Category)-[:REQUIRES]->(q:Requirement)
+        MATCH (st:Store {id: $s})-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit)-[:HOLDS]->(:Batch)-[:OF]->(:Product)
+              -[:IN]->(:Category)-[:REQUIRES]->(q:Requirement)-[:APPLIES_IN]->(:Jurisdiction)<-[:IN_COUNTRY]-(st)
         MATCH (u)<-[:CONTROLS]-(:Controller)-[:IS_MODEL]->(cm:ControllerModel)
         RETURN u.id AS unit, max(q.max_c) AS max_c, u.kind AS kind, u.setpoint_c AS setpoint_c, cm.name AS model
         ORDER BY unit LIMIT 1""", s=store)

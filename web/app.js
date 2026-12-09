@@ -73,8 +73,8 @@ function example(key) {
       .replaceAll("$op", "'set_setpoint'").replaceAll("$today", "'2026-12-10'");
   if (key === "all")
     return "MATCH (st:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit)-[:HOLDS]->(b:Batch)-[:OF]->(p:Product)\n" +
-           "      -[:IN]->(:Category)-[:REQUIRES]->(q:Requirement)\n" +
-           "RETURN st.id AS store, u.id AS unit, b.id AS batch, p.name AS product, q.min_c AS min_c, q.max_c AS max_c,\n" +
+           "      -[:IN]->(:Category)-[:REQUIRES]->(q:Requirement)-[:APPLIES_IN]->(j:Jurisdiction)<-[:IN_COUNTRY]-(st)\n" +
+           "RETURN st.id AS store, j.code AS country, u.id AS unit, b.id AS batch, p.name AS product, q.min_c AS min_c, q.max_c AS max_c,\n" +
            "       q.source AS source ORDER BY unit, batch";
   if (key === "Q_BYPASS") return bundle.queries.Q_BYPASS.replaceAll("$target", "'SUP-S2'");
   return bundle.queries.Q_CONTENTS.replaceAll("$unit", "'U07'");

@@ -252,8 +252,8 @@ DR_PEAK = datetime(2026, 12, 9, 17, 30)     # the same day, outside it
 DR_RAISE_C = 2.0                            # the service's plan: raise every case by this much
 
 SITE_LIMITS = """
-MATCH (:Store {id: $site})-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit)-[:HOLDS]->(b:Batch)-[:OF]->(p:Product)
-      -[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)
+MATCH (st:Store {id: $site})-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit)-[:HOLDS]->(b:Batch)-[:OF]->(p:Product)
+      -[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)-[:APPLIES_IN]->(:Jurisdiction)<-[:IN_COUNTRY]-(st)
 RETURN u.id AS unit, b.id AS batch, p.name AS product, c.name AS category, q.id AS requirement,
        q.min_c AS min_c, q.max_c AS max_c
 ORDER BY unit, batch

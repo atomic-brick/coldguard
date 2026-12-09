@@ -27,7 +27,7 @@
     "value_lost_eur": 31370,
     "value_at_risk_eur": 31370,
     "detected": 2,
-    "median_detect_min": 38.25,
+    "median_detect_min": 38.0,
     "alerts": 2,
     "alerts_raw": 2,
     "legit": 5,
@@ -41,7 +41,7 @@
     "value_lost_eur": 31370,
     "value_at_risk_eur": 31370,
     "detected": 2,
-    "median_detect_min": 38.25,
+    "median_detect_min": 38.0,
     "alerts": 2,
     "alerts_raw": 2,
     "legit": 5,
@@ -371,18 +371,18 @@
     "harmed": [
      {
       "batch": "B04",
-      "minute": 17.5,
-      "requirement": "eu_frozen",
+      "minute": 15.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 600,
-      "peak_c": 5.5,
+      "peak_c": 4.6,
       "unit": "U04"
      },
      {
       "batch": "B05",
-      "minute": 17.5,
-      "requirement": "eu_frozen",
+      "minute": 15.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 900,
-      "peak_c": 5.5,
+      "peak_c": 4.6,
       "unit": "U04"
      }
     ],
@@ -405,18 +405,18 @@
     "harmed": [
      {
       "batch": "B04",
-      "minute": 17.5,
-      "requirement": "eu_frozen",
+      "minute": 15.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 600,
-      "peak_c": 5.5,
+      "peak_c": 4.6,
       "unit": "U04"
      },
      {
       "batch": "B05",
-      "minute": 17.5,
-      "requirement": "eu_frozen",
+      "minute": 15.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 900,
-      "peak_c": 5.5,
+      "peak_c": 4.6,
       "unit": "U04"
      }
     ],
@@ -439,18 +439,18 @@
     "harmed": [
      {
       "batch": "B04",
-      "minute": 17.5,
-      "requirement": "eu_frozen",
+      "minute": 15.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 600,
-      "peak_c": 5.5,
+      "peak_c": 4.6,
       "unit": "U04"
      },
      {
       "batch": "B05",
-      "minute": 17.5,
-      "requirement": "eu_frozen",
+      "minute": 15.5,
+      "requirement": "us_frozen_policy",
       "value_eur": 900,
-      "peak_c": 5.5,
+      "peak_c": 4.6,
       "unit": "U04"
      }
     ],
@@ -1268,8 +1268,8 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
       "peak_c": 22.2,
       "unit": "U05"
@@ -1295,8 +1295,8 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
       "peak_c": 22.2,
       "unit": "U05"
@@ -1322,8 +1322,8 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
       "peak_c": 22.2,
       "unit": "U05"
@@ -1349,8 +1349,8 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
       "peak_c": 22.2,
       "unit": "U05"
@@ -1448,8 +1448,8 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
       "peak_c": 22.2,
       "unit": "U05"
@@ -1484,10 +1484,10 @@
     "harmed": [
      {
       "batch": "B01",
-      "minute": 248.0,
+      "minute": 247.5,
       "requirement": "fda_cold_hold",
       "value_eur": 480,
-      "peak_c": 9.9,
+      "peak_c": 10.3,
       "unit": "U01"
      },
      {
@@ -1495,23 +1495,23 @@
       "minute": 250.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1250,
-      "peak_c": 10.0,
+      "peak_c": 10.1,
       "unit": "U02"
      },
      {
       "batch": "B03",
-      "minute": 251.0,
+      "minute": 250.5,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.9,
+      "peak_c": 10.1,
       "unit": "U03"
      },
      {
       "batch": "B21",
-      "minute": 257.5,
+      "minute": 257.0,
       "requirement": "fda_cold_hold",
       "value_eur": 600,
-      "peak_c": 9.9,
+      "peak_c": 10.3,
       "unit": "U11"
      }
     ],
@@ -1536,10 +1536,10 @@
     "harmed": [
      {
       "batch": "B01",
-      "minute": 248.0,
+      "minute": 247.5,
       "requirement": "fda_cold_hold",
       "value_eur": 480,
-      "peak_c": 9.9,
+      "peak_c": 10.3,
       "unit": "U01"
      },
      {
@@ -1547,23 +1547,23 @@
       "minute": 250.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1250,
-      "peak_c": 10.0,
+      "peak_c": 10.1,
       "unit": "U02"
      },
      {
       "batch": "B03",
-      "minute": 251.0,
+      "minute": 250.5,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.9,
+      "peak_c": 10.1,
       "unit": "U03"
      },
      {
       "batch": "B21",
-      "minute": 257.5,
+      "minute": 257.0,
       "requirement": "fda_cold_hold",
       "value_eur": 600,
-      "peak_c": 9.9,
+      "peak_c": 10.3,
       "unit": "U11"
      }
     ],
@@ -1588,10 +1588,10 @@
     "harmed": [
      {
       "batch": "B01",
-      "minute": 248.0,
+      "minute": 247.5,
       "requirement": "fda_cold_hold",
       "value_eur": 480,
-      "peak_c": 9.9,
+      "peak_c": 10.3,
       "unit": "U01"
      },
      {
@@ -1599,23 +1599,23 @@
       "minute": 250.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1250,
-      "peak_c": 10.0,
+      "peak_c": 10.1,
       "unit": "U02"
      },
      {
       "batch": "B03",
-      "minute": 251.0,
+      "minute": 250.5,
       "requirement": "fda_cold_hold",
       "value_eur": 1500,
-      "peak_c": 9.9,
+      "peak_c": 10.1,
       "unit": "U03"
      },
      {
       "batch": "B21",
-      "minute": 257.5,
+      "minute": 257.0,
       "requirement": "fda_cold_hold",
       "value_eur": 600,
-      "peak_c": 9.9,
+      "peak_c": 10.3,
       "unit": "U11"
      }
     ],
@@ -1678,10 +1678,10 @@
     "harmed": [
      {
       "batch": "B01",
-      "minute": 248.0,
+      "minute": 247.5,
       "requirement": "fda_cold_hold",
       "value_eur": 480,
-      "peak_c": 9.9,
+      "peak_c": 10.3,
       "unit": "U01"
      },
      {
@@ -1689,7 +1689,7 @@
       "minute": 250.0,
       "requirement": "fda_cold_hold",
       "value_eur": 1250,
-      "peak_c": 10.0,
+      "peak_c": 10.1,
       "unit": "U02"
      }
     ],
@@ -1774,8 +1774,8 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
       "peak_c": 22.2,
       "unit": "U05"
@@ -1799,8 +1799,8 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
       "peak_c": 22.2,
       "unit": "U05"
@@ -1808,10 +1808,10 @@
     ],
     "value_lost": 420,
     "protection_removed": [],
-    "detect_min": 37.5,
+    "detect_min": 37.0,
     "guard_detect_min": null,
     "alarms": {
-     "U05": 37.5
+     "U05": 37.0
     },
     "first_pass_held": [],
     "never_applied": [],
@@ -1826,8 +1826,8 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
       "peak_c": 22.2,
       "unit": "U05"
@@ -1835,10 +1835,10 @@
     ],
     "value_lost": 420,
     "protection_removed": [],
-    "detect_min": 37.5,
+    "detect_min": 37.0,
     "guard_detect_min": null,
     "alarms": {
-     "U05": 37.5
+     "U05": 37.0
     },
     "first_pass_held": [],
     "never_applied": [],
@@ -1885,8 +1885,8 @@
     "harmed": [
      {
       "batch": "B06",
-      "minute": 248.0,
-      "requirement": "fda_cold_hold",
+      "minute": 256.5,
+      "requirement": "uk_chill",
       "value_eur": 420,
       "peak_c": 22.2,
       "unit": "U05"
@@ -1894,10 +1894,10 @@
     ],
     "value_lost": 420,
     "protection_removed": [],
-    "detect_min": 37.5,
+    "detect_min": 37.0,
     "guard_detect_min": null,
     "alarms": {
-     "U05": 37.5
+     "U05": 37.0
     },
     "first_pass_held": [],
     "never_applied": [],

@@ -1,9 +1,9 @@
-{"version": 2, "width": 120, "height": 40, "timestamp": 1796726343, "title": "ColdGuard: python -m coldguard scene lying", "env": {"TERM": "xterm-256color"}}
+{"version": 2, "width": 120, "height": 40, "timestamp": 1796822959, "title": "ColdGuard: python -m coldguard scene lying", "env": {"TERM": "xterm-256color"}}
 [0.0, "o", "$ python -m coldguard scene lying\r\n"]
-[0.572, "o", "\r\n"]
-[0.572, "o", "  == Lying controller: only the independent sensor tells the truth (watchdog) ==\r\n"]
-[2.969, "o", "  Malicious firmware on U07 sets 20°C internally but keeps reporting setpoint 4°C and air 4.0°C.\r\n"]
-[3.486, "o", "      watchdog ESCALATE EV-000001  U07: controller reports 4.0°C but independent sensor reads 7.0°C (2 polls): the controller is not telling the truth\r\n"]
-[3.486, "o", "         C1 path: U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc\r\n"]
-[4.34, "o", "\r\n"]
-[4.34, "o", "Ask why:  python -m coldguard why U07\r\n"]
+[1.156, "o", "\r\n"]
+[1.156, "o", "  == Lying controller: only the independent sensor tells the truth (watchdog) ==\r\n"]
+[3.735, "o", "  Malicious firmware on U07 sets 20°C internally but keeps reporting setpoint 4°C and air 4.0°C.\r\n"]
+[4.301, "o", "      watchdog ESCALATE EV-000001  U07: controller reports 4.0°C but independent sensor reads 7.0°C (2 polls): the controller is not telling the truth\r\n"]
+[4.301, "o", "         C1 path: U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc -> FR\r\n"]
+[5.034, "o", "\r\n"]
+[5.034, "o", "Ask why:  python -m coldguard why U07\r\n"]

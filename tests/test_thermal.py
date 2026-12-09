@@ -32,7 +32,7 @@ def test_stopping_cooling_only_reaches_ambient():
 
 def test_indefinite_defrost_reaches_about_50c():
     """Research finding: ~50°C needs the defrost heaters kept running: termination raised to the
-    controller's ceiling and defrost re-triggered (the prosecutor's "abnormal, indefinite defrost")."""
+    controller's ceiling and defrost re-triggered (the prosecutor described defrosts that never ended)."""
     ctl = CaseController("u1", 1, XR60CX, thermal.CHILLER, Config(setpoint_c=3.0, defrost_interval_min=0))
     run(ctl, 60)
     ctl.set_param("defrost_term_c", 50.0)
@@ -41,7 +41,7 @@ def test_indefinite_defrost_reaches_about_50c():
         if ctl.state != "defrost":
             ctl.start_defrost()
         run(ctl, 1)
-    # Model plateau ~41-42°C at 22°C room; press reported ~50°C. Not tuned to fit (see README limits).
+    # Model plateau ~40°C at 22°C room; press reported ~50°C. Not tuned to fit (see README limits).
     assert 38.0 < ctl.true_air_c < 52.0, ctl.true_air_c
     assert ctl.goods_c > 35.0
 

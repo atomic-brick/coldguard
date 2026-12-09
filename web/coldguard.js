@@ -88,7 +88,7 @@ export function decide(db, bundle, { person, unit, setpoint_c, ablate = [] }) {
 
   // C1: the setpoint range the unit's contents allow today
   const rows = ablate.includes("contents") ? [] : query(db, Q.Q_CONTENTS, { unit });
-  const paths = rows.map((r) => [unit, r.batch, r.product, r.category, r.requirement]);
+  const paths = rows.map((r) => [unit, r.batch, r.product, r.category, r.requirement, r.country]);
   const [lo, hi] = allowedSetpoints(rows, model, bundle.units[unit]?.diff_c ?? 2.0);
   d.allowed.setpoint_c = [lo, hi];
   if (!rows.length) {
@@ -103,7 +103,7 @@ export function decide(db, bundle, { person, unit, setpoint_c, ablate = [] }) {
     d.checks.push(check("C1", "AMBER", `setpoint ${fmt(setpoint_c)}°C is allowed only once ` +
       `${leaving.map((r) => `${r.batch} ${r.product}`).join(", ")} has left ${unit}: reported by ` +
       `${leaving[0].leaving_by} alone, it needs a second person to confirm`,
-      leaving.map((r) => [unit, r.batch, r.product, r.category, r.requirement])));
+      leaving.map((r) => [unit, r.batch, r.product, r.category, r.requirement, r.country])));
   } else if (setpoint_c < lo || setpoint_c > hi) {
     const names = [...new Set(rows.map((r) => r.product))].sort().join(", ");
     d.checks.push(check("C1", "RED", `setpoint ${fmt(setpoint_c)}°C is outside ${fmt(lo)}..${fmt(hi)}°C allowed ` +
@@ -111,6 +111,15 @@ export function decide(db, bundle, { person, unit, setpoint_c, ablate = [] }) {
   } else {
     d.checks.push(check("C1", "GREEN", `setpoint inside ${fmt(lo)}..${fmt(hi)}°C for everything ${unit} holds ` +
       "(transient effects: see the Python core)", paths));
+  }
+
+  // C1, continued: stock with no rule for this site's country can't be judged, so a person decides (_c1)
+  const missing = ablate.includes("contents") ? [] : query(db, Q.Q_UNRULED, { unit });
+  const c1 = d.checks[d.checks.length - 1];
+  if (missing.length && c1.outcome === "GREEN") {
+    d.checks[d.checks.length - 1] = check("C1", "AMBER", `${missing.map((r) => `${r.batch} ${r.product}`).join(", ")}: ` +
+      `the graph has no temperature rule for this product in ${missing[0].country}, so a person must decide`,
+      missing.map((r) => [unit, r.batch, r.product, r.country]));
   }
 
   // C10: a unit in the safe state holds every change
@@ -136,7 +145,7 @@ function band(rows) {
 
 export function restock(db, bundle, unit, remove, add, at, person) {
   const rows = query(db, bundle.queries.Q_CONTENTS, { unit });
-  const added = add ? query(db, bundle.queries.Q_PRODUCT_LIMITS, { product: add.product }) : [];
+  const added = add ? query(db, bundle.queries.Q_PRODUCT_LIMITS, { unit, product: add.product }) : [];
   const before = band(rows.concat(added)), after = band(rows.filter((r) => !remove.includes(r.batch)).concat(added));
   const pending = rows.some((r) => remove.includes(r.batch)) &&
     (after === null || after[0] < before[0] || after[1] > before[1]) ? remove : [];

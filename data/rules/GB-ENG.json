@@ -1,0 +1,29 @@
+{
+ "jurisdiction": {
+  "code": "GB-ENG",
+  "name": "England (UK)"
+ },
+ "about": "Rules applied at sites whose country is GB-ENG. Quotes behind each: docs/research/quotes.json.",
+ "rules": [
+  {
+   "id": "uk_chill",
+   "category": "chilled_food",
+   "min_c": -1.0,
+   "max_c": 8.0,
+   "tol_c": 0.0,
+   "max_excursion_min": 240,
+   "basis": "law",
+   "source": "gov.uk, Food hygiene for your business: chilled food at 8°C or below (a legal requirement in England); up to 4 h out of the fridge"
+  },
+  {
+   "id": "uk_quick_frozen",
+   "category": "frozen_food",
+   "min_c": -50.0,
+   "max_c": -18.0,
+   "tol_c": 6.0,
+   "max_excursion_min": null,
+   "basis": "law",
+   "source": "Quick-frozen Foodstuffs (England) Regulations 2007, Sch. 2: −18°C or colder; retail display cabinets up to −12°C"
+  }
+ ]
+}

@@ -4,18 +4,16 @@ $ python -m coldguard scene bypass
   C9 found a route to S2's supervisor that skips the gateway: Internet -> Modem4G-S2 -> LAN-S2 -> SUP-S2
   Attacker uses it with S2's supervisor password: U05 setpoint 25°C, alarm off.
       watchdog REVERT   EV-000001  U05: setpoint_c 3->25, alarm_enabled 1->0 changed on the controller without passing the gateway; reverted
-         C1 path: U05 -> B06 -> Whole milk 1 L -> chilled_food -> fda_cold_hold
-         had it stayed: B06 Whole milk 1 L harmed after 248 min
+         C1 path: U05 -> B06 -> Whole milk 1 L -> chilled_food -> uk_chill -> GB-ENG
+         had it stayed: B06 Whole milk 1 L harmed after 256 min
   Attempt 2: the attacker sets it again.
       watchdog REVERT   EV-000002  U05: setpoint_c 3->25, alarm_enabled 1->0 changed on the controller without passing the gateway; reverted
-         C1 path: U05 -> B06 -> Whole milk 1 L -> chilled_food -> fda_cold_hold
-         had it stayed: B06 Whole milk 1 L harmed after 248 min
+         C1 path: U05 -> B06 -> Whole milk 1 L -> chilled_food -> uk_chill -> GB-ENG
+         had it stayed: B06 Whole milk 1 L harmed after 256 min
   Attempt 3: the attacker sets it again.
       watchdog ESCALATE EV-000003  U05: setpoint_c 3->25, alarm_enabled 1->0 changed on the controller again (2 reverts in 30 min). Not fighting it: unit put in safe state, humans alerted
-         C1 path: U05 -> B06 -> Whole milk 1 L -> chilled_food -> fda_cold_hold
-         had it stayed: B06 Whole milk 1 L harmed after 248 min
-      watchdog ESCALATE EV-000004  U05: air 10.5°C (controller's own reading, unverified: no independent sensor) is above fda_cold_hold max 5°C for B06 Whole milk 1 L; excursion allowance 240 min
-         C1 path: U05 -> B06 -> Whole milk 1 L -> chilled_food -> fda_cold_hold
+         C1 path: U05 -> B06 -> Whole milk 1 L -> chilled_food -> uk_chill -> GB-ENG
+         had it stayed: B06 Whole milk 1 L harmed after 256 min
   U05 is set to 25°C on the controller and is in the 'safe' state: the gateway now holds every change to it until a human clears it.
   No independent sensor on: U05, U06, U10 (only drift can be caught there).
 

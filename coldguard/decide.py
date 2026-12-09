@@ -116,11 +116,20 @@ WHERE (a:Person OR a:Agent) AND $op IN m.ops
 RETURN [n IN nodes(p) | coalesce(n.id, n.name)] AS path
 LIMIT 1
 """
+# Each batch is judged by the rule of the country its site is in: the path closes through the site's jurisdiction.
 Q_CONTENTS = """
-MATCH (u:Unit {id: $unit})-[h:HOLDS]->(b:Batch)-[:OF]->(p:Product)-[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)
+MATCH (st:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit {id: $unit})-[h:HOLDS]->(b:Batch)-[:OF]->(p:Product)
+      -[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)-[:APPLIES_IN]->(j:Jurisdiction)<-[:IN_COUNTRY]-(st)
 RETURN b.id AS batch, p.name AS product, c.name AS category, q.id AS requirement, q.min_c AS min_c,
        q.max_c AS max_c, q.tol_c AS tol_c, q.max_excursion_min AS max_excursion_min, q.source AS source,
-       b.qty AS qty, b.qty_unit AS qty_unit, b.value_eur AS value_eur, h.leaving_by AS leaving_by
+       b.qty AS qty, b.qty_unit AS qty_unit, b.value_eur AS value_eur, h.leaving_by AS leaving_by, j.code AS country
+ORDER BY b.id
+"""
+# Stock the graph has no rule for in this site's country: ColdGuard can't know its limits, so a person decides.
+Q_UNRULED = """
+MATCH (st:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit {id: $unit})-[:HOLDS]->(b:Batch)-[:OF]->(p:Product)
+WHERE NOT EXISTS { (p)-[:IN]->(:Category)-[:REQUIRES]->(:Requirement)-[:APPLIES_IN]->(:Jurisdiction)<-[:IN_COUNTRY]-(st) }
+RETURN b.id AS batch, p.name AS product, st.country AS country
 ORDER BY b.id
 """
 Q_NEIGHBOURS = """
@@ -177,8 +186,12 @@ def limits_of(rows: list[dict]) -> list[harm.Limit]:
                        r["max_excursion_min"], r["source"]) for r in rows]
 
 
+def unruled(conn, unit: str) -> list[dict]:
+    return _rows(conn, Q_UNRULED, unit=unit)
+
+
 def contents_path(r: dict, unit: str) -> list[str]:
-    return [unit, r["batch"], r["product"], r["category"], r["requirement"]]
+    return [unit, r["batch"], r["product"], r["category"], r["requirement"], r["country"]]
 
 
 # ---- the decision --------------------------------------------------------------------------------------
@@ -397,6 +410,17 @@ def _window(conn, p: Proposal) -> Check:
 
 
 def _c1(conn, d: Decision, p: Proposal, before, after, current: Config | None, ablate) -> Check:
+    c = _c1_ruled(conn, d, p, before, after, current, ablate)
+    missing = [] if "contents" in ablate else unruled(conn, p.unit)
+    if missing and c.outcome == "GREEN":
+        names = ", ".join(f"{r['batch']} {r['product']}" for r in missing)
+        return Check("C1", "AMBER", f"{names}: the graph has no temperature rule for this product in "
+                                    f"{missing[0]['country']}, so a person must decide",
+                     [[p.unit, r["batch"], r["product"], r["country"]] for r in missing])
+    return c
+
+
+def _c1_ruled(conn, d: Decision, p: Proposal, before, after, current: Config | None, ablate) -> Check:
     rows = [] if "contents" in ablate else contents(conn, p.unit)
     limits = limits_of(rows)
     paths = [contents_path(r, p.unit) for r in rows]
@@ -698,8 +722,11 @@ def apply_approved(conn, d: Decision, audit, at: datetime) -> str:
 
 
 Q_PRODUCT_LIMITS = """
-MATCH (p:Product {name: $product})-[:IN]->(:Category)-[:REQUIRES]->(q:Requirement)
-RETURN q.min_c AS min_c, q.max_c AS max_c, q.tol_c AS tol_c
+MATCH (st:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(:Unit {id: $unit})
+MATCH (p:Product {name: $product})-[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)-[:APPLIES_IN]->(:Jurisdiction)
+      <-[:IN_COUNTRY]-(st)
+RETURN q.id AS requirement, c.name AS category, q.min_c AS min_c, q.max_c AS max_c, q.tol_c AS tol_c,
+       q.max_excursion_min AS max_excursion_min, q.source AS source
 """
 
 
@@ -713,7 +740,7 @@ def _band(rows) -> tuple[float, float] | None:
 def loosens(conn, unit: str, remove: list[str], add: dict | None) -> bool:
     """Would removing these batches widen the band the unit's contents allow?"""
     rows = contents(conn, unit)
-    added = _rows(conn, Q_PRODUCT_LIMITS, product=add["product"]) if add else []
+    added = _rows(conn, Q_PRODUCT_LIMITS, unit=unit, product=add["product"]) if add else []
     if not any(r["batch"] in remove for r in rows):
         return False
     before = _band(rows + added)

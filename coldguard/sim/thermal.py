@@ -1,8 +1,8 @@
 """Display-case thermal model.
 
-Derived from the supermarket refrigeration benchmark (Larsen, Izadi-Zamanabadi & Wisniewski, ECC 2007),
-with parameters from the mintOC reprint of the 2007 HYCON report and equations checked against the
-IFAC 2008 reprints (Sarabia & de Prada; Sonntag et al.).
+The equations follow the structure of the supermarket refrigeration benchmark (Larsen, Izadi-Zamanabadi &
+Wisniewski, ECC 2007). The parameter values are our own assumptions, not taken from that benchmark: round values
+for a small display case, chosen so the goods respond quickly (an early, cautious estimate of harm).
 
 Three lumped temperatures: goods, evaporator wall, air.
 
@@ -13,11 +13,12 @@ Three lumped temperatures: goods, evaporator wall, air.
 Documented changes to the published benchmark (it has no ambient term and heats without limit):
   1. Q_load = UA_amb (T_amb - T_air)  instead of a constant 3000 W.
   2. Q_h = defrost heater power on the wall while the heater is on.
-  3. Evaporator: Q_e = UA_wr (T_w - T_evap) while cooling, with UA_wr = 500 W/K (the "simplified" variant
-     in Leth et al. 2015) and a fixed evaporating temperature, instead of the refrigerant-mass dynamics.
+  3. Evaporator: Q_e = UA_wr (T_w - T_evap) while cooling, with a fixed evaporating temperature, instead of
+     the refrigerant-mass dynamics.
 
-Limitations (stated in the README): lumped goods respond in minutes, faster than a real product core, so
-time-to-harm estimates are early (conservative). Presets other than `chiller` are illustrative.
+Limitations (stated in the README): lumped goods respond in minutes, faster than a real product core. Only the
+`blood_fridge` preset is checked against measurements (NIST, tools/validate_thermal.py); the supermarket presets
+are our assumptions and are not validated.
 """
 
 from __future__ import annotations
@@ -43,28 +44,30 @@ class CaseParams:
     source: str
 
 
-# Benchmark display case (chilled). Mass and UA values: mintOC / Larsen et al. 2007.
-# UA_amb = 162 W/K makes the nominal load 3000 W at 22°C room / 3.5°C air, matching the benchmark's
-# daytime Q_airload. Heater 4 kW gives a ~47°C plateau at 22°C room (~50°C at 25°C).
+# Chilled display case. Our own assumed values (not validated): 150 kg of goods as a light lumped mass that
+# responds quickly, a 200 kg steel coil and pan (500 J/kg K), 40 kg of air (1000 J/kg K), ambient coupling
+# 150 W/K (about 2.8 kW of load at 22°C room, 3.5°C air), a 3.5 kW defrost heater.
 CHILLER = CaseParams(
-    kind="chiller", m_goods=200, cp_goods=1000, ua_goods_air=300, m_wall=260, cp_wall=385,
-    ua_air_wall=500, m_air=50, cp_air=1000, ua_wall_ref=500, t_evap=-10.0, ua_amb=162,
-    heater_w=4000, source="Larsen et al. 2007 benchmark (mintOC params) + ambient and heater terms",
+    kind="chiller", m_goods=150, cp_goods=1000, ua_goods_air=250, m_wall=200, cp_wall=500,
+    ua_air_wall=450, m_air=40, cp_air=1000, ua_wall_ref=450, t_evap=-10.0, ua_amb=150,
+    heater_w=3500, source="our assumed values for a small chilled display case (not validated)",
 )
 
-# Illustrative variants (same structure, plausible values; labelled illustrative everywhere).
+# Frozen variant of the same case: our assumed values (frozen goods, colder evaporator, better insulation).
 FREEZER = replace(
     CHILLER, kind="freezer", cp_goods=1800, ua_amb=60, t_evap=-32.0, heater_w=4000,
-    source="illustrative variant of the benchmark (frozen goods)",
+    source="our assumed values for a frozen display case (not validated)",
 )
-BLOOD_FRIDGE = replace(
-    CHILLER, kind="blood_fridge", m_goods=60, cp_goods=3500, ua_goods_air=80, m_wall=80, ua_air_wall=150,
-    m_air=15, ua_wall_ref=150, t_evap=-6.0, ua_amb=20, heater_w=800,
+# Medical presets: our own values throughout; the wall's and air's heat capacities are textbook constants for
+# copper (385 J/kg K) and air (about 1000 J/kg K). blood_fridge is checked against NIST IR 7900 (VALIDATION.md).
+BLOOD_FRIDGE = CaseParams(
+    kind="blood_fridge", m_goods=60, cp_goods=3500, ua_goods_air=80, m_wall=80, cp_wall=385, ua_air_wall=150,
+    m_air=15, cp_air=1000, ua_wall_ref=150, t_evap=-6.0, ua_amb=20, heater_w=800,
     source="illustrative small medical fridge",
 )
-PLASMA_FREEZER = replace(
-    CHILLER, kind="plasma_freezer", m_goods=50, cp_goods=1800, ua_goods_air=60, m_wall=80, ua_air_wall=120,
-    m_air=10, ua_wall_ref=150, t_evap=-42.0, ua_amb=12, heater_w=800,
+PLASMA_FREEZER = CaseParams(
+    kind="plasma_freezer", m_goods=50, cp_goods=1800, ua_goods_air=60, m_wall=80, cp_wall=385, ua_air_wall=120,
+    m_air=10, cp_air=1000, ua_wall_ref=150, t_evap=-42.0, ua_amb=12, heater_w=800,
     source="illustrative small plasma freezer",
 )
 

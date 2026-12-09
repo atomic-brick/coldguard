@@ -165,7 +165,7 @@ def main(out: Callable[[str], None] = print, quick: bool = False, full: bool = F
     from coldguard.evaluation.main import SETS
     checks = [
         ("Relate version", "pyproject.toml", relate_version),
-        ("graph", "README: 149 nodes, 241 relationships; data/fleet.rl", graph),
+        ("graph", "README: 154 nodes, 260 relationships; data/fleet.rl", graph),
         ("decision grid", "tests/data/web_parity.json; browser demo parity", _grid),
     ]
     if not quick:

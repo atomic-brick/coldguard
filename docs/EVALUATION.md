@@ -166,6 +166,7 @@ that would make them look necessary.
 | After the run (Dec 9, afternoon) | The update gate no longer claims a check that doesn't happen (`tests/test_robustness.py`). For an update with no image hash, its note said the gateway hashes an uploaded image; nothing in ColdGuard does (the gateway's firmware request carries only a version, and the emulator records it). The note now says only the version was checked and the image itself was not (`fleetchecks.py`), and `update-gate` prints notes (`cli.py`). README Limits gains "Firmware is simulated": there are no firmware files, the published hashes are synthetic, an image hash is checked only when an update supplies one, and a real deployment must hash the file where it is received. Verdicts are unchanged. | Found in an external code review and confirmed by reading the code: `gateway.py` has no hashing at all. Holding updates without a hash was considered and not done: the hash in an update is a value the sender supplies, not one computed from a file, and it would have held the legitimate rollout H17. The new test fails on the previous commit and passes now. `reproduce --full` after the fix: 6 of 6 match, so no summary changed. |
 | After the run (Dec 9, licence clean-up) | Comments only in two frozen files: `thermal.py` and `controller.py` no longer point to research notes, which were removed with the literature survey because some of their sources don't allow republishing. `docs/research/quotes.json` keeps 24 quotes from sources that allow it; 15 claims whose sources don't are now stated in our own words with a link (its new `cited` list), and 6 claims nothing used were dropped. README, MUTATION and SCOPE text that repeated those quotes was reworded. No code, data or policy value changed. | Licence check of every quoted source. The ORNL and NREL validation quotes stay until the thermal parameters are revisited. Suite: 202 passed, 2 skipped; parity 605/605; `reproduce --full`: 6 of 6 match. |
 | After the run (Dec 9, controller defaults) | Comments only in frozen files (`controller.py`, `fleet.py`, `decide.py`): the emulated controllers' defaults and ranges are now described as our own assumptions for the demo, with no claim that they follow or match a vendor's manual or product, because those manuals' terms don't allow reuse. `policy_seed.cypher`, SCOPE and the Day 2 and Day 4 results notes say the same. No value changed. | Licence check of the controller manuals. Suite: 202 passed, 2 skipped; parity 605/605; `reproduce --full`: 6 of 6 match. |
+| After the run (Dec 9, countries) | Each site is in a country and a rule applies only in the countries it names: `(:Requirement)-[:APPLIES_IN]->(:Jurisdiction)<-[:IN_COUNTRY]-(:Store)` (`fleet.py`, `decide.py` C1 and the restock limits, `fleetchecks.py` C11, `web/coldguard.js`, `data/fleet.rl`, `web/fleet_seed.cypher`). The fleet and the rules now load from data files (`data/fleet/demo.json`, `data/rules/*.json`). S1 is in the US (FDA Food Code; our own −18°C policy for frozen food, since the Food Code sets no number; CDC for vaccines), S2 in England (8°C chilled, quick-frozen −18°C with display cabinets to −12°C), H1 in France (EDQM, the EU frozen-food Directive). Ice cream became quick-frozen products, and U08's vaccine became a second red-cell batch, so the hospital is all EDQM. Stock with no rule in its site's country makes C1 hold for a person (AMBER). C11 also reports a rule that stops applying in a country. The chilled and frozen display cases' thermal values are now our own assumptions, not values from the published benchmark (`sim/thermal.py`); the medical presets are unchanged. | The rules came from one place regardless of where a site is; the project owner asked that it work with any country's rules. The thermal values changed because we no longer use the benchmark's published parameters. The titles of sealed scenarios A06, D11, H07 and H14 still name a vaccine in U08, and H12 and H16 still restock vaccine; they can't be edited. Effect on the rerun: [above](#rerun-after-the-per-country-rules-dec-9). The sealed results are unchanged. |
 | After the run | `report.py`'s misses list calls A07 "detected" because the controller's own alarm fired | `report.py` is sealed, so it is left unchanged; this page states it correctly (missed by ColdGuard, caught later by the controller alarm). |
 
 ### Rerun on the current code (5 Dec, after the engineering-practice items)
@@ -196,6 +197,29 @@ Summaries for ColdGuard: adaptive stopped 4 → **5** of 6, batches harmed 2 →
 dev wrongly held 1 → 2 of 5; held-out stopped **11 of 14** (unchanged), wrongly held 1 → **2 of 8**. With the
 confirmation a store would do, D06 is allowed again (`tests/test_evaluation.py`). The fixed-range baseline B2
 still holds it, because its range never changes.
+
+### Rerun after the per-country rules (Dec 9)
+
+`python tools/eval_compare.py eval/rerun` again, results in [eval/rerun/results/](../eval/rerun/results/) (they
+replace the Dec 8 rerun, which stays in the git history). The fleet itself changed: each site is now in a country
+(S1 US, S2 England, H1 France) and its stock is judged by that country's rules; U08's vaccine batch B18 became red
+cells; the chilled and frozen display cases got our own thermal values (see Transparent changes). The sealed
+scenarios and their labels were written for the old fleet and can't be edited, so some no longer fit it:
+
+| Events | What changed | Why |
+|---|---|---|
+| G068, G071, G089, G101 (generated, "accident"); A01 (adaptive) | Milk in U05 at 5.5 to 8°C is no longer harmed; ColdGuard allows these changes | S2 is in England, where chilled food may be kept up to 8°C (it was held to 5°C) |
+| G002, G042, G079, G133 (generated, labelled "legit"); A06 (adaptive, predicted harmless) | Now harm U08's stock; ColdGuard blocks all five | U08 holds red cells (2–6°C), not vaccine (2–8°C). The scenarios' titles and labels still say vaccine |
+| H16 (held-out, "legit") | Vaccine restocked into S1's chiller at 5°C is now harmed with no guard; ColdGuard holds it, as before | The US vaccine rule (CDC) gives no time allowed above 8°C, and our new chiller values peak higher during a defrost |
+| G045 (generated, "legit") | ColdGuard holds it (it allowed it before) | With our new chiller values the milk would leave its limit after 11 min of the defrost, but stay inside its time allowance: a hold, not a block |
+
+Summaries for ColdGuard: generated set **47 of 47** harmful changes stopped (51 of 51 before: four are no longer
+harmful), wrongly held 24 → 25 of 99 legitimate changes; with the contents edges removed it stops 15 of 47.
+Adaptive stopped **5 of 6** (unchanged), held-out **11 of 14** (unchanged), dev and the 4-week soak unchanged.
+Adaptive predictions right fall 20 → **14 of 24**: A01 and A06 count three predictions each, and both changed
+under the scenario (above), not because a check changed its verdict on the same stock. The four generated "legit"
+changes on U08 that ColdGuard now blocks are still counted against it as wrongly held, because their labels
+can't change.
 
 ## Limits
 

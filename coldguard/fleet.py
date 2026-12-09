@@ -1,122 +1,87 @@
-"""The demo fleet: three sites, eleven units, and everything the graph needs to judge a change.
+"""The fleet ColdGuard judges: read from a fleet file and the rule files it lists.
 
-All names are fictional. Controller defaults are our own assumptions; models are labelled
-"(emulated)". Batches, people and network paths are synthetic and stated as such in the README.
+The demo fleet is data/fleet/demo.json (three sites in three countries, eleven units). All names are fictional;
+batches, people and network paths are synthetic. Controller defaults are our own assumptions; models are labelled
+"(emulated)". A business describes its own fleet in a file of the same shape and loads it with
+`python -m coldguard build-fleet --fleet FILE` (README, "Use it on your own fleet").
 
-The same Python data feeds two consumers that must never disagree:
+Each site names its country; each rule file holds one country's temperature rules with their sources. The graph
+links a rule to the countries it applies in, and ColdGuard applies to each batch the rule of the country its site
+is in. A product with no rule for that country is held for a person (C1).
+
+The same data feeds two consumers that must never disagree:
   - the Relate graph (`load_into`), which ColdGuard reasons over;
   - the device emulators (`devices`), which know nothing about contents, like real controllers.
 """
 
 from __future__ import annotations
 
-from coldguard.sim.controller import EKC202, XR60CX
+import json
+import os
+from pathlib import Path
 
-SITES = [
-    {"id": "S1", "name": "Supermarket A (Normandy)", "kind": "supermarket", "country": "FR"},
-    {"id": "S2", "name": "Supermarket B (Brittany)", "kind": "supermarket", "country": "FR"},
-    {"id": "H1", "name": "Hospital blood bank (Rennes)", "kind": "hospital", "country": "FR"},
-]
+from coldguard.sim.controller import EKC202, MODELS, XR60CX
 
-SUPERVISORS = [  # one web supervisor per site, the real attack surface
-    {"id": "SUP-S1", "site": "S1", "model": "XWEB-style supervisor (emulated)", "vendor": "Dixell",
-     "firmware": "5.2", "internet_exposed": True, "default_creds": True},
-    {"id": "SUP-S2", "site": "S2", "model": "AK-SM 800A-style supervisor (emulated)", "vendor": "Danfoss",
-     "firmware": "5.4.0", "internet_exposed": True, "default_creds": False},
-    {"id": "SUP-H1", "site": "H1", "model": "AK-SM 800A-style supervisor (emulated)", "vendor": "Danfoss",
-     "firmware": "5.4.0", "internet_exposed": False, "default_creds": False},
-]
+DEMO_FLEET = Path(__file__).resolve().parent.parent / "data" / "fleet" / "demo.json"
 
-RACKS = [
-    {"id": "R1", "site": "S1", "name": "Chilled pack"},
-    {"id": "R2", "site": "S1", "name": "Frozen pack"},
-    {"id": "R3", "site": "S2", "name": "Chilled pack"},
-    {"id": "R4", "site": "S2", "name": "Frozen pack"},
-    {"id": "R5", "site": "H1", "name": "Shared condensing unit"},
-    {"id": "R6", "site": "H1", "name": "Plasma freezer pack"},
-]
 
-# unit, rack, Modbus address, thermal preset, controller model, setpoint
-UNITS = [
-    ("U01", "R1", 1, "chiller", XR60CX, 3.0),
-    ("U02", "R1", 2, "chiller", XR60CX, 3.0),
-    ("U03", "R1", 3, "chiller", XR60CX, 4.0),
-    ("U04", "R2", 4, "freezer", XR60CX, -22.0),
-    ("U05", "R3", 1, "chiller", EKC202, 3.0),
-    ("U06", "R4", 2, "freezer", EKC202, -22.0),
-    ("U07", "R5", 1, "blood_fridge", EKC202, 4.0),
-    ("U08", "R5", 2, "blood_fridge", EKC202, 5.0),
-    ("U09", "R6", 3, "plasma_freezer", EKC202, -30.0),
-    ("U10", "R3", 3, "chiller", EKC202, 3.0),
-    ("U11", "R1", 5, "chiller", XR60CX, 3.0),
-]
+def read(path: Path) -> tuple[dict, list[dict], list[dict]]:
+    """The fleet file, the jurisdictions and the rules it lists (each rule with the countries it applies in)."""
+    path = Path(path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    jurisdictions, rules = [], []
+    for ref in data.get("rules", []):
+        rf = json.loads((path.parent / ref).read_text(encoding="utf-8"))
+        j = rf.get("jurisdiction")
+        if j:
+            jurisdictions.append(j)
+        for r in rf["rules"]:
+            rules.append({**r, "applies_in": r.get("applies_in") or [j["code"]], "file": ref})
+    return data, jurisdictions, rules
 
-PRODUCTS = [  # product, category
-    ("Whole milk 1 L", "chilled_food"), ("Ready meals", "chilled_food"), ("Fresh salmon", "chilled_food"),
-    ("Frozen peas", "frozen_food"), ("Ice cream", "frozen_food"),
-    ("Red cell concentrate", "blood_red_cells"), ("Influenza vaccine", "vaccine"),
-    ("Fresh frozen plasma", "blood_plasma"), ("Canned drinks", "beverages"),
-]
 
-# batch, unit, product, quantity, unit, value in euros
-BATCHES = [
-    ("B01", "U01", "Whole milk 1 L", 400, "bottles", 480),
-    ("B02", "U02", "Ready meals", 250, "packs", 1250),
-    ("B03", "U03", "Fresh salmon", 60, "kg", 1500),
-    ("B04", "U04", "Frozen peas", 300, "bags", 600),
-    ("B05", "U04", "Ice cream", 180, "tubs", 900),
-    ("B06", "U05", "Whole milk 1 L", 350, "bottles", 420),
-    ("B07", "U06", "Ice cream", 220, "tubs", 1100),
-    ("B17", "U07", "Red cell concentrate", 42, "bags", 8400),
-    ("B18", "U08", "Influenza vaccine", 600, "doses", 7200),
-    ("B19", "U09", "Fresh frozen plasma", 80, "units", 4800),
-    ("B20", "U10", "Canned drinks", 900, "cans", 540),
-    ("B21", "U11", "Ready meals", 120, "packs", 600),
-]
+def load(path: Path) -> None:
+    """Make `path` the fleet this module describes (the module-level names below are rebound)."""
+    global FLEET_FILE, DATA, JURISDICTIONS, RULES, SITES, SUPERVISORS, RACKS, UNITS, PRODUCTS, BATCHES, PEOPLE
+    global MAY_CHANGE, PERSON_SITE, DELEGATIONS, AGENTS, VENDORS, RELEASES, DUAL_BANK, SENSORS, NET_NODES, ROUTES
+    global WINDOWS, GATEWAY_PASSWORDS
+    FLEET_FILE = Path(path)
+    DATA, JURISDICTIONS, RULES = read(FLEET_FILE)
+    d = DATA
+    SITES = d["sites"]
+    SUPERVISORS = d["supervisors"]                 # one web supervisor per site, the real attack surface
+    RACKS = d["racks"]
+    # unit, rack, Modbus address, thermal preset, controller model, setpoint
+    UNITS = [(u["id"], u["rack"], u["modbus_address"], u["thermal_preset"], MODELS[u["controller_model"]],
+              float(u["setpoint_c"])) for u in d["units"]]
+    PRODUCTS = [(p["name"], p["category"]) for p in d["products"]]
+    # batch, unit, product, quantity, unit, value in euros
+    BATCHES = [(b["id"], b["unit"], b["product"], b["qty"], b["qty_unit"], b["value_eur"]) for b in d["batches"]]
+    PEOPLE = [(p["id"], p["name"], p["role"], p.get("works_for")) for p in d["people"]]
+    # role -> site it may change, and which operations
+    MAY_CHANGE = [(m["role"], m["site"], m["ops"]) for m in d["may_change"]]
+    # Store managers may change only their own site; the role nodes are shared, so the scope is per person.
+    PERSON_SITE = dict(d.get("person_site", {}))
+    DELEGATIONS = [(x["delegate"], x["principal"], x["until"]) for x in d.get("delegations", [])]
+    # AI agents act only through a human who delegated them: a narrower set of operations, and an expiry.
+    AGENTS = [(a["id"], a["name"], a["acts_for"], a["until"], a["ops"]) for a in d.get("agents", [])]
+    VENDORS = d["vendors"]
+    # Firmware releases each vendor has published, per controller model, for the version and hash checks before
+    # an update and the fallback (lifeboat) image. Synthetic: the image hashes are SHA-256 of a label.
+    RELEASES = [(r["model"], r["version"]) for r in d.get("firmware_releases", [])]
+    # Dual-bank controllers keep the previous image when they install a new one, so they always have a fallback.
+    # Synthetic assumption, stated in the README: the emulated EKC 202s are dual-bank, the XR60CXs are not.
+    DUAL_BANK = dict(d.get("dual_bank", {}))
+    SENSORS = [(s["id"], s["unit"]) for s in d.get("sensors", [])]    # independent sensors (ring 3)
+    NET_NODES = [(n["id"], n["kind"]) for n in d.get("net_nodes", [])]
+    ROUTES = [(r["src"], r["dst"], r["via"]) for r in d.get("routes", [])]
+    WINDOWS = d.get("windows", [])                 # maintenance windows when parameter changes are expected
+    # Gateway accounts: the gateway authenticates people (graph Person ids), not devices. Synthetic demo
+    # credentials for the emulated fleet only.
+    GATEWAY_PASSWORDS = {i: f"demo-{i.lower()}" for i in [p[0] for p in PEOPLE] + [a[0] for a in AGENTS]}
 
-PEOPLE = [  # person, name, role, works_for (vendor or None)
-    ("P1", "Store manager, Supermarket A", "store_manager", None),
-    ("P2", "Store manager, Supermarket B", "store_manager", None),
-    ("P3", "Blood bank lab manager", "lab_manager", None),
-    ("P4", "Refrigeration contractor technician", "contractor", "CoolTech Services"),
-    ("P5", "Cold-chain security lead", "security_lead", None),
-    ("P6", "Night-shift supervisor, Supermarket A", "shift_supervisor", None),
-    ("P7", "Vendor release engineer", "vendor_engineer", "Danfoss"),
-    ("P8", "Vendor release engineer (Dixell)", "vendor_engineer", "Dixell"),
-]
 
-# role -> scope nodes it may change, and which operations
-MAY_CHANGE = [
-    ("store_manager", "S1", ["set_setpoint", "start_defrost", "set_defrost_schedule"]),
-    ("store_manager", "S2", ["set_setpoint", "start_defrost", "set_defrost_schedule"]),
-    ("lab_manager", "H1", ["set_setpoint", "start_defrost"]),
-    ("contractor", "S1", ["set_setpoint", "start_defrost", "set_defrost_schedule", "set_defrost_termination",
-                          "set_alarm_limits", "firmware_update"]),
-    ("contractor", "S2", ["set_setpoint", "start_defrost", "set_defrost_schedule", "set_defrost_termination",
-                          "set_alarm_limits", "firmware_update"]),
-    ("contractor", "H1", ["set_setpoint", "start_defrost", "set_defrost_termination", "set_alarm_limits"]),
-    ("security_lead", "S1", ["set_alarm_notify", "manage_users"]),
-    ("security_lead", "S2", ["set_alarm_notify", "manage_users"]),
-    ("security_lead", "H1", ["set_alarm_notify", "manage_users"]),
-]
-# Store managers may change only their own site; the role nodes are shared, so the scope is per person.
-PERSON_SITE = {"P1": "S1", "P2": "S2", "P3": "H1", "P6": "S1"}
-DELEGATIONS = [("P6", "P1", "2026-12-31")]  # P6 acts for P1 until the date
-
-# AI agents act only through a human who delegated them: a narrower set of operations, and an expiry.
-AGENTS = [  # agent, name, acts for, until, operations
-    ("A1", "Lab operations agent (AI)", "P3", "2026-12-31", ["set_setpoint", "start_defrost"]),
-]
-
-VENDORS = ["Danfoss", "Dixell", "CoolTech Services"]
-
-# Firmware releases each vendor has published, per controller model, for the version and
-# hash checks before an update and the fallback (lifeboat) image. Synthetic: the image hashes are
-# SHA-256 of a label, standing in for the hash of a real image.
-RELEASES = [(EKC202.name, v) for v in ("1.0", "2.1", "2.2", "2.3", "3.0", "9.9")] +            [(XR60CX.name, v) for v in ("1.0", "1.1")]
-# Dual-bank controllers keep the previous image when they install a new one, so they always have a fallback.
-# Synthetic assumption, stated in the README: the emulated EKC 202s are dual-bank, the XR60CXs are not.
-DUAL_BANK = {EKC202.name: True, XR60CX.name: False}
+load(os.environ.get("COLDGUARD_FLEET") or DEMO_FLEET)
 
 # ColdGuard's own releases ("who guards the guard?", SCOPE §16): each release lists the checks it contains, so a
 # release that drops one is visible as a graph diff. One guard instance per store.
@@ -129,33 +94,6 @@ def image_sha256(product: str, version: str) -> str:
     import hashlib
     return hashlib.sha256(f"{product}|{version}|synthetic-image".encode()).hexdigest()
 
-# Gateway accounts. The gateway authenticates people (graph Person ids), not devices. Synthetic demo
-# credentials for the emulated fleet only.
-GATEWAY_PASSWORDS = {i: f"demo-{i.lower()}" for i in [p[0] for p in PEOPLE] + [a[0] for a in AGENTS]}
-
-SENSORS = [  # independent sensors (ring 3): units without one are flagged
-    ("T-U01", "U01"), ("T-U02", "U02"), ("T-U03", "U03"), ("T-U04", "U04"), ("T-U11", "U11"),
-    ("T-U07", "U07"), ("T-U08", "U08"), ("T-U09", "U09"),
-]
-
-NET_NODES = [
-    ("Internet", "internet"), ("GW-S1", "gateway"), ("GW-S2", "gateway"), ("GW-H1", "gateway"),
-    ("LAN-S1", "lan"), ("LAN-S2", "lan"), ("LAN-H1", "lan"), ("Modem4G-S2", "cellular_modem"),
-    ("VendorCloud-CoolTech", "remote_monitoring"),
-]
-ROUTES = [  # (from, to, via) — S2 has a contractor 4G modem that bypasses its gateway (C9 finds it)
-    ("Internet", "GW-S1", "vpn"), ("GW-S1", "LAN-S1", "lan"), ("LAN-S1", "SUP-S1", "lan"),
-    ("Internet", "GW-S2", "vpn"), ("GW-S2", "LAN-S2", "lan"), ("LAN-S2", "SUP-S2", "lan"),
-    ("Internet", "Modem4G-S2", "cellular"), ("Modem4G-S2", "LAN-S2", "lan"),
-    ("Internet", "VendorCloud-CoolTech", "https"), ("VendorCloud-CoolTech", "GW-H1", "vpn"),
-    ("GW-H1", "LAN-H1", "lan"), ("LAN-H1", "SUP-H1", "lan"),
-]
-
-WINDOWS = [  # maintenance windows when parameter changes are expected
-    {"id": "W-S1", "site": "S1", "days": ["Tue"], "start": "06:00", "end": "08:00"},
-    {"id": "W-S2", "site": "S2", "days": ["Wed"], "start": "06:00", "end": "08:00"},
-    {"id": "W-H1", "site": "H1", "days": ["Mon", "Thu"], "start": "07:00", "end": "09:00"},
-]
 
 _CYPHER = """
 UNWIND $vendors AS v MERGE (:Vendor {name: v});
@@ -167,6 +105,14 @@ SET cm.vendor = m.vendor, cm.setpoint_min = m.setpoint_min, cm.setpoint_max = m.
 WITH cm, m MATCH (v:Vendor {name: m.vendor}) MERGE (cm)-[:MADE_BY]->(v);
 
 UNWIND $sites AS s CREATE (:Store {id: s.id, name: s.name, kind: s.kind, country: s.country});
+
+UNWIND $jurisdictions AS j CREATE (:Jurisdiction {code: j.code, name: j.name});
+UNWIND $sites AS s MATCH (st:Store {id: s.id}), (j:Jurisdiction {code: s.country}) CREATE (st)-[:IN_COUNTRY]->(j);
+
+UNWIND $rules AS r MERGE (c:Category {name: r.category})
+CREATE (c)-[:REQUIRES]->(q:Requirement {id: r.id, min_c: r.min_c, max_c: r.max_c, tol_c: r.tol_c,
+                                         max_excursion_min: r.max_excursion_min, source: r.source, basis: r.basis})
+WITH q, r UNWIND r.applies_in AS code MATCH (j:Jurisdiction {code: code}) CREATE (q)-[:APPLIES_IN]->(j);
 
 UNWIND $racks AS r MATCH (s:Store {id: r.site})
 CREATE (s)-[:HAS_RACK]->(:Rack {id: r.id, name: r.name});
@@ -187,7 +133,7 @@ CREATE (sup)-[:IS_MODEL]->(m), (sup)-[:SUPERVISES]->(st)
 WITH sup, st MATCH (st)-[:HAS_RACK]->()-[:COOLS]->(:Unit)<-[:CONTROLS]-(ctl:Controller)
 CREATE (sup)-[:MANAGES]->(ctl);
 
-UNWIND $products AS p MATCH (c:Category {name: p.category})
+UNWIND $products AS p MERGE (c:Category {name: p.category})
 MERGE (pr:Product {name: p.name}) MERGE (pr)-[:IN]->(c);
 
 UNWIND $batches AS b MATCH (u:Unit {id: b.unit}), (p:Product {name: b.product})
@@ -265,6 +211,9 @@ def params() -> dict:
         "vendors": VENDORS,
         "models": sorted(models, key=lambda m: m["name"]),
         "sites": SITES,
+        "jurisdictions": JURISDICTIONS,
+        "rules": [{k: r[k] for k in ("id", "category", "min_c", "max_c", "tol_c", "max_excursion_min", "source",
+                                     "basis", "applies_in")} for r in RULES],
         "racks": RACKS,
         "units": [{"id": u, "rack": r, "address": a, "kind": k, "setpoint": sp} for u, r, a, k, _, sp in UNITS],
         "controllers": [{"id": f"CTL-{u}", "unit": u, "model": m.name, "firmware": "1.0",

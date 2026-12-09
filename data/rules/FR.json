@@ -1,0 +1,49 @@
+{
+ "jurisdiction": {
+  "code": "FR",
+  "name": "France"
+ },
+ "about": "Rules applied at sites whose country is FR. The EU Directive applies in France; the EDQM guide is the Council of Europe's. France's own chilled-food rule is not here: we could not read and check it.",
+ "rules": [
+  {
+   "id": "eu_frozen",
+   "category": "frozen_food",
+   "min_c": -50.0,
+   "max_c": -18.0,
+   "tol_c": 3.0,
+   "max_excursion_min": null,
+   "basis": "law",
+   "source": "Directive 89/108/EEC Art. 1(2), tolerance Art. 5"
+  },
+  {
+   "id": "edqm_rbc",
+   "category": "blood_red_cells",
+   "min_c": 2.0,
+   "max_c": 6.0,
+   "tol_c": 0.0,
+   "max_excursion_min": 60,
+   "basis": "guidance; the 60 min is our reading",
+   "source": "EDQM Guide 22nd ed. §4.2.3: +2 to +6°C. 60 min from §11.7.2.1, which is about a unit out of controlled storage that is to be returned; applying it to a fridge running warm is our reading"
+  },
+  {
+   "id": "edqm_plt",
+   "category": "blood_platelets",
+   "min_c": 20.0,
+   "max_c": 24.0,
+   "tol_c": 0.0,
+   "max_excursion_min": null,
+   "basis": "guidance",
+   "source": "EDQM Guide 22nd ed. §4.2.4 (with agitation)"
+  },
+  {
+   "id": "edqm_ffp",
+   "category": "blood_plasma",
+   "min_c": -80.0,
+   "max_c": -25.0,
+   "tol_c": 7.0,
+   "max_excursion_min": null,
+   "basis": "guidance",
+   "source": "EDQM Guide 22nd ed. §4.2.5 (≤ −25°C 36 months, −18 to −25°C 3 months)"
+  }
+ ]
+}

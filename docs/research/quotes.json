@@ -45,14 +45,16 @@
    "claim": "UK chilled food at 8 °C or below (uk_chill)",
    "source": "gov.uk, Food hygiene for your business: chilling and freezing",
    "url": "https://www.gov.uk/food-hygiene-businesses/chilling-and-freezing",
-   "quote": "Chilled food must be kept at 8°C or below. This is a legal requirement in England, Wales and Northern Ireland."
+   "quote": "Chilled food must be kept at 8°C or below. This is a legal requirement in England, Wales and Northern Ireland.",
+   "licence": "Contains public sector information licensed under the Open Government Licence v3.0."
   },
   {
    "id": "limit-uk-4h",
    "claim": "UK chilled food may be out of the fridge for up to 4 hours (uk_chill max_excursion_min 240)",
    "source": "gov.uk, chilling and freezing",
    "url": "https://www.gov.uk/food-hygiene-businesses/chilling-and-freezing",
-   "quote": "You can keep chilled food out of the fridge for up to 4 hours, then you must throw it away."
+   "quote": "You can keep chilled food out of the fridge for up to 4 hours, then you must throw it away.",
+   "licence": "Contains public sector information licensed under the Open Government Licence v3.0."
   },
   {
    "id": "limit-edqm-red-cells",
@@ -85,6 +87,30 @@
    "url": "https://data.hnt.no/eqspublic/pasientforlop/docs/doc_2217/attachments/guide-to-the-preparation-use-and-quality-assurance-of-blood-components-22nd-edition.PDF",
    "page": 353,
    "quote": "should not remain out of controlled storage for more than 60 minutes if it is not transfused and is to be returned to storage"
+  },
+  {
+   "id": "limit-fda-frozen",
+   "claim": "The FDA Food Code requires frozen food to stay frozen and sets no temperature, so us_frozen_policy's -18 °C is our own company policy",
+   "source": "FDA Food Code 2022, §3-501.11",
+   "url": "https://www.wallingfordct.gov/Customer-Content/www/CMS/files/Wallingford_Health_Department/Food/2022_FDA_Food_Code_w_RegAuthority_013123.pdf",
+   "page": 90,
+   "quote": "Stored frozen FOODS shall be maintained frozen."
+  },
+  {
+   "id": "limit-uk-quick-frozen",
+   "claim": "In England quick-frozen food is kept at -18 °C or colder (uk_quick_frozen)",
+   "source": "The Quick-frozen Foodstuffs (England) Regulations 2007, Sch. 2 para 1(f)",
+   "url": "https://www.legislation.gov.uk/uksi/2007/191/schedule/2",
+   "quote": "maintained at a level no warmer than –18oC",
+   "licence": "Contains public sector information licensed under the Open Government Licence v3.0."
+  },
+  {
+   "id": "limit-uk-display-12",
+   "claim": "Retail display cabinets may hold quick-frozen food up to -12 °C (uk_quick_frozen tol_c 6)",
+   "source": "The Quick-frozen Foodstuffs (England) Regulations 2007, Sch. 2 para 2(b)(ii)",
+   "url": "https://www.legislation.gov.uk/uksi/2007/191/schedule/2",
+   "quote": "not warmer than -12oC",
+   "licence": "Contains public sector information licensed under the Open Government Licence v3.0."
   },
   {
    "id": "limit-fda-insulin",
@@ -127,46 +153,6 @@
    "source": "40 CFR 141.65(a) (govinfo, 2024 edition)",
    "url": "https://www.govinfo.gov/content/pkg/CFR-2024-title40-vol25/pdf/CFR-2024-title40-vol25-sec141-65.pdf",
    "quote": "Chlorine ................................................ 4.0 (as Cl 2)"
-  },
-  {
-   "id": "val-ornl-start",
-   "claim": "ORNL open MT case: product simulators at -3.56 °C, discharge air -3.89 °C when the refrigerant was cut (18:30)",
-   "source": "Fricke et al. (ORNL), Utilizing Thermal Mass in Refrigerated Display Cases to Reduce Peak Demand, Purdue 2016 (DOE copy)",
-   "url": "https://betterbuildingssolutioncenter.energy.gov/sites/default/files/attachments/Utilizing-thermal-mass.pdf",
-   "page": 3,
-   "quote": "the average temperature of the 48 product simulators within the display case was −3.56°C, and the display case discharge air temperature was approximately −3.89°C"
-  },
-  {
-   "id": "val-ornl-end",
-   "claim": "2.5 h later the product averaged 2.33 °C",
-   "source": "Fricke et al. 2016",
-   "url": "https://betterbuildingssolutioncenter.energy.gov/sites/default/files/attachments/Utilizing-thermal-mass.pdf",
-   "page": 3,
-   "quote": "approximately 5.5°C to 2.33°C"
-  },
-  {
-   "id": "val-ornl-air-end",
-   "claim": "and the discharge air 6.11 °C",
-   "source": "Fricke et al. 2016",
-   "url": "https://betterbuildingssolutioncenter.energy.gov/sites/default/files/attachments/Utilizing-thermal-mass.pdf",
-   "page": 3,
-   "quote": "the discharge air temperature ha d risen to 6.11°C"
-  },
-  {
-   "id": "val-ornl-setup",
-   "claim": "48 product simulators in an open MT display case, placed as ASHRAE Standard 72 specifies",
-   "source": "Fricke et al. 2016",
-   "url": "https://betterbuildingssolutioncenter.energy.gov/sites/default/files/attachments/Utilizing-thermal-mass.pdf",
-   "page": 3,
-   "quote": "distributed throughout one of the medium-temperature open refrigerated display cases, as specified in ASHRAE Standard 72 (2005)"
-  },
-  {
-   "id": "val-nrel-freezer",
-   "claim": "Real store: frozen reach-in product simulators rose 0.16 °F/min (9.6 °F/h) with refrigeration off",
-   "source": "Deru et al., ACEEE Summer Study 2016",
-   "url": "https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf",
-   "page": 4,
-   "quote": "reach-in frozen food case when refrigeration was turned off, based on an average of three product simulators, was found to be 0.16°F/min or 9.6°F/h"
   },
   {
    "id": "val-nist-fastest",
@@ -265,16 +251,10 @@
    "url": "https://www.coolingpost.com/world-news/danfoss-moves-to-mitigate-cyberattack/"
   },
   {
-   "id": "limit-who-vaccine",
-   "claim": "Vaccines are stored at +2 to +8 °C (who_vaccine)",
-   "source": "WHO Vaccine Management Handbook, WHO/IVB/15.04",
-   "url": "https://log.logcluster.org/sites/default/files/2022-08/WHO%20-%20How%20to%20Monitor%20Temperatures%20in%20Vaccine%20Supply%20Chain.pdf"
-  },
-  {
-   "id": "limit-who-alarm",
-   "claim": "Alarm above +8 °C for 10 hours or at -0.5 °C for 60 minutes (who_vaccine max_excursion_min 600)",
-   "source": "WHO/IVB/15.04",
-   "url": "https://log.logcluster.org/sites/default/files/2022-08/WHO%20-%20How%20to%20Monitor%20Temperatures%20in%20Vaccine%20Supply%20Chain.pdf"
+   "id": "limit-cdc-vaccine",
+   "claim": "US guidance: vaccine refrigerators are kept between 2 and 8 °C, with no time allowed outside that range given (cdc_vaccine)",
+   "source": "CDC, Epidemiology and Prevention of Vaccine-Preventable Diseases (Pink Book), ch. 5, Vaccine Storage and Handling",
+   "url": "https://www.cdc.gov/pinkbook/hcp/table-of-contents/chapter-5-vaccine-storage-and-handling.html"
   }
  ],
  "unverified": [

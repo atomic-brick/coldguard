@@ -1,0 +1,21 @@
+{
+ "jurisdiction": null,
+ "about": "Limits that are not regulations, applied in the countries each rule lists.",
+ "rules": [
+  {
+   "id": "quality_beverages",
+   "category": "beverages",
+   "min_c": 0.0,
+   "max_c": 25.0,
+   "tol_c": 0.0,
+   "max_excursion_min": null,
+   "basis": "illustrative (not a regulation)",
+   "source": "Illustrative quality limit for canned drinks (not a regulation)",
+   "applies_in": [
+    "US",
+    "GB-ENG",
+    "FR"
+   ]
+  }
+ ]
+}

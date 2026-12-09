@@ -245,8 +245,9 @@ RISK_ORDER = {"GREEN": 0, "AMBER": 1, "RED": 2}
 def _policy(conn) -> tuple[dict, dict]:
     ops = {r["name"]: r["risk"] for r in conn.execute("MATCH (o:Operation) RETURN o.name AS name, o.risk AS risk").fetchall()}
     reqs = {r["id"]: r for r in conn.execute(
-        "MATCH (c:Category)-[:REQUIRES]->(q:Requirement) RETURN q.id AS id, c.name AS category, q.min_c AS min_c, "
-        "q.max_c AS max_c, q.tol_c AS tol_c, q.max_excursion_min AS max_excursion_min").fetchall()}
+        "MATCH (c:Category)-[:REQUIRES]->(q:Requirement) OPTIONAL MATCH (q)-[:APPLIES_IN]->(j:Jurisdiction) "
+        "RETURN q.id AS id, c.name AS category, q.min_c AS min_c, q.max_c AS max_c, q.tol_c AS tol_c, "
+        "q.max_excursion_min AS max_excursion_min, collect(j.code) AS countries").fetchall()}
     return ops, reqs
 
 
@@ -396,8 +397,8 @@ def _compare_authority(old: dict, new: dict, weaker: list, tighter: list) -> Non
 
 
 def policy_check(conn, proposed_policy: str) -> dict:
-    """Compare a proposed policy file with the live graph. Operation risks and category requirements are always
-    compared. Each kind of authority fact (role permissions, roles, site assignments, delegations, agents,
+    """Compare a proposed policy file with the live graph. Operation risks and category requirements (with the
+    countries each applies in) are always compared. Each kind of authority fact (role permissions, roles, site assignments, delegations, agents,
     controller allow-lists, state transitions, maintenance windows, independent sensors) is compared when the file
     states at least one fact of that kind; a kind the file doesn't state is left as it is. This judges a proposed
     file: it doesn't watch direct edits to the live graph."""
@@ -439,6 +440,10 @@ def policy_check(conn, proposed_policy: str) -> dict:
                 tighter.append(f"{rid}.{field} tightened {a:g} -> {b:g}")
         if r["category"] != n["category"]:
             weaker.append(f"{rid} moved from {r['category']} to {n['category']}")
+        for code in sorted(set(r["countries"]) - set(n["countries"])):
+            weaker.append(f"{rid} no longer applies in {code}")
+        for code in sorted(set(n["countries"]) - set(r["countries"])):
+            tighter.append(f"{rid} now also applies in {code}")
     old = _authority(conn)
     _compare_authority(old, stated, weaker, tighter)
     verdict = "HOLD" if weaker else "ALLOW"

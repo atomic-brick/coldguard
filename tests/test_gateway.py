@@ -28,7 +28,7 @@ def test_day3_tripwire():
     a = scenes.attack(out=lines.append)
     assert a["verdicts"] == ["BLOCK", "BLOCK"] and a["device_setpoint"] == 4.0
     c1 = next(c for c in a["first"]["checks"] if c["id"] == "C1")
-    assert c1["paths"][0][:2] == ["U07", "B17"] and c1["paths"][0][-1] == "edqm_rbc"
+    assert c1["paths"][0][:2] == ["U07", "B17"] and c1["paths"][0][-2:] == ["edqm_rbc", "FR"]
     b = scenes.ablation(out=lines.append)
     assert b == {"verdict": "ALLOW", "device_setpoint": 20.0}
 

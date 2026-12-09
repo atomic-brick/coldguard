@@ -11,6 +11,6 @@ $ python -m coldguard scene guard-update
       independent paths: P1 -> store_manager -> S1; P4 -> contractor -> S1
       S1 self-test: known-harmful change on U01 blocked in 0.02 s. S1 now runs 1.1.
   Release 1.2 keeps every check but ships a broken decision timeout. Canary at S2:
-      self-test failed (decision took 0.02 s, over the release's 0 s limit) -> rolled back; S2 runs 1.0 again
+      self-test failed (decision took 0.01 s, over the release's 0 s limit) -> rolled back; S2 runs 1.0 again
 
 Ask why:  python -m coldguard why U07

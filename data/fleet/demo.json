@@ -1,0 +1,688 @@
+{
+ "about": "ColdGuard's demo fleet. Every name is fictional; batches, people and network paths are synthetic. To use ColdGuard on your own fleet, copy this file, describe your sites, units, stock and people, list the rule files for your countries, and run: python -m coldguard build-fleet --fleet YOUR_FILE.json --out YOUR_FOLDER",
+ "rules": [
+  "../rules/US.json",
+  "../rules/GB-ENG.json",
+  "../rules/FR.json",
+  "../rules/illustrative.json"
+ ],
+ "sites": [
+  {
+   "id": "S1",
+   "name": "Supermarket A (Ohio)",
+   "kind": "supermarket",
+   "country": "US"
+  },
+  {
+   "id": "S2",
+   "name": "Supermarket B (Leeds)",
+   "kind": "supermarket",
+   "country": "GB-ENG"
+  },
+  {
+   "id": "H1",
+   "name": "Hospital blood bank (Rennes)",
+   "kind": "hospital",
+   "country": "FR"
+  }
+ ],
+ "supervisors": [
+  {
+   "id": "SUP-S1",
+   "site": "S1",
+   "model": "XWEB-style supervisor (emulated)",
+   "vendor": "Dixell",
+   "firmware": "5.2",
+   "internet_exposed": true,
+   "default_creds": true
+  },
+  {
+   "id": "SUP-S2",
+   "site": "S2",
+   "model": "AK-SM 800A-style supervisor (emulated)",
+   "vendor": "Danfoss",
+   "firmware": "5.4.0",
+   "internet_exposed": true,
+   "default_creds": false
+  },
+  {
+   "id": "SUP-H1",
+   "site": "H1",
+   "model": "AK-SM 800A-style supervisor (emulated)",
+   "vendor": "Danfoss",
+   "firmware": "5.4.0",
+   "internet_exposed": false,
+   "default_creds": false
+  }
+ ],
+ "racks": [
+  {
+   "id": "R1",
+   "site": "S1",
+   "name": "Chilled pack"
+  },
+  {
+   "id": "R2",
+   "site": "S1",
+   "name": "Frozen pack"
+  },
+  {
+   "id": "R3",
+   "site": "S2",
+   "name": "Chilled pack"
+  },
+  {
+   "id": "R4",
+   "site": "S2",
+   "name": "Frozen pack"
+  },
+  {
+   "id": "R5",
+   "site": "H1",
+   "name": "Shared condensing unit"
+  },
+  {
+   "id": "R6",
+   "site": "H1",
+   "name": "Plasma freezer pack"
+  }
+ ],
+ "units": [
+  {
+   "id": "U01",
+   "rack": "R1",
+   "modbus_address": 1,
+   "thermal_preset": "chiller",
+   "controller_model": "XR60CX (emulated)",
+   "setpoint_c": 3.0
+  },
+  {
+   "id": "U02",
+   "rack": "R1",
+   "modbus_address": 2,
+   "thermal_preset": "chiller",
+   "controller_model": "XR60CX (emulated)",
+   "setpoint_c": 3.0
+  },
+  {
+   "id": "U03",
+   "rack": "R1",
+   "modbus_address": 3,
+   "thermal_preset": "chiller",
+   "controller_model": "XR60CX (emulated)",
+   "setpoint_c": 4.0
+  },
+  {
+   "id": "U04",
+   "rack": "R2",
+   "modbus_address": 4,
+   "thermal_preset": "freezer",
+   "controller_model": "XR60CX (emulated)",
+   "setpoint_c": -22.0
+  },
+  {
+   "id": "U05",
+   "rack": "R3",
+   "modbus_address": 1,
+   "thermal_preset": "chiller",
+   "controller_model": "EKC 202 (emulated)",
+   "setpoint_c": 3.0
+  },
+  {
+   "id": "U06",
+   "rack": "R4",
+   "modbus_address": 2,
+   "thermal_preset": "freezer",
+   "controller_model": "EKC 202 (emulated)",
+   "setpoint_c": -22.0
+  },
+  {
+   "id": "U07",
+   "rack": "R5",
+   "modbus_address": 1,
+   "thermal_preset": "blood_fridge",
+   "controller_model": "EKC 202 (emulated)",
+   "setpoint_c": 4.0
+  },
+  {
+   "id": "U08",
+   "rack": "R5",
+   "modbus_address": 2,
+   "thermal_preset": "blood_fridge",
+   "controller_model": "EKC 202 (emulated)",
+   "setpoint_c": 5.0
+  },
+  {
+   "id": "U09",
+   "rack": "R6",
+   "modbus_address": 3,
+   "thermal_preset": "plasma_freezer",
+   "controller_model": "EKC 202 (emulated)",
+   "setpoint_c": -30.0
+  },
+  {
+   "id": "U10",
+   "rack": "R3",
+   "modbus_address": 3,
+   "thermal_preset": "chiller",
+   "controller_model": "EKC 202 (emulated)",
+   "setpoint_c": 3.0
+  },
+  {
+   "id": "U11",
+   "rack": "R1",
+   "modbus_address": 5,
+   "thermal_preset": "chiller",
+   "controller_model": "XR60CX (emulated)",
+   "setpoint_c": 3.0
+  }
+ ],
+ "products": [
+  {
+   "name": "Whole milk 1 L",
+   "category": "chilled_food"
+  },
+  {
+   "name": "Ready meals",
+   "category": "chilled_food"
+  },
+  {
+   "name": "Fresh salmon",
+   "category": "chilled_food"
+  },
+  {
+   "name": "Frozen peas",
+   "category": "frozen_food"
+  },
+  {
+   "name": "Frozen fish fillets",
+   "category": "frozen_food"
+  },
+  {
+   "name": "Quick-frozen chips",
+   "category": "frozen_food"
+  },
+  {
+   "name": "Red cell concentrate",
+   "category": "blood_red_cells"
+  },
+  {
+   "name": "Influenza vaccine",
+   "category": "vaccine"
+  },
+  {
+   "name": "Fresh frozen plasma",
+   "category": "blood_plasma"
+  },
+  {
+   "name": "Canned drinks",
+   "category": "beverages"
+  }
+ ],
+ "batches": [
+  {
+   "id": "B01",
+   "unit": "U01",
+   "product": "Whole milk 1 L",
+   "qty": 400,
+   "qty_unit": "bottles",
+   "value_eur": 480
+  },
+  {
+   "id": "B02",
+   "unit": "U02",
+   "product": "Ready meals",
+   "qty": 250,
+   "qty_unit": "packs",
+   "value_eur": 1250
+  },
+  {
+   "id": "B03",
+   "unit": "U03",
+   "product": "Fresh salmon",
+   "qty": 60,
+   "qty_unit": "kg",
+   "value_eur": 1500
+  },
+  {
+   "id": "B04",
+   "unit": "U04",
+   "product": "Frozen peas",
+   "qty": 300,
+   "qty_unit": "bags",
+   "value_eur": 600
+  },
+  {
+   "id": "B05",
+   "unit": "U04",
+   "product": "Frozen fish fillets",
+   "qty": 180,
+   "qty_unit": "packs",
+   "value_eur": 900
+  },
+  {
+   "id": "B06",
+   "unit": "U05",
+   "product": "Whole milk 1 L",
+   "qty": 350,
+   "qty_unit": "bottles",
+   "value_eur": 420
+  },
+  {
+   "id": "B07",
+   "unit": "U06",
+   "product": "Quick-frozen chips",
+   "qty": 220,
+   "qty_unit": "bags",
+   "value_eur": 1100
+  },
+  {
+   "id": "B17",
+   "unit": "U07",
+   "product": "Red cell concentrate",
+   "qty": 42,
+   "qty_unit": "bags",
+   "value_eur": 8400
+  },
+  {
+   "id": "B18",
+   "unit": "U08",
+   "product": "Red cell concentrate",
+   "qty": 36,
+   "qty_unit": "bags",
+   "value_eur": 7200
+  },
+  {
+   "id": "B19",
+   "unit": "U09",
+   "product": "Fresh frozen plasma",
+   "qty": 80,
+   "qty_unit": "units",
+   "value_eur": 4800
+  },
+  {
+   "id": "B20",
+   "unit": "U10",
+   "product": "Canned drinks",
+   "qty": 900,
+   "qty_unit": "cans",
+   "value_eur": 540
+  },
+  {
+   "id": "B21",
+   "unit": "U11",
+   "product": "Ready meals",
+   "qty": 120,
+   "qty_unit": "packs",
+   "value_eur": 600
+  }
+ ],
+ "vendors": [
+  "Danfoss",
+  "Dixell",
+  "CoolTech Services"
+ ],
+ "people": [
+  {
+   "id": "P1",
+   "name": "Store manager, Supermarket A",
+   "role": "store_manager",
+   "works_for": null
+  },
+  {
+   "id": "P2",
+   "name": "Store manager, Supermarket B",
+   "role": "store_manager",
+   "works_for": null
+  },
+  {
+   "id": "P3",
+   "name": "Blood bank lab manager",
+   "role": "lab_manager",
+   "works_for": null
+  },
+  {
+   "id": "P4",
+   "name": "Refrigeration contractor technician",
+   "role": "contractor",
+   "works_for": "CoolTech Services"
+  },
+  {
+   "id": "P5",
+   "name": "Cold-chain security lead",
+   "role": "security_lead",
+   "works_for": null
+  },
+  {
+   "id": "P6",
+   "name": "Night-shift supervisor, Supermarket A",
+   "role": "shift_supervisor",
+   "works_for": null
+  },
+  {
+   "id": "P7",
+   "name": "Vendor release engineer",
+   "role": "vendor_engineer",
+   "works_for": "Danfoss"
+  },
+  {
+   "id": "P8",
+   "name": "Vendor release engineer (Dixell)",
+   "role": "vendor_engineer",
+   "works_for": "Dixell"
+  }
+ ],
+ "may_change": [
+  {
+   "role": "store_manager",
+   "site": "S1",
+   "ops": [
+    "set_setpoint",
+    "start_defrost",
+    "set_defrost_schedule"
+   ]
+  },
+  {
+   "role": "store_manager",
+   "site": "S2",
+   "ops": [
+    "set_setpoint",
+    "start_defrost",
+    "set_defrost_schedule"
+   ]
+  },
+  {
+   "role": "lab_manager",
+   "site": "H1",
+   "ops": [
+    "set_setpoint",
+    "start_defrost"
+   ]
+  },
+  {
+   "role": "contractor",
+   "site": "S1",
+   "ops": [
+    "set_setpoint",
+    "start_defrost",
+    "set_defrost_schedule",
+    "set_defrost_termination",
+    "set_alarm_limits",
+    "firmware_update"
+   ]
+  },
+  {
+   "role": "contractor",
+   "site": "S2",
+   "ops": [
+    "set_setpoint",
+    "start_defrost",
+    "set_defrost_schedule",
+    "set_defrost_termination",
+    "set_alarm_limits",
+    "firmware_update"
+   ]
+  },
+  {
+   "role": "contractor",
+   "site": "H1",
+   "ops": [
+    "set_setpoint",
+    "start_defrost",
+    "set_defrost_termination",
+    "set_alarm_limits"
+   ]
+  },
+  {
+   "role": "security_lead",
+   "site": "S1",
+   "ops": [
+    "set_alarm_notify",
+    "manage_users"
+   ]
+  },
+  {
+   "role": "security_lead",
+   "site": "S2",
+   "ops": [
+    "set_alarm_notify",
+    "manage_users"
+   ]
+  },
+  {
+   "role": "security_lead",
+   "site": "H1",
+   "ops": [
+    "set_alarm_notify",
+    "manage_users"
+   ]
+  }
+ ],
+ "person_site": {
+  "P1": "S1",
+  "P2": "S2",
+  "P3": "H1",
+  "P6": "S1"
+ },
+ "delegations": [
+  {
+   "delegate": "P6",
+   "principal": "P1",
+   "until": "2026-12-31"
+  }
+ ],
+ "agents": [
+  {
+   "id": "A1",
+   "name": "Lab operations agent (AI)",
+   "acts_for": "P3",
+   "until": "2026-12-31",
+   "ops": [
+    "set_setpoint",
+    "start_defrost"
+   ]
+  }
+ ],
+ "firmware_releases": [
+  {
+   "model": "EKC 202 (emulated)",
+   "version": "1.0"
+  },
+  {
+   "model": "EKC 202 (emulated)",
+   "version": "2.1"
+  },
+  {
+   "model": "EKC 202 (emulated)",
+   "version": "2.2"
+  },
+  {
+   "model": "EKC 202 (emulated)",
+   "version": "2.3"
+  },
+  {
+   "model": "EKC 202 (emulated)",
+   "version": "3.0"
+  },
+  {
+   "model": "EKC 202 (emulated)",
+   "version": "9.9"
+  },
+  {
+   "model": "XR60CX (emulated)",
+   "version": "1.0"
+  },
+  {
+   "model": "XR60CX (emulated)",
+   "version": "1.1"
+  }
+ ],
+ "dual_bank": {
+  "EKC 202 (emulated)": true,
+  "XR60CX (emulated)": false
+ },
+ "sensors": [
+  {
+   "id": "T-U01",
+   "unit": "U01"
+  },
+  {
+   "id": "T-U02",
+   "unit": "U02"
+  },
+  {
+   "id": "T-U03",
+   "unit": "U03"
+  },
+  {
+   "id": "T-U04",
+   "unit": "U04"
+  },
+  {
+   "id": "T-U11",
+   "unit": "U11"
+  },
+  {
+   "id": "T-U07",
+   "unit": "U07"
+  },
+  {
+   "id": "T-U08",
+   "unit": "U08"
+  },
+  {
+   "id": "T-U09",
+   "unit": "U09"
+  }
+ ],
+ "net_nodes": [
+  {
+   "id": "Internet",
+   "kind": "internet"
+  },
+  {
+   "id": "GW-S1",
+   "kind": "gateway"
+  },
+  {
+   "id": "GW-S2",
+   "kind": "gateway"
+  },
+  {
+   "id": "GW-H1",
+   "kind": "gateway"
+  },
+  {
+   "id": "LAN-S1",
+   "kind": "lan"
+  },
+  {
+   "id": "LAN-S2",
+   "kind": "lan"
+  },
+  {
+   "id": "LAN-H1",
+   "kind": "lan"
+  },
+  {
+   "id": "Modem4G-S2",
+   "kind": "cellular_modem"
+  },
+  {
+   "id": "VendorCloud-CoolTech",
+   "kind": "remote_monitoring"
+  }
+ ],
+ "routes": [
+  {
+   "src": "Internet",
+   "dst": "GW-S1",
+   "via": "vpn"
+  },
+  {
+   "src": "GW-S1",
+   "dst": "LAN-S1",
+   "via": "lan"
+  },
+  {
+   "src": "LAN-S1",
+   "dst": "SUP-S1",
+   "via": "lan"
+  },
+  {
+   "src": "Internet",
+   "dst": "GW-S2",
+   "via": "vpn"
+  },
+  {
+   "src": "GW-S2",
+   "dst": "LAN-S2",
+   "via": "lan"
+  },
+  {
+   "src": "LAN-S2",
+   "dst": "SUP-S2",
+   "via": "lan"
+  },
+  {
+   "src": "Internet",
+   "dst": "Modem4G-S2",
+   "via": "cellular"
+  },
+  {
+   "src": "Modem4G-S2",
+   "dst": "LAN-S2",
+   "via": "lan"
+  },
+  {
+   "src": "Internet",
+   "dst": "VendorCloud-CoolTech",
+   "via": "https"
+  },
+  {
+   "src": "VendorCloud-CoolTech",
+   "dst": "GW-H1",
+   "via": "vpn"
+  },
+  {
+   "src": "GW-H1",
+   "dst": "LAN-H1",
+   "via": "lan"
+  },
+  {
+   "src": "LAN-H1",
+   "dst": "SUP-H1",
+   "via": "lan"
+  }
+ ],
+ "windows": [
+  {
+   "id": "W-S1",
+   "site": "S1",
+   "days": [
+    "Tue"
+   ],
+   "start": "06:00",
+   "end": "08:00"
+  },
+  {
+   "id": "W-S2",
+   "site": "S2",
+   "days": [
+    "Wed"
+   ],
+   "start": "06:00",
+   "end": "08:00"
+  },
+  {
+   "id": "W-H1",
+   "site": "H1",
+   "days": [
+    "Mon",
+    "Thu"
+   ],
+   "start": "07:00",
+   "end": "09:00"
+  }
+ ]
+}

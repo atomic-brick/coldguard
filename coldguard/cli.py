@@ -11,6 +11,7 @@
   python -m coldguard aggregate                     merge every scene store into one fleet view (U4)
   python -m coldguard web [--port 8000]             serve the browser demo (Relate in WebAssembly) locally
   python -m coldguard build-fleet                   rebuild data/fleet.rl, web/fleet_seed.cypher, data/devices.json
+  python -m coldguard build-fleet --fleet F --out D  build and check your own fleet file (README: own fleet)
   python -m coldguard precheck                      check this machine can run everything
 """
 
@@ -32,8 +33,8 @@ from coldguard import __version__, errors, graphio, store
 
 CONTENTS_QUERY = """
 MATCH (st:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit {id: $unit})-[:HOLDS]->(b:Batch)-[:OF]->(p:Product)
-      -[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)
-RETURN st.name AS site, u.id AS unit, b.id AS batch, p.name AS product, b.qty AS qty, b.qty_unit AS qty_unit,
+      -[:IN]->(c:Category)-[:REQUIRES]->(q:Requirement)-[:APPLIES_IN]->(j:Jurisdiction)<-[:IN_COUNTRY]-(st)
+RETURN st.name AS site, j.name AS country, u.id AS unit, b.id AS batch, p.name AS product, b.qty AS qty, b.qty_unit AS qty_unit,
        b.value_eur AS value_eur, c.name AS category, q.id AS requirement, q.min_c AS min_c, q.max_c AS max_c,
        q.source AS source
 """
@@ -111,7 +112,8 @@ def cmd_demo(args) -> int:
         _out(f"[4/5] Graph   only Relate knows what unit 1 protects:")
         _out(f"        {row['site']} / {row['unit']} holds {row['batch']} {row['product']}"
              f" ({row['qty']} {row['qty_unit']}, EUR {row['value_eur']:,})")
-        _out(f"        -> {row['category']} -> {row['requirement']} {_range(row['min_c'], row['max_c'])}")
+        _out(f"        -> {row['category']} -> {row['requirement']} {_range(row['min_c'], row['max_c'])}"
+             f" (the rule in {row['country']}, where the site is)")
         _out(f"        source: {row['source']}")
         _out()
         conn.close()
@@ -403,9 +405,34 @@ def cmd_planted(args) -> int:
 
 # ---- build-fleet ------------------------------------------------------------------------------------
 def cmd_build(args) -> int:
-    counts = store.build()
-    _out(f"built {_rel(store.FLEET_RL)}, {_rel(store.SEED)},"
-         f" {_rel(store.DEVICES)}: {counts['nodes']} nodes, {counts['rels']} relationships")
+    from coldguard import fleet, onboard
+    if args.fleet and not args.out:
+        _out("give --out DIR for your own fleet: without it, build-fleet rewrites the demo's committed graph")
+        return 2
+    if args.fleet:
+        fleet.load(Path(args.fleet).resolve())
+    errors = onboard.validate(fleet.DATA, fleet.JURISDICTIONS, fleet.RULES)
+    if errors:
+        _out(f"{_rel(fleet.FLEET_FILE)}: {len(errors)} problem(s), nothing built:")
+        for e in errors:
+            _out(f"  - {e}")
+        return 1
+    if args.out:
+        out = Path(args.out).resolve()
+        paths = (out / "fleet.rl", out / "fleet_seed.cypher", out / "devices.json")
+    else:
+        paths = (store.FLEET_RL, store.SEED, store.DEVICES)
+    counts = store.build(*paths)
+    _out(f"built {', '.join(str(_rel(x)) for x in paths)} from {_rel(fleet.FLEET_FILE)}:"
+         f" {counts['nodes']} nodes, {counts['rels']} relationships")
+    conn = graphio.connect(paths[0], read_only=True)
+    try:
+        found = onboard.gaps(conn)
+    finally:
+        conn.close()
+    _out(f"{len(found)} gap(s) ColdGuard reports but can't close itself:" if found else "no gaps found")
+    for g in found:
+        _out(f"  - {g}")
     return 0
 
 
@@ -641,7 +668,10 @@ def main(argv: list[str] | None = None) -> int:
     pl.add_argument("bugs", nargs="*", help="P01..P11 (default: all)")
     pl.add_argument("--json", help="also write the results as JSON")
     pl.set_defaults(fn=cmd_planted)
-    sub.add_parser("build-fleet", help="rebuild the committed graph artefacts").set_defaults(fn=cmd_build)
+    b = sub.add_parser("build-fleet", help="build the graph from a fleet file (default: the demo fleet)")
+    b.add_argument("--fleet", help="your fleet file (same shape as data/fleet/demo.json)")
+    b.add_argument("--out", help="folder for the graph built from --fleet")
+    b.set_defaults(fn=cmd_build)
     sub.add_parser("precheck", help="check this machine can run ColdGuard").set_defaults(fn=cmd_precheck)
     rp = sub.add_parser("reproduce", help="rerun the stated results and compare them with the committed ones")
     rp.add_argument("--quick", action="store_true", help="graph and decision grid only (about 1 min)")

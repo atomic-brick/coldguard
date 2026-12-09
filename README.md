@@ -104,8 +104,13 @@ decisions:  (:Evaluation)-[:OF]->(:Change)-[:ON]->(:Unit),  (:Evaluation)-[:CITE
 - **Variable-length paths do the security work.** `-[:ROUTES_TO]->+` finds a route around the gateway (C9).
   `-[:ACTS_FOR|DELEGATED_BY*0..1]->` makes an automated client's authority a path through the human who delegated it,
   with an expiry and a narrower list of operations.
-- **The policy guards itself.** Roles, operations and limits live in the graph, so weakening them is itself a
-  change the graph judges, and ColdGuard's own releases go through the same update gate.
+- **The policy guards itself.** Operation risks, temperature limits, role permissions, roles, site assignments,
+  delegations, AI agents, controller allow-lists, state transitions, maintenance windows and independent sensors
+  live in the graph. `policy-check` compares a proposed policy file with the live graph and holds a file that
+  widens any of them (C11, [fleetchecks.py](coldguard/fleetchecks.py)). Kinds of fact the file doesn't state are
+  read as unchanged, and it judges proposed files, not direct writes to the live graph. A held file is a report:
+  the two-approver sign-off is built for ColdGuard's own releases, which go through the same update gate, not yet
+  for policy files.
 - **Read-only MCP.** An automated client reads limits through `relate serve --mcp stdio --read-only`
   (`read_cypher`, `get_schema`) and can never change the graph. In the demand-response scene it reads a separate
   limits-only store, so it sees no people, roles or network routes.
@@ -197,7 +202,7 @@ against are real and cited in the graph (for example the EDQM blood guide's 2–
     the grid or the evaluation.
 - **Every Relate release** ([docs/RELATE_VERSIONS.md](docs/RELATE_VERSIONS.md)). 1.0.0 to 1.5.0 give the same
   609 decisions, the same evaluation and 117/117 tests (the suite had 117 tests when the matrix ran; it has
-  186 now).
+  203 now).
 - **Real controller software** ([plc/](plc/)), optional. Unit U07 also runs on an unmodified OpenPLC Runtime v3
   with our Structured Text program. The gateway blocks the attack and the watchdog reverts a write made straight
   to the PLC. OpenPLC v3 "has reached End of Life and is no longer maintained" (its README); we pin the last
@@ -304,8 +309,6 @@ public OpenPLC CVEs were checked on NVD and against our pinned commit, not repro
 - **OpenPLC Runtime v3** (pinned commit `b5d4135`; end of life) for the real-controller tier.
 - pytest, pymodbus (interoperability test only), Node (browser parity check), OpenTimestamps (sealing the
   evaluation).
-- **Embedded engineering practice** from Elecia White, *Making Embedded Systems* (2nd ed., O'Reilly). It shaped
-  the update gate, the fail-safe, the error codes and the heartbeat ([docs/SCOPE.md](docs/SCOPE.md) §15).
 
 **AI tools used.** The project was designed and written with **Claude Code** (Anthropic's Claude), working
 with the project owner, who directed the scope, made the decisions and reviewed the work. The research notes,

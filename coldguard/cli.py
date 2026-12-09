@@ -290,6 +290,7 @@ def cmd_policy_check(args) -> int:
     try:
         r = policy_check(conn, Path(args.file).read_text(encoding="utf-8"))
         _out(f"C11 policy check: {r['verdict']}  {r['headline']}")
+        _out(f"   compared: {', '.join(r['compared'])}")
         for w in r["weakens"]:
             _out(f"   weakens:  {w}")
         for t in r["tightens"]:

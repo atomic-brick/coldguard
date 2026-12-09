@@ -8,8 +8,12 @@ C7  A signed vendor update says *who* sent it, not *what it endangers*. It must 
     (one store, then 5%, then all).
 C8  Rank supervisors by what an attacker could reach through them: exposure (internet, default
     credentials, a route around the gateway) times what sits behind them (criticality and value).
-C11 A new policy (operation risk levels, temperature requirements) is compared with the current one.
-    Anything that removes or widens a protection is a weakening and needs two independent approvers.
+C11 A proposed policy file is compared with the live graph: operation risk levels and temperature requirements
+    always; role permissions, roles, site assignments, delegations, AI agents, controller allow-lists, state
+    transitions, maintenance windows and independent sensors when the file states them. Anything that removes or
+    widens a protection is a weakening, and the file is held (HOLD). Our rule for a weakening is two approvers with
+    independent authority paths; that sign-off is built for ColdGuard's own releases (guardupdate.py), not yet for
+    policy files, so for them the HOLD is a report.
 """
 
 from __future__ import annotations
@@ -245,7 +249,157 @@ def _policy(conn) -> tuple[dict, dict]:
     return ops, reqs
 
 
+DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+NO_END = "no end date"
+
+
+def _until(v) -> str:
+    """A delegation's end as an ISO date string. A missing end is read as no end, the widest reading."""
+    return NO_END if v is None else (v.isoformat() if hasattr(v, "isoformat") else str(v))
+
+
+def _later(a: str, b: str) -> bool:
+    return a != b and (b == NO_END or (a != NO_END and b > a))
+
+
+def _window_minutes(days, start, end) -> set:
+    """The minutes of the week a window covers, read the way `decide._window` reads it."""
+    if not isinstance(start, str) or not isinstance(end, str):
+        start, end = "00:00", "24:00"                       # an unreadable window is read as covering the whole day
+    mins = [m for m in range(1440) if start <= f"{m // 60:02d}:{m % 60:02d}" < end]
+    return {(d, m) for d in DAYS if days is not None and d in days for m in mins}
+
+
+def _authority(conn) -> dict:
+    """The facts that decide who may change what, where and when (decide.Q_AUTHORITY, Q_OP, Q_STATE, Q_WINDOWS)
+    and which units an independent sensor watches."""
+    def q(text):
+        return conn.execute(text).fetchall()
+    f = {
+        "role permissions": {(r["role"], r["site"], op) for r in q(
+            "MATCH (r:Role)-[m:MAY_CHANGE]->(s) RETURN r.name AS role, coalesce(s.id, s.name) AS site, m.ops AS ops")
+            for op in (r["ops"] or [])},
+        "roles": {(r["p"], r["role"]) for r in q(
+            "MATCH (p)-[:HAS_ROLE]->(r:Role) RETURN coalesce(p.id, p.name) AS p, r.name AS role")},
+        "site assignments": {(r["p"], r["s"]) for r in q(
+            "MATCH (p)-[:ASSIGNED_TO]->(s) RETURN coalesce(p.id, p.name) AS p, coalesce(s.id, s.name) AS s")},
+        "delegations": {(r["a"], r["b"]): _until(r["until"]) for r in q(
+            "MATCH (a)-[d:DELEGATED_BY]->(b) RETURN coalesce(a.id, a.name) AS a, coalesce(b.id, b.name) AS b, "
+            "d.until AS until")},
+        "agents": {(r["a"], r["p"]): (_until(r["until"]), frozenset(r["ops"] or [])) for r in q(
+            "MATCH (a)-[d:ACTS_FOR]->(p) RETURN coalesce(a.id, a.name) AS a, coalesce(p.id, p.name) AS p, "
+            "d.until AS until, d.ops AS ops")},
+        "controller allow-lists": {(r["op"], r["model"]) for r in q(
+            "MATCH (o:Operation)-[:ALLOWED_FOR]->(cm) RETURN o.name AS op, cm.name AS model")},
+        "state transitions": {},
+        "maintenance windows": {},
+        "independent sensors": {(r["u"], r["s"]) for r in q(
+            "MATCH (u)-[:MONITORED_BY]->(s) RETURN coalesce(u.id, u.name) AS u, coalesce(s.id, s.name) AS s")},
+    }
+    for r in q("MATCH (a)-[t:CAN_GO_TO]->(b) RETURN a.name AS a, b.name AS b, t.min_interval_min AS wait"):
+        key, wait = (r["a"], r["b"]), r["wait"] or 0         # the shortest wait between two states is the one that counts
+        f["state transitions"][key] = min(wait, f["state transitions"].get(key, wait))
+    for r in q("MATCH (s)-[:HAS_WINDOW]->(w) RETURN coalesce(s.id, s.name) AS s, w.days AS days, w.start AS start, "
+               "w.end AS end"):
+        f["maintenance windows"].setdefault(r["s"], set()).update(_window_minutes(r["days"], r["start"], r["end"]))
+    return f
+
+
+def _compare_authority(old: dict, new: dict, weaker: list, tighter: list) -> None:
+    """More reach is weaker: another operation for a role, a role for a person, a person no longer tied to a site
+    or tied to another one, a longer or new delegation, more operations for an agent, an operation allowed on
+    another controller model, a new state transition or a shorter wait, more maintenance-window time, and a unit
+    no longer watched by an independent sensor. The opposite of each is a tightening."""
+    def sets(kind, more, less):
+        for x in sorted(new[kind] - old[kind], key=str):
+            weaker.append(more(*x))
+        for x in sorted(old[kind] - new[kind], key=str):
+            tighter.append(less(*x))
+
+    if "role permissions" in new:
+        sets("role permissions", lambda r, s, op: f"role {r} may now {op} at {s}",
+             lambda r, s, op: f"role {r} may no longer {op} at {s}")
+    if "roles" in new:
+        sets("roles", lambda p, r: f"{p} given role {r}", lambda p, r: f"{p} no longer has role {r}")
+    if "site assignments" in new:
+        # decide.Q_AUTHORITY: a person with no ASSIGNED_TO may act at every store their role reaches
+        was, now = {}, {}
+        for p, s in old["site assignments"]:
+            was.setdefault(p, set()).add(s)
+        for p, s in new["site assignments"]:
+            now.setdefault(p, set()).add(s)
+        for p in sorted(set(was) | set(now), key=str):
+            a, b = was.get(p, set()), now.get(p, set())
+            if a and not b:
+                weaker.append(f"{p} no longer tied to a site: may act wherever their role reaches")
+            elif b and not a:
+                tighter.append(f"{p} now tied to {', '.join(map(str, sorted(b, key=str)))}")
+            else:
+                weaker += [f"{p} assigned to {s} as well" for s in sorted(b - a, key=str)]
+                tighter += [f"{p} no longer assigned to {s}" for s in sorted(a - b, key=str)]
+    if "delegations" in new:
+        o, n = old["delegations"], new["delegations"]
+        for k in sorted(set(o) | set(n), key=str):
+            (a, b), u0, u1 = k, o.get(k), n.get(k)
+            if u0 is None:
+                weaker.append(f"new delegation: {a} acts for {b} until {u1}")
+            elif u1 is None:
+                tighter.append(f"delegation {a} -> {b} removed")
+            elif _later(u0, u1):
+                weaker.append(f"delegation {a} -> {b} extended {u0} -> {u1}")
+            elif u0 != u1:
+                tighter.append(f"delegation {a} -> {b} shortened {u0} -> {u1}")
+    if "agents" in new:
+        o, n = old["agents"], new["agents"]
+        for k in sorted(set(o) | set(n), key=str):
+            (a, p), x0, x1 = k, o.get(k), n.get(k)
+            if x0 is None:
+                weaker.append(f"new: {a} acts for {p} until {x1[0]}, may {', '.join(map(str, sorted(x1[1], key=str))) or 'nothing'}")
+                continue
+            if x1 is None:
+                tighter.append(f"{a} no longer acts for {p}")
+                continue
+            if _later(x0[0], x1[0]):
+                weaker.append(f"{a} acting for {p} extended {x0[0]} -> {x1[0]}")
+            elif x0[0] != x1[0]:
+                tighter.append(f"{a} acting for {p} shortened {x0[0]} -> {x1[0]}")
+            weaker += [f"{a} acting for {p} may now {op}" for op in sorted(x1[1] - x0[1], key=str)]
+            tighter += [f"{a} acting for {p} may no longer {op}" for op in sorted(x0[1] - x1[1], key=str)]
+    if "controller allow-lists" in new:
+        sets("controller allow-lists", lambda op, m: f"{op} now allowed on {m}",
+             lambda op, m: f"{op} no longer allowed on {m}")
+    if "state transitions" in new:
+        o, n = old["state transitions"], new["state transitions"]
+        for k in sorted(set(o) | set(n), key=str):
+            (a, b), w0, w1 = k, o.get(k), n.get(k)
+            if w0 is None:
+                weaker.append(f"new state transition {a} -> {b}")
+            elif w1 is None:
+                tighter.append(f"state transition {a} -> {b} removed")
+            elif w1 < w0:
+                weaker.append(f"wait before {a} -> {b} cut {w0} -> {w1} min")
+            elif w1 > w0:
+                tighter.append(f"wait before {a} -> {b} raised {w0} -> {w1} min")
+    if "maintenance windows" in new:
+        o, n = old["maintenance windows"], new["maintenance windows"]
+        for s in sorted(set(o) | set(n), key=str):
+            more, less = len(n.get(s, set()) - o.get(s, set())), len(o.get(s, set()) - n.get(s, set()))
+            if more:
+                weaker.append(f"{s} maintenance windows cover {more} more min a week")
+            if less:
+                tighter.append(f"{s} maintenance windows cover {less} fewer min a week")
+    if "independent sensors" in new:                         # here less is weaker: a unit no longer watched
+        o, n = old["independent sensors"], new["independent sensors"]
+        weaker += [f"independent sensor {s} removed from {u}" for u, s in sorted(o - n, key=str)]
+        tighter += [f"independent sensor {s} added on {u}" for u, s in sorted(n - o, key=str)]
+
+
 def policy_check(conn, proposed_policy: str) -> dict:
+    """Compare a proposed policy file with the live graph. Operation risks and category requirements are always
+    compared. Each kind of authority fact (role permissions, roles, site assignments, delegations, agents,
+    controller allow-lists, state transitions, maintenance windows, independent sensors) is compared when the file
+    states at least one fact of that kind; a kind the file doesn't state is left as it is. This judges a proposed
+    file: it doesn't watch direct edits to the live graph."""
     tmp = Path(tempfile.mkdtemp(prefix="coldguard-policy-"))
     try:
         new = graphio.connect(tmp / "p")
@@ -253,6 +407,7 @@ def policy_check(conn, proposed_policy: str) -> dict:
         graphio.run_script(new, proposed_policy)
         new.commit()
         new_ops, new_reqs = _policy(new)
+        stated = {k: v for k, v in _authority(new).items() if v}
         new.close()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -283,7 +438,11 @@ def policy_check(conn, proposed_policy: str) -> dict:
                 tighter.append(f"{rid}.{field} tightened {a:g} -> {b:g}")
         if r["category"] != n["category"]:
             weaker.append(f"{rid} moved from {r['category']} to {n['category']}")
+    old = _authority(conn)
+    _compare_authority(old, stated, weaker, tighter)
     verdict = "HOLD" if weaker else "ALLOW"
     return {"verdict": verdict, "weakens": weaker, "tightens": tighter,
-            "headline": (f"weakens {len(weaker)} protection(s): needs two approvers with independent authority paths"
+            "compared": ["operations", "requirements"] + [k for k in old if k in stated],
+            "headline": (f"weakens {len(weaker)} protection(s); our rule is two approvers with independent authority "
+                         f"paths, but no sign-off step for policy files is built"
                          if weaker else f"no protection weakened ({len(tighter)} tightened)")}

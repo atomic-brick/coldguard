@@ -212,7 +212,7 @@ There is a well-established pattern with three parts. (a) Canary a small populat
 - The "5% canary" figure in ColdGuard's 1 store → 5% → all rule matches the SRE Workbook's 5% worked example. It can be cited as industry-typical, not as a standard.
 
 ### Gaps
-- I did not open official Mender docs (docs.mender.io) for exact commit/rollback semantics. I did not open a primary source on hardware watchdog-triggered rollback (e.g. U-Boot bootcount/bootlimit docs). Elecia White's book (SCOPE §15) covers watchdog practice and is already cited by the project.
+- I did not open official Mender docs (docs.mender.io) for exact commit/rollback semantics. I did not open a primary source on hardware watchdog-triggered rollback (e.g. U-Boot bootcount/bootlimit docs).
 
 ---
 
@@ -315,4 +315,3 @@ There is clear production precedent for **comparing a new policy against the cur
 - Microsoft Entra emergency access accounts. https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/security-emergency-access
 - AWS IAM Access Analyzer custom policy checks (CheckNoNewAccess). https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-custom-policy-checks.html
 - Kubernetes RBAC privilege-escalation prevention. https://kubernetes.io/docs/reference/access-authn-authz/rbac/
-- Elecia White, *Making Embedded Systems*, 2nd ed. (already in SCOPE §15; not re-verified here)

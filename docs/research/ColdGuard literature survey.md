@@ -106,7 +106,7 @@ ColdGuard also earns credibility by being honest about where the gateway cannot 
 | 37 | §8 stack: "Python with `relate-db`" (no version) | Releases ship every few days, and a writable open migrates stores forward | "`relate-db==1.5.0` pinned. Docs on `main` already mention 1.5.1." | [PyPI](https://pypi.org/project/relate-db/); [backup-and-restore](https://relatedb.ai/docs/guides/storage/backup-and-restore.md) |
 | 38 | Tagline "Authority isn't enough" (implied novelty) | The principle is published prior art | Keep the tagline, but the README must cite CPAC/TSV and claim only the combination | [CPAC](https://www.cise.ufl.edu/~butler/pubs/acsac16.pdf); [TSV](https://patrickmcdaniel.org/pubs/mpmz14.pdf) |
 
-Not verified here, and left as SCOPE states it: the hackathon rules (the Devpost rules page returned 403), the §1b competitor analysis, and the Elecia White chapter mapping.
+Not verified here, and left as SCOPE states it: the hackathon rules (the Devpost rules page returned 403), and the §1b competitor analysis.
 
 ## Design changes
 

@@ -172,7 +172,7 @@
    "tests": {
     "killed": true,
     "by": [
-     "tests/test_book.py::test_sync_message_is_versioned_and_hash_checked"
+     "tests/test_robustness.py::test_sync_message_is_versioned_and_hash_checked"
     ]
    },
    "grid": {
@@ -435,7 +435,7 @@
    "tests": {
     "killed": true,
     "by": [
-     "tests/test_book.py::test_gateway_runs_the_checks_its_release_lists"
+     "tests/test_robustness.py::test_gateway_runs_the_checks_its_release_lists"
     ]
    },
    "grid": {
@@ -496,7 +496,7 @@
    "tests": {
     "killed": true,
     "by": [
-     "tests/test_book.py::test_sync_message_is_versioned_and_hash_checked"
+     "tests/test_robustness.py::test_sync_message_is_versioned_and_hash_checked"
     ]
    },
    "grid": {
@@ -952,7 +952,7 @@
    "tests": {
     "killed": true,
     "by": [
-     "tests/test_book.py::test_sync_message_is_versioned_and_hash_checked"
+     "tests/test_robustness.py::test_sync_message_is_versioned_and_hash_checked"
     ]
    },
    "grid": {

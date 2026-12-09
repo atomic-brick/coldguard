@@ -542,27 +542,24 @@ pre-install comparison can't see.
 **Level 3: scale.** The many-store fleet uses emulated controllers driven by the published thermal model,
 next to the real OpenPLC stores. Every result says which kind of store produced it.
 
-## 15. Embedded engineering practices (Elecia White, *Making Embedded Systems*, 2nd ed.)
+## 15. Embedded engineering practices
 
-Cite the book in the README. Never copy its text or figures into the repo.
+| Practice | ColdGuard feature |
+|---|---|
+| Version and hash checks, signature verification before applying, a "lifeboat" fallback image, staged rollout | **C7 update gate** checks each one as a graph rule: `(Update)-[:SIGNED_BY]->(Key)`, `(Controller)-[:HAS_FALLBACK]->(Version)`, rollout stages. An update that would leave a controller with no fallback version is held. |
+| Draw every state and transition, and handle every event in every state, including improper ones | **C10 Transition graph:** `(State)-[:CAN_GO_TO {event, min_interval_min}]->(State)` for Cooling / Defrost / Drip / Alarm / Safe. Commands asking for a transition that isn't allowed, or that comes too soon, are blocked. The OpenPLC Structured Text program implements the same diagram. |
+| Service the watchdog in one place that proves all subsystems are running, never from a timer | **The guard watches itself:** its heartbeat only beats after the gateway, watchdog and graph have all completed a full cycle. If it hangs, it enters its fail-safe state. |
+| Decide per subsystem between failing loudly and degrading gracefully, always fail safe, use a small standard set of error codes | **Fail-safe table:** guard down means the gateway fails closed (no changes pass) while controllers keep cooling at their last safe settings. Error codes align with Relate's exit codes. |
+| Adopt the attacker's view, assume the algorithm is known but not the keys, weakest link | Threat-model section (supports §13) |
+| Adapter pattern, sandbox with scripted input replay | One controller-adapter interface (OpenPLC / emulator / future vendors). Scenario YAML files are the sandbox replay scripts. |
+| Protocol version in every message, checksums / CRC / hashes | Store-to-fleet sync messages carry a version and a hash, alongside the keyed, anchored audit chain |
+| Sensors, timers, the processor's hardware watchdog | ESP32 + DS18B20 independent sensor firmware (§14, level 2) |
 
-| Source | Practice | ColdGuard feature |
-|---|---|---|
-| Ch 10, Updating Code | Version and hash checks, signature verification before applying, a "lifeboat" fallback image, staged rollout | **C7 update gate** checks each one as a graph rule: `(Update)-[:SIGNED_BY]->(Key)`, `(Controller)-[:HAS_FALLBACK]->(Version)`, rollout stages. An update that would leave a controller with no fallback version is held. |
-| Ch 6, State machines | Draw every state and transition, and handle every event in every state, including improper ones | **C10 Transition graph:** `(State)-[:CAN_GO_TO {event, min_interval_min}]->(State)` for Cooling / Defrost / Drip / Alarm / Safe. Commands asking for a transition that isn't allowed, or that comes too soon, are blocked. The OpenPLC Structured Text program implements the same diagram. |
-| Ch 6, Watchdog | Service the watchdog in one place that proves all subsystems are running, never from a timer | **The guard watches itself:** its heartbeat only beats after the gateway, watchdog and graph have all completed a full cycle. If it hangs, it enters its fail-safe state. |
-| Ch 3, Dealing with errors | Decide per subsystem between failing loudly and degrading gracefully, always fail safe, use a small standard set of error codes | **Fail-safe table:** guard down means the gateway fails closed (no changes pass) while controllers keep cooling at their last safe settings. Error codes align with Relate's exit codes. |
-| Ch 10, Risk analysis | Adopt the attacker's view, assume the algorithm is known but not the keys, weakest link | Threat-model section (supports §13) |
-| Ch 2, Designing for change | Adapter pattern, sandbox with scripted input replay | One controller-adapter interface (OpenPLC / emulator / future vendors). Scenario YAML files are the sandbox replay scripts. |
-| Ch 10, Robust communication | Protocol version in every message, checksums / CRC / hashes | Store-to-fleet sync messages carry a version and a hash, alongside the keyed, anchored audit chain |
-| Ch 3–8, Hardware | Sensors, timers, the processor's hardware watchdog | ESP32 + DS18B20 independent sensor firmware (§14, level 2) |
-
-**Status (Dec 5):** built and tested (`tests/test_book.py`): C7 versions, hashes, downgrades and lifeboat
+**Status (Dec 5):** built and tested (`tests/test_robustness.py`): C7 versions, hashes, downgrades and lifeboat
 (`fleetchecks._firmware`); fail-closed gateway with standard error codes (`errors.py`, `/api/coldguard/health`,
 CLI exit codes); the heartbeat (`selfwatch.py`); versioned, hash-checked sync messages (`aggregate.py`); the
 adapter interface (`adapters.py`, used by the gateway). State machine C10 was built on Day 4. Still to come: the
-OpenPLC adapter and Structured Text program (Day 6), the ESP32 sensor (rig decision). Chapter numbers checked
-against the book's table of contents (Dec 5). One difference: the book's watchdog resets the processor; ColdGuard
+OpenPLC adapter and Structured Text program (Day 6), the ESP32 sensor (rig decision). One difference from the usual embedded watchdog, which resets the processor: ColdGuard
 fails closed and waits for a person, because restarting a guard into a possibly bad state is worse here.
 
 ## 16. Updating ColdGuard itself ("who guards the guard?")

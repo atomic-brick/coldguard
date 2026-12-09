@@ -97,6 +97,13 @@ your own schedule instead of under attack.
 decisions:  (:Evaluation)-[:OF]->(:Change)-[:ON]->(:Unit),  (:Evaluation)-[:CITES]->(evidence)
 ```
 
+**What each relationship adds** ([docs/GRAPH_VALUE.md](docs/GRAPH_VALUE.md)): `python -m coldguard graph-value`
+judges one change per check with the whole graph and without one relationship. All 9 verdicts change: the
+stolen login's 20 °C on red cells goes from BLOCK to ALLOW without the contents edges, a defrost next to a
+defrosting rack-mate from HOLD to ALLOW without the rack edges, an expired delegation from BLOCK to ALLOW
+without the authority paths, and milk at 7 °C is blocked in Ohio and allowed in Leeds, but held at both without
+the country edges. These are illustrations we wrote, not evaluation results.
+
 **Inventive uses of Relate:**
 - **Dry runs in a rolled-back transaction.** A change is written into the graph, judged as the graph would then
   be, and rolled back ([decide.py](coldguard/decide.py) `decide()`), so checks see the world after the change.

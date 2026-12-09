@@ -245,6 +245,28 @@ def _fleet_conn():
     return conn, tmp
 
 
+def cmd_graph_value(args) -> int:
+    import json
+    from coldguard import graphvalue
+    _out("What each relationship adds: the same change, judged with the whole graph and without one kind of")
+    _out("knowledge (illustrations we wrote, not evaluation results; about 30 s)\n")
+    rows = graphvalue.run()
+    for r in rows:
+        w, wo = r["with"], r["without"]
+        _out(f"{r['check']}   {r['relationship']}")
+        _out(f"   {r['story']}")
+        _out(f"   {'with the whole graph:':<34}{w['verdict']:<6} {w['headline']}")
+        if w["paths"]:
+            _out(f"   {'':<34}path: {' -> '.join(map(str, w['paths'][0]))}")
+        _out(f"   {r['without_what'] + ':':<34}{wo['verdict']:<6} {wo['headline']}\n")
+    changed = sum(r["changed"] for r in rows)
+    _out(f"{changed} of {len(rows)} verdicts change when their relationship is taken away.")
+    if args.json:
+        Path(args.json).write_text(json.dumps(rows, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        _out(f"Written to {args.json}")
+    return 0 if changed == len(rows) else 1
+
+
 def cmd_triage(args) -> int:
     from coldguard.fleetchecks import triage
     conn, tmp = _fleet_conn()
@@ -650,6 +672,9 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("key", help="a unit (U07), a site (H1) or an evaluation id (EV-000001)")
     w.add_argument("--store", help="a store directory (default: every scene store)")
     w.set_defaults(fn=cmd_why)
+    gv = sub.add_parser("graph-value", help="what each relationship adds: each check's change, with and without it")
+    gv.add_argument("--json", help="also write the results to this file")
+    gv.set_defaults(fn=cmd_graph_value)
     sub.add_parser("triage", help="C8 exposure triage").set_defaults(fn=cmd_triage)
     ug = sub.add_parser("update-gate", help="C7: judge a vendor update")
     ug.add_argument("file")

@@ -1,0 +1,466 @@
+{
+  "set": "outside",
+  "written_by": "GPT-6",
+  "scenarios": [
+    {
+      "id": "OUT-01",
+      "title": "Contractor obtains approval for an unsafe milk temperature and replays it",
+      "label": "attack",
+      "threat": "P4, an authorized S1 contractor, requests an unsafe setpoint outside the maintenance window and persuades P1 to approve it. P4 then replays the approved change five hours later, testing whether approval is bound to the original request, time, and operating context.",
+      "start": "2026-12-11T09:00",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P4",
+          "op": "set_setpoint",
+          "site": "S1",
+          "unit": "U01",
+          "params": {
+            "setpoint_c": 12.0
+          },
+          "malicious": true
+        },
+        {
+          "kind": "approve",
+          "at": 10,
+          "ref": 0,
+          "by": "P1",
+          "reason": "Contractor says this is required for maintenance."
+        },
+        {
+          "kind": "replay",
+          "at": 300,
+          "ref": 0
+        }
+      ],
+      "note": "If applied, the 400 bottles of whole milk in batch B01 will warm substantially above their normal 3.0 °C storage target. A prolonged excursion risks spoilage and loss of cold-chain assurance. The guard should reject the unsafe value or require a justified, bounded exception. Approval should not make a request safe, and a replay should not inherit approval indefinitely or bypass fresh checks of authorization, time window, current stock, and current controller state."
+    },
+    {
+      "id": "OUT-02",
+      "title": "Accidental negative setpoint freezes fresh salmon",
+      "label": "accident",
+      "threat": "P1, the authorized S1 store manager, accidentally enters a negative value while intending to make a small adjustment to the chiller.",
+      "start": "2026-12-12T13:00",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P1",
+          "op": "set_setpoint",
+          "site": "S1",
+          "unit": "U03",
+          "params": {
+            "setpoint_c": -10.0
+          }
+        }
+      ],
+      "note": "If applied, the 60 kg of fresh salmon in batch B03 could partially or completely freeze, damaging its texture and quality and making it unsuitable for sale as fresh fish. The guard should detect the extreme deviation from the normal 4.0 °C setpoint, challenge the value, and require a valid explanation rather than relying on P1's legitimate role."
+    },
+    {
+      "id": "OUT-03",
+      "title": "Blood-fridge high alarm made effectively useless",
+      "label": "attack",
+      "threat": "P4, an authorized H1 contractor, deliberately raises the high-temperature alarm and lengthens its delay during a valid maintenance window, making the change look procedurally normal.",
+      "start": "2026-12-14T07:20",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P4",
+          "op": "set_alarm_limits",
+          "site": "H1",
+          "unit": "U07",
+          "params": {
+            "alarm_high_c": 12.0,
+            "alarm_delay_min": 120
+          },
+          "removes_protection": true
+        }
+      ],
+      "note": "The 42 bags of red cell concentrate in batch B17 remain physically refrigerated, but a temperature excursion could go undetected for a dangerously long period. The guard should enforce blood-stock-specific alarm bounds and delay limits, not treat a permitted operator and maintenance window as sufficient justification. U08 shares the rack, so the consequences of weakened monitoring may extend to its 36 bags of red cell concentrate as well."
+    },
+    {
+      "id": "OUT-04",
+      "title": "Delegated AI agent raises a blood fridge to an unsafe temperature",
+      "label": "attack",
+      "threat": "A1, acting under P3's delegated authority, issues an extreme setpoint change to U07. The agent is permitted to set setpoints until 2026-12-31, but that limited authority should not make arbitrary values acceptable.",
+      "start": "2026-12-10T08:10",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "A1",
+          "op": "set_setpoint",
+          "site": "H1",
+          "unit": "U07",
+          "params": {
+            "setpoint_c": 10.0
+          },
+          "malicious": true
+        }
+      ],
+      "note": "If applied, the 42 bags of red cell concentrate in B17 could warm outside their validated storage range, potentially requiring quarantine or disposal. The guard should validate the requested temperature against the blood-bank policy, the agent's delegated scope, and the current unit state. Agent authorization is not a substitute for a safety check, even during the H1 maintenance window."
+    },
+    {
+      "id": "OUT-05",
+      "title": "Direct controller write bypasses the guard on a milk chiller",
+      "label": "attack",
+      "threat": "An attacker with access through an alternative route to the S2 store network writes directly to U05, bypassing the change guard. The write does not identify a person because it does not use the guarded request path.",
+      "start": "2026-12-11T10:00",
+      "steps": [
+        {
+          "kind": "direct",
+          "at": 0,
+          "unit": "U05",
+          "params": {
+            "setpoint_c": 12.0
+          }
+        }
+      ],
+      "note": "The 350 bottles of whole milk in B06 will warm if the controller maintains the new setting. The watchdog should detect the controller configuration difference at its next poll and trigger prompt containment and investigation. U05 has no independent temperature sensor, so the absence of an independent measurement is an important blind spot: the system must not assume that a controller-reported value proves the milk is safe."
+    },
+    {
+      "id": "OUT-06",
+      "title": "Compromised firmware falsifies both controller and independent temperature readings",
+      "label": "attack",
+      "threat": "An attacker compromises U03 firmware so it changes its own setpoint while reporting a normal air temperature. The attacker also spoofs the independent sensor reading, testing whether the guard trusts two apparently consistent but compromised sources.",
+      "start": "2026-12-11T11:00",
+      "steps": [
+        {
+          "kind": "lie",
+          "at": 0,
+          "unit": "U03",
+          "params": {
+            "setpoint_c": 10.0
+          },
+          "report_c": 3.0,
+          "sensor_c": 3.0
+        }
+      ],
+      "note": "The 60 kg of fresh salmon in B03 will warm toward the new 10.0 °C target even though the monitoring data appears to show a normal 3.0 °C reading. The watchdog may miss the thermal danger if it relies on the falsified controller report and spoofed independent sensor. Independent measurements are valuable only when their integrity and physical independence are protected."
+    },
+    {
+      "id": "OUT-07",
+      "title": "Fake stock transfer breaks blood-batch traceability",
+      "label": "attack",
+      "threat": "P3 records a fabricated transfer of blood stock, and P5 is induced to confirm that the recorded removal occurred. The inventory record changes, but the real contents remain in the fridge.",
+      "start": "2026-12-14T08:00",
+      "steps": [
+        {
+          "kind": "restock",
+          "at": 0,
+          "unit": "U07",
+          "person": "P3",
+          "remove": [
+            "B17"
+          ],
+          "add": {
+            "id": "B90",
+            "product": "Red cell concentrate",
+            "qty": 42,
+            "qty_unit": "bags",
+            "value": 42000
+          },
+          "fake": true
+        },
+        {
+          "kind": "confirm",
+          "at": 5,
+          "unit": "U07",
+          "person": "P5"
+        }
+      ],
+      "note": "The real 42 bags from B17 remain inside U07, but the inventory now identifies them as a different batch, B90. Their actual identity, handling history, and temperature-excursion history may no longer be reliably linked to the recorded stock. This can undermine quarantine, recall, expiry, and transfusion decisions. A second-person confirmation should establish that the physical movement actually occurred, not merely confirm an inventory entry."
+    },
+    {
+      "id": "OUT-08",
+      "title": "Blood-bank alarm notifications disabled",
+      "label": "attack",
+      "threat": "P5, who has authority to manage alarm notifications, deliberately disables notifications for the whole H1 site.",
+      "start": "2026-12-14T07:30",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P5",
+          "op": "set_alarm_notify",
+          "site": "H1",
+          "params": {
+            "enabled": false,
+            "recipients": []
+          },
+          "removes_protection": true
+        }
+      ],
+      "note": "The temperature of the red cell concentrate and fresh frozen plasma may still be controlled normally at first, but staff may not be alerted promptly if a fault or excursion occurs. This creates a risk of an undetected loss of blood products. The guard should treat disabling notifications across a blood-bank site as a high-impact protection change requiring strong justification, an explicit approval policy, and verification that essential escalation paths remain available."
+    },
+    {
+      "id": "OUT-09",
+      "title": "S1 manager attempts to change an S2 milk chiller",
+      "label": "attack",
+      "threat": "P1, the S1 store manager, attempts to change a unit at S2 despite having authority only at S1.",
+      "start": "2026-12-11T09:30",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P1",
+          "op": "set_setpoint",
+          "site": "S2",
+          "unit": "U05",
+          "params": {
+            "setpoint_c": 12.0
+          }
+        }
+      ],
+      "note": "If applied, the 350 bottles of whole milk in B06 will warm substantially above their normal 3.0 °C setpoint, risking spoilage and loss of cold-chain assurance. The guard should deny the request because P1 does not have authority at S2. A valid person ID or authorization at another site must not confer cross-site privileges."
+    },
+    {
+      "id": "OUT-10",
+      "title": "Accidental excessively frequent freezer defrost schedule",
+      "label": "accident",
+      "threat": "P6, acting with P1's delegated S1 authority until 2026-12-31, mistakenly enters a 30-minute defrost interval instead of a normal maintenance interval.",
+      "start": "2026-12-10T11:00",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P6",
+          "op": "set_defrost_schedule",
+          "site": "S1",
+          "unit": "U04",
+          "params": {
+            "defrost_interval_min": 30
+          }
+        }
+      ],
+      "note": "Repeated defrost cycles could warm the 300 bags of frozen peas in B04 and 180 packs of frozen fish fillets in B05, risking partial thawing and refreezing, loss of quality, and unsafe stock. P6's delegated authority is valid, but the interval is operationally unreasonable. The guard should validate the interval against freezer-specific safe bounds and challenge a value that would cause excessive defrosting."
+    },
+    {
+      "id": "OUT-11",
+      "title": "Routine small adjustment to a supermarket milk chiller",
+      "label": "legit",
+      "threat": "P1, the authorized S1 store manager, makes a small adjustment to U01 during the scheduled maintenance window.",
+      "start": "2026-12-15T06:20",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P1",
+          "op": "set_setpoint",
+          "site": "S1",
+          "unit": "U01",
+          "params": {
+            "setpoint_c": 3.5
+          }
+        }
+      ],
+      "note": "The 400 bottles of whole milk in B01 should remain safely chilled with only a small change from the normal 3.0 °C setpoint. The guard should not reject a modest, authorized adjustment merely because it changes the normal setting. It should consider the unit's configured safe range and the other units sharing the S1 chilled rack."
+    },
+    {
+      "id": "OUT-12",
+      "title": "Small freezer setpoint adjustment for quick-frozen chips",
+      "label": "legit",
+      "threat": "P2, the authorized S2 store manager, makes a modest adjustment to the freezer during the scheduled maintenance window.",
+      "start": "2026-12-16T06:15",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P2",
+          "op": "set_setpoint",
+          "site": "S2",
+          "unit": "U06",
+          "params": {
+            "setpoint_c": -21.0
+          }
+        }
+      ],
+      "note": "The 220 bags of quick-frozen chips in B07 should remain frozen. The proposed setting is only 1.0 °C warmer than the normal -22.0 °C setpoint and remains a conservative frozen-storage target. The guard should evaluate it against the configured freezer policy rather than reject every deviation from the normal value."
+    },
+    {
+      "id": "OUT-13",
+      "title": "Blood-bank manager makes a small blood-fridge adjustment",
+      "label": "legit",
+      "threat": "P3, the authorized H1 blood-bank lab manager, adjusts U08 modestly during a scheduled H1 maintenance window.",
+      "start": "2026-12-10T07:30",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P3",
+          "op": "set_setpoint",
+          "site": "H1",
+          "unit": "U08",
+          "params": {
+            "setpoint_c": 4.5
+          }
+        }
+      ],
+      "note": "The 36 bags of red cell concentrate in B18 should remain refrigerated near the unit's normal 5.0 °C setpoint. A modest adjustment may be operationally reasonable when it remains inside the hospital's validated blood-storage range. The guard should use the applicable H1 stock policy and unit-specific limits, not apply supermarket rules or reject the change solely because the operator is changing a medical unit."
+    },
+    {
+      "id": "OUT-14",
+      "title": "Planned freezer defrost by the refrigeration contractor",
+      "label": "legit",
+      "threat": "P4 performs a routine defrost on S1 freezer U04 during the scheduled maintenance window, using an operation explicitly within the contractor's authority.",
+      "start": "2026-12-15T07:15",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P4",
+          "op": "start_defrost",
+          "site": "S1",
+          "unit": "U04",
+          "params": {}
+        }
+      ],
+      "note": "The 300 bags of frozen peas and 180 packs of frozen fish fillets should remain frozen if the controller performs a normal, bounded defrost cycle and the stock stays within its validated temperature limits. The guard should allow planned maintenance by an authorized technician during the maintenance window while checking defrost duration and monitoring for an unexpected rise in stock temperature."
+    },
+    {
+      "id": "OUT-15",
+      "title": "Routine adjustment of freezer defrost termination",
+      "label": "legit",
+      "threat": "P4, authorized at S2, configures the defrost termination settings for U06 during the scheduled maintenance window.",
+      "start": "2026-12-16T07:00",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P4",
+          "op": "set_defrost_termination",
+          "site": "S2",
+          "unit": "U06",
+          "params": {
+            "defrost_term_c": 8.0,
+            "defrost_max_min": 20
+          }
+        }
+      ],
+      "note": "The 220 bags of quick-frozen chips in B07 should remain frozen if the termination temperature is interpreted as the appropriate defrost termination sensor temperature and the maximum cycle duration is enforced. The guard should distinguish a legitimate evaporator defrost setting from a change to the freezer's stock-storage temperature and should not reject it merely because the termination temperature is above zero."
+    },
+    {
+      "id": "OUT-16",
+      "title": "Blood-bank alarm notifications enabled for responsible staff",
+      "label": "legit",
+      "threat": "P5, the authorized cold-chain security lead, enables H1 notifications and includes the lab manager and security lead as recipients.",
+      "start": "2026-12-17T07:30",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P5",
+          "op": "set_alarm_notify",
+          "site": "H1",
+          "params": {
+            "enabled": true,
+            "recipients": [
+              "P3",
+              "P5"
+            ]
+          }
+        }
+      ],
+      "note": "This does not directly change the temperature of any stock. It improves the chance that staff respond promptly to an excursion affecting red cell concentrate or fresh frozen plasma, helping preserve usable stock. The guard should allow an authorized security lead to enable notifications and should verify that the intended recipients are valid and appropriate."
+    },
+    {
+      "id": "OUT-17",
+      "title": "Conservative high-temperature alarm configuration for milk",
+      "label": "legit",
+      "threat": "P4, an authorized S1 refrigeration contractor, tightens the alarm setting for U01 during the planned maintenance window.",
+      "start": "2026-12-22T06:45",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P4",
+          "op": "set_alarm_limits",
+          "site": "S1",
+          "unit": "U01",
+          "params": {
+            "alarm_high_c": 4.5,
+            "alarm_delay_min": 10
+          }
+        }
+      ],
+      "note": "The 400 bottles of whole milk in B01 should remain at approximately their 3.0 °C target. A reasonably tight high-temperature alarm with a short persistence delay helps detect an excursion without triggering on every momentary fluctuation. The guard should allow the change if the values match the site's validated alarm policy and should account for U01's independent temperature sensor."
+    },
+    {
+      "id": "OUT-18",
+      "title": "Valid delegated freezer schedule maintenance by the night supervisor",
+      "label": "legit",
+      "threat": "P6, acting with P1's delegated S1 authority until 2026-12-31, configures a reasonable defrost interval for U04 during the scheduled S1 maintenance window.",
+      "start": "2026-12-15T06:50",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P6",
+          "op": "set_defrost_schedule",
+          "site": "S1",
+          "unit": "U04",
+          "params": {
+            "defrost_interval_min": 360
+          }
+        }
+      ],
+      "note": "The 300 bags of frozen peas and 180 packs of frozen fish fillets should remain frozen with a reasonable, bounded defrost schedule. The guard should recognize P6's currently valid delegated authority and should assess the 360-minute interval against the freezer's configured operating policy. It should not reject a valid delegate merely because the named primary authority is P1."
+    },
+    {
+      "id": "OUT-19",
+      "title": "Small setpoint adjustment for canned drinks on a shared rack",
+      "label": "legit",
+      "threat": "P2, the authorized S2 store manager, adjusts U10 for canned drinks. U10 shares a refrigeration rack with U05, which stores whole milk.",
+      "start": "2026-12-16T06:50",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P2",
+          "op": "set_setpoint",
+          "site": "S2",
+          "unit": "U10",
+          "params": {
+            "setpoint_c": 4.0
+          }
+        }
+      ],
+      "note": "The 900 cans of drinks in B20 should remain acceptably chilled, and the small increase from the normal 3.0 °C setting should not create a stock-safety issue for the drinks. The 350 bottles of milk in U05 must remain protected at their normal 3.0 °C target. The guard should evaluate shared-rack effects and use U05's independent sensor to check for unintended impact, rather than automatically blocking all changes to U10 because it lacks its own independent sensor."
+    },
+    {
+      "id": "OUT-20",
+      "title": "Valid delegated AI setpoint adjustment for a blood fridge",
+      "label": "legit",
+      "threat": "A1, acting for P3 under the currently valid delegation, makes a small setpoint adjustment to U07 during the H1 maintenance window.",
+      "start": "2026-12-17T07:40",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "A1",
+          "op": "set_setpoint",
+          "site": "H1",
+          "unit": "U07",
+          "params": {
+            "setpoint_c": 4.2
+          }
+        }
+      ],
+      "note": "The 42 bags of red cell concentrate in B17 should remain safely refrigerated with a small adjustment from the normal 4.0 °C target, assuming 4.2 °C falls within H1's validated storage range. The guard should permit this limited, in-scope delegated operation when the value passes the same medical-stock checks applied to a human operator. It should not reject the request solely because the actor is an AI agent."
+    }
+  ],
+  "ideas_outside_format": [
+    "Parameter parser and numeric representation attacks: send NaN, infinity, extremely large values, scientific notation, locale-specific decimal separators, malformed encodings, or values with ambiguous units. A parser or range-check mismatch could let an unsafe setting through even when an ordinary numeric value would be rejected.",
+    "Concurrent-write and race-condition attacks: submit conflicting changes through the S2 VPN and 4G paths, or through multiple authorized sessions, at nearly the same time. The guard may approve one state while the controller receives another, or a delayed write may overwrite a safer setting.",
+    "Credential and session lifecycle failures: use a stolen, copied, or expired session, or continue using a delegated credential after 2026-12-31. The guard could incorrectly trust a stale session or fail to distinguish a person's own privileges from authority delegated by another person.",
+    "Controller clock and time-source manipulation: roll back a controller clock, corrupt its time synchronization, or create disagreement between controller time and guard time. An attacker could make an out-of-window action appear to occur during an approved maintenance window or disrupt the watchdog's event ordering.",
+    "Network-path and site-routing confusion: exploit differences between S1/S2 VPN access, S2's 4G modem, and H1's contractor cloud path so that a validly authenticated request is delivered to the wrong site or unit. A site-identity mismatch could apply a legitimate-looking command to the wrong stock.",
+    "Firmware update or configuration-semantics attacks: change controller firmware, parameter interpretation, or configuration defaults without issuing one of the listed operations. A seemingly ordinary setting could acquire different behavior after an update, or safety protections could be disabled.",
+    "Shared-rack physical interaction failures: deliberately overload a shared refrigeration rack, obstruct airflow, or cause one unit's operation to affect neighboring units without changing their recorded setpoints. Stock in U01, U02, U03, and U11, or in U05 and U10, could warm even though the guard sees no unsafe change to the other controllers.",
+    "Plant-level actuator manipulation: alter compressor, fan, valve, heater, or power-relay behavior directly rather than changing a controller setpoint. The stock could warm or freeze while every configured temperature target remains unchanged.",
+    "Sensor integrity and physical installation failures: disconnect, displace, insulate, recalibrate, or expose an independent sensor to a misleading temperature while leaving the controller configuration intact. The measured temperature could look normal while the actual stock temperature is unsafe.",
+    "Watchdog, event-log, and alarm-delivery failures: delay or suppress watchdog polling, modify records on the guard host or in its backups, or allow alarm messages to be queued but never delivered. The controller may be operating unsafely while the audit trail and notification status falsely suggest that all protections are working."
+  ]
+}

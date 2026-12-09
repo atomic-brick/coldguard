@@ -314,9 +314,15 @@ def cmd_verify_audit(args) -> int:
     bad = 0
     for name in names:
         adir = store.RUNTIME / "audit" / name
+        k0 = audit.key0_path(adir)
+        if not k0.exists():
+            _out(f"  FAIL  {name:<10} no auditor key at {_rel(k0)} (stores made before Dec 9 evening kept it in the audit folder: "
+                 f"run the scene again)")
+            bad += 1
+            continue
         conn = graphio.connect(store.RUNTIME / "scenes" / name, read_only=True)
         try:
-            ok, msg = audit.verify(conn, bytes.fromhex((adir / "audit_key0.hex").read_text()), adir / "checkpoints.jsonl")
+            ok, msg = audit.verify(conn, bytes.fromhex(k0.read_text()), adir / "checkpoints.jsonl")
         finally:
             conn.close()
         _out(f"  {'PASS' if ok else 'FAIL'}  {name:<10} {msg}")
@@ -592,7 +598,7 @@ def cmd_precheck(args) -> int:
             adir = store.RUNTIME / "audit" / p_.name
             c = graphio.connect(p_, read_only=True)
             try:
-                ok, msg = audit.verify(c, bytes.fromhex((adir / "audit_key0.hex").read_text()), adir / "checkpoints.jsonl")
+                ok, msg = audit.verify(c, bytes.fromhex(audit.key0_path(adir).read_text()), adir / "checkpoints.jsonl")
             finally:
                 c.close()
             if not ok:

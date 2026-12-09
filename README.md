@@ -61,7 +61,7 @@ your own schedule instead of under attack.
 | C4 window | Is it inside this store's maintenance window? |
 | C5 authority | Is there a path person or agent → role → store for this operation, with delegations unexpired? |
 | C6 fleet | Has the identical change just hit other units or sites (a fleet-wide attack pattern)? |
-| C7 updates | Signed by the right key, hash matching, fallback image kept, staged rollout? |
+| C7 updates | Signed by someone the graph says works for the vendor (a graph lookup, not a cryptographic key check), image hash matching when one is given, fallback image kept, staged rollout? |
 | C9 reachability | Is there a network route to the controller that skips the gateway? |
 | C10 states | Is this state change allowed from the state the unit is in? |
 | R2 allow-list | Is this operation allowed on this controller model, and every field within its range? |
@@ -168,7 +168,7 @@ planted-bug matrix from scratch (about 15 min) and prints MATCH or MISMATCH agai
 | Emulated devices (3 sites, 11 controllers) | [data/devices.json](data/devices.json) |
 | Policy (roles, operations, states) | [coldguard/policy_seed.cypher](coldguard/policy_seed.cypher) |
 | Live stores while running | `runtime/` (directory stores, one per scene or site; git-ignored, rebuilt from the snapshot) |
-| Decision logs (keyed hash chains) | `runtime/audit/` |
+| Decision and stock-change logs (keyed hash chains) | `runtime/audit/`; the auditor's first key in `runtime/auditor/` (or `COLDGUARD_AUDITOR_DIR`) |
 | Evaluation: sealed plan, predictions, scenarios, results | [eval/](eval/) |
 
 All data is **synthetic**: the sites, people, stock and values are invented. The three sites are placed in three
@@ -312,7 +312,9 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
 - **Firmware is simulated.** There are no firmware files: an update names a version, and the published images'
   hashes are synthetic. The update gate checks the signer, that the version was published, the staged rollout, the
   fallback image, and an image hash only when the update supplies one. Nothing computes a hash from an actual
-  image; a real deployment must do that where the file is received, before it is installed.
+  image; a real deployment must do that where the file is received, before it is installed. The signer check is
+  a graph lookup (the signer must work for the vendor), not a cryptographic signature check, and only the canary
+  stage is limited to one store: the 5% stage has no store limit.
 - **Out of scope:** physical access, a compromised gateway host, tampering with both a controller and its
   independent sensor, and malicious firmware that our pre-install checks can't see.
 - **Known misses** are listed, not hidden:
@@ -335,6 +337,16 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
 - **One gateway process.** Every site's gateway shares one lock around decide → apply → record, because all sites
   share one graph revision. That holds inside one process; several gateway processes on one graph would need a
   lock in the graph itself, which isn't built.
+- **The audit log's own limits.** The first key, which can recompute the whole chain, is written to a separate
+  auditor folder, but in the demo that folder is on the same machine; a deployment must keep it elsewhere. An
+  entry is sealed just before its graph write commits, so a write that then fails leaves a gap that verify-audit
+  reports as a deletion: a false alarm, not a hidden edit. Stock changes are in the chain when the caller passes
+  it, as the restock scene does; the evaluation runner doesn't.
+- **A lockout can be used against a person.** Five wrong passwords lock an account for 15 minutes, whoever types
+  them, so anyone who can reach the gateway's login can keep a manager locked out.
+- **The fleet rule (C6) needs an exact match.** It groups the identical change reaching several units within 30
+  minutes. The same attack with slightly different values per unit (4.1, 4.2 °C) isn't grouped, though each change
+  is still judged on its own unit's contents.
 - **Stock data can only be loosened by two people.** One inventory record can make a unit stricter at once
   (red cells in), but a removal that would widen its allowed range (red cells out) waits for a second person,
   with authority not through the reporter, to confirm it; until then the batch keeps protecting the unit. This

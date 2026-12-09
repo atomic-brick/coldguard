@@ -7,7 +7,9 @@ auditor's copy of key_0. Checkpoints (head hash at a sequence number) are append
 and can be posted anywhere third-party-timestamped.
 
 What this proves, honestly: the log hasn't been edited since it was written, as long as key_0 and the anchored
-checkpoints are kept apart from the store. It does not prove the inputs were true. Replaying a scenario proves
+checkpoints are kept apart from the store. key_0 is written once to the auditor's folder, not to the chain's own
+folder (COLDGUARD_AUDITOR_DIR, default runtime/auditor/): in a deployment that folder belongs on another machine
+or removable media, because anyone holding key_0 can recompute every key and rewrite the whole log. It does not prove the inputs were true. Replaying a scenario proves
 reproducibility, not authenticity.
 """
 
@@ -16,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import os
 import secrets
 from pathlib import Path
 
@@ -25,6 +28,13 @@ CHECKPOINT_EVERY = 10
 
 def canonical(record: dict) -> bytes:
     return json.dumps(record, sort_keys=True, separators=(",", ":"), default=str).encode()
+
+
+def key0_path(directory: Path) -> Path:
+    """Where the auditor's copy of key_0 for the chain in `directory` lives: outside that directory."""
+    directory = Path(directory)
+    base = os.environ.get("COLDGUARD_AUDITOR_DIR")
+    return (Path(base) if base else directory.parent.parent / "auditor") / directory.name / "audit_key0.hex"
 
 
 def evolve(key: bytes) -> bytes:
@@ -38,10 +48,11 @@ class Chain:
         self.dir = Path(directory)
         self.dir.mkdir(parents=True, exist_ok=True)
         self._state = self.dir / "audit_state.json"
-        self._k0 = self.dir / "audit_key0.hex"           # the auditor's copy; keep it away from the store
+        self._k0 = key0_path(self.dir)                   # the auditor's copy, outside the chain's own folder
         self.checkpoints = self.dir / "checkpoints.jsonl"
         if not self._state.exists():
             k0 = secrets.token_bytes(32)
+            self._k0.parent.mkdir(parents=True, exist_ok=True)
             self._k0.write_text(k0.hex())
             self._save(k0, 0, GENESIS)
 
@@ -79,8 +90,8 @@ def entry_record(ev: dict) -> dict:
 
 def verify(conn, key0: bytes, checkpoints: Path | None = None) -> tuple[bool, str]:
     """Recompute the whole chain from key_0. Returns (ok, message)."""
-    rows = conn.execute(
-        "MATCH (e:Evaluation) WHERE e.seq IS NOT NULL "
+    rows = conn.execute(          # decisions (Evaluation) and sealed inventory changes (Change) share one chain
+        "MATCH (e) WHERE (e:Evaluation OR e:Change) AND e.seq IS NOT NULL "
         "RETURN e.id AS id, e.verdict AS verdict, e.status AS status, e.headline AS headline, "
         "e.detail AS detail, e.at_iso AS at, e.seq AS seq, e.prev_hash AS prev_hash, e.hash AS hash "
         "ORDER BY e.seq").fetchall()

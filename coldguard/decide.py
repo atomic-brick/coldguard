@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from coldguard import audit as audit_mod
 from coldguard import harm
@@ -372,6 +372,7 @@ def _finish(d: Decision) -> Decision:
 
 def _ring2(p: Proposal, model: str, unit) -> Check:
     spec = MODELS.get(model)
+    hold = None
     for name, value in p.params.items():
         if name not in REGISTERS:
             if p.op in UNIT_OPS and p.op != "read_status":
@@ -398,13 +399,30 @@ def _ring2(p: Proposal, model: str, unit) -> Check:
         if name == "defrost_max_min" and value >= spec.defrost_max_max:
             return Check("R2", "RED", f"max defrost time {value:g} min is at the controller's ceiling "
                                       f"({spec.defrost_max_max} min)")
+        if name == "defrost_interval_min" and value < 0:
+            return Check("R2", "RED", f"defrost interval {value:g} min is negative")
+        if name == "defrost_interval_min" and value == 0:     # the controller then never starts a defrost
+            hold = ("defrost interval 0 turns scheduled defrost off, so the coil can ice up and stop cooling: "
+                    "a person must decide")
+    if hold:
+        return Check("R2", "AMBER", hold)
     return Check("R2", "GREEN", f"{p.op} is allowed for {model}; fields in range")
+
+
+def in_window(w: dict, at: datetime) -> bool:
+    """Is `at` inside window w? A window whose end is earlier than its start runs past midnight: its days are the
+    days it starts on, so 23:00-02:00 on Sat covers Sat 23:00 to Sun 02:00."""
+    day, hhmm = at.strftime("%a"), at.strftime("%H:%M")
+    if w["start"] <= w["end"]:
+        return day in w["days"] and w["start"] <= hhmm < w["end"]
+    started = (at - timedelta(days=1)).strftime("%a")
+    return (day in w["days"] and hhmm >= w["start"]) or (started in w["days"] and hhmm < w["end"])
 
 
 def _window(conn, p: Proposal) -> Check:
     day, hhmm = p.at.strftime("%a"), p.at.strftime("%H:%M")
     for w in _rows(conn, Q_WINDOWS, site=p.site):
-        if day in w["days"] and w["start"] <= hhmm < w["end"]:
+        if in_window(w, p.at):
             return Check("C4", "GREEN", f"inside maintenance window {w['id']}", [[p.site, w["id"]]])
     return Check("C4", "AMBER", f"{day} {hhmm} is outside {p.site}'s maintenance windows")
 
@@ -748,7 +766,8 @@ def loosens(conn, unit: str, remove: list[str], add: dict | None) -> bool:
     return after is None or after[0] < before[0] or after[1] > before[1]
 
 
-def restock(conn, unit: str, *, remove: list[str], add: dict | None, person: str, at: datetime) -> list[str]:
+def restock(conn, unit: str, *, remove: list[str], add: dict | None, person: str, at: datetime,
+            audit=None) -> list[str]:
     """An inventory change is itself a change to what ColdGuard protects: record it and bump the revision.
 
     One record can only make a unit stricter. New stock counts at once; a removal that would widen the band the
@@ -773,7 +792,7 @@ def restock(conn, unit: str, *, remove: list[str], add: dict | None, person: str
                 CREATE (u)-[:HOLDS]->(:Batch {id: $id, qty: $qty, qty_unit: $qty_unit, value_eur: $value})-[:OF]->(p)
                 """, {"unit": unit, **add})
         _record(conn, unit, person, at, "restock",
-                {"remove": remove, "add": add["id"] if add else None, "pending": pending})
+                {"remove": remove, "add": add["id"] if add else None, "pending": pending}, audit)
         conn.commit()
     except BaseException:
         conn.rollback()
@@ -786,7 +805,7 @@ def restock(conn, unit: str, *, remove: list[str], add: dict | None, person: str
 Q_UNIT_SITE = "MATCH (st:Store)-[:HAS_RACK]->(:Rack)-[:COOLS]->(u:Unit {id: $unit}) RETURN st.id AS site"
 
 
-def confirm_removal(conn, unit: str, *, person: str, at: datetime) -> list[str]:
+def confirm_removal(conn, unit: str, *, person: str, at: datetime, audit=None) -> list[str]:
     """A second person confirms the stock reported as leaving `unit` has left. The confirmer must not be the
     reporter, nor reach the store through the reporter (independent authority path). Returns the batches removed."""
     rows = [r for r in contents(conn, unit) if r.get("leaving_by")]
@@ -806,7 +825,7 @@ def confirm_removal(conn, unit: str, *, person: str, at: datetime) -> list[str]:
             MATCH (u:Unit {id: $unit})-[h:HOLDS]->(b:Batch) WHERE b.id IN $gone
             DELETE h CREATE (u)-[:HELD {until: datetime($at), confirmed_by: $person}]->(b)
             """, {"unit": unit, "gone": gone, "at": at.isoformat(), "person": person})
-        _record(conn, unit, person, at, "confirm_removal", {"batches": gone})
+        _record(conn, unit, person, at, "confirm_removal", {"batches": gone}, audit)
         conn.commit()
     except BaseException:
         conn.rollback()
@@ -816,12 +835,20 @@ def confirm_removal(conn, unit: str, *, person: str, at: datetime) -> list[str]:
     return gone
 
 
-def _record(conn, unit: str, person: str, at: datetime, op: str, params: dict) -> None:
+def _record(conn, unit: str, person: str, at: datetime, op: str, params: dict, audit=None) -> None:
+    """Record an inventory change. With an audit chain it is sealed into the same keyed chain as the decisions,
+    so deleting or editing a stock record shows up in verify-audit like a deleted decision."""
     _rows(conn, Q_REV)
     _, ch = _next_ids(conn)
+    entry = {"id": ch, "verdict": "RECORDED", "status": "applied", "headline": f"{op} on {unit} by {person}",
+             "detail": json.dumps(params, sort_keys=True), "at": at.isoformat()}
+    seal = audit.seal(entry) if audit else {}
     conn.execute("MATCH (m:Meta {id: 'graph'}) SET m.rev = m.rev + 1 "
                  "WITH m MATCH (u:Unit {id: $unit}), (pe:Person {id: $person}) "
                  "CREATE (c:Change {id: $ch, op: $op, source: 'inventory', "
-                 "at: datetime($at), status: 'applied', params: $params})-[:ON]->(u), (c)-[:BY]->(pe)",
+                 "at: datetime($at), status: 'applied', params: $params, verdict: $verdict, headline: $headline, "
+                 "detail: $detail, at_iso: $at, seq: $seq, prev_hash: $prev, hash: $hash})-[:ON]->(u), (c)-[:BY]->(pe)",
                  {"unit": unit, "person": person, "at": at.isoformat(), "ch": ch, "op": op,
-                  "params": json.dumps(params)})
+                  "params": json.dumps(params), "verdict": entry["verdict"], "headline": entry["headline"],
+                  "detail": entry["detail"], "seq": seal.get("seq"), "prev": seal.get("prev_hash"),
+                  "hash": seal.get("hash")})

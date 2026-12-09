@@ -81,7 +81,11 @@ export function decide(db, bundle, { person, unit, setpoint_c, ablate = [] }) {
     const [y, m, dd] = today.split("-").map(Number);
     const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(Date.UTC(y, m - 1, dd)).getUTCDay()];
     const hhmm = bundle.scene_time.slice(11, 16);
-    const w = query(db, Q.Q_WINDOWS, { site }).find((w) => w.days.includes(day) && w.start <= hhmm && hhmm < w.end);
+    // a window whose end is before its start runs past midnight; its days are the days it starts on (in_window)
+    const prev = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][(new Date(Date.UTC(y, m - 1, dd)).getUTCDay() + 6) % 7];
+    const inside = (w) => w.start <= w.end ? w.days.includes(day) && w.start <= hhmm && hhmm < w.end
+      : (w.days.includes(day) && hhmm >= w.start) || (w.days.includes(prev) && hhmm < w.end);
+    const w = query(db, Q.Q_WINDOWS, { site }).find(inside);
     d.checks.push(w ? check("C4", "GREEN", `inside maintenance window ${w.id}`, [[site, w.id]])
                     : check("C4", "AMBER", `${day} ${hhmm} is outside ${site}'s maintenance windows`));
   }

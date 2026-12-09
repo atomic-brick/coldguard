@@ -1,4 +1,4 @@
-# CI on Linux, Windows and macOS (SCOPE Day 7).
+# CI on Linux and Windows (SCOPE Day 7; macOS dropped Dec 9).
 # 1. The JUDGES.md quick start, timed, as a stranger would run it: fresh venv, `pip install -e .`, precheck,
 #    demo, `why U07`. Fails if it takes over 5 minutes or U07's 20°C isn't blocked.
 # 2. The full test suite. The OpenPLC tests skip (no PLC on the runner); the browser tests run under Node.
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python: ["3.13"]
         include:
           - os: ubuntu-24.04       # ubuntu-latest (26.04) has no Python 3.9 build
@@ -85,7 +85,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

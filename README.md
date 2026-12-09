@@ -122,7 +122,7 @@ decisions:  (:Evaluation)-[:OF]->(:Change)-[:ON]->(:Unit),  (:Evaluation)-[:CITE
 
 ## Setup and run
 
-**Prerequisites:** Python 3.9 or newer (CI tests 3.13 on Linux, Windows and macOS, and 3.9 on Linux) and git. Nothing else.
+**Prerequisites:** Python 3.9 or newer (CI tests 3.13 on Linux and Windows, and 3.9 on Linux) and git. Nothing else.
 
 ```
 git clone https://github.com/atomic-brick/coldguard
@@ -135,7 +135,7 @@ python -m coldguard why U07       # why was unit 7 blocked? The graph path is th
 ```
 
 The only dependency is `relate-db==1.5.0`: no Docker, hardware, API keys or network. CI runs exactly these
-steps on Linux, Windows and macOS. They take 20–52 s there, and the full test suite passes on all three.
+steps on Linux and Windows. They take under a minute there, and the full test suite passes on both.
 **[JUDGES.md](JUDGES.md)** is a five-minute guided tour. **No install at all:** the browser demo runs the same
 decision queries on Relate's WebAssembly build (`python -m coldguard web` locally; GitHub Pages at submission).
 

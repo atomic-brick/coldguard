@@ -11,11 +11,11 @@ ColdGuard is a guardrail for legacy refrigeration controllers that their owners 
 front of them and judges every change by **what the change would endanger**, using a [Relate](https://github.com/relatedb/relate)
 graph of what is inside each fridge, and it keeps every verdict's graph path as evidence.
 
-In October 2026 attackers reached supermarket refrigeration systems in France and pushed temperatures to
-50 °C: Intermarché said 150 of its stores were affected, and France's C4 later linked the attacks to 700
-supermarkets and other victims. In a second wave in November, a Danfoss spokesperson said the systems attacked
-were protected with a default password ([Claroty](https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems)).
-Claroty noted that no details were available yet on how the attackers got in to the French stores.
+In October 2026 attackers reached supermarket refrigeration systems in France and drove temperatures up to
+50 °C. Intermarché put the number of its affected stores at 150, and France's C4 later tied the campaign to 700
+victims, supermarkets and others in the food sector. When a second wave came in November, a Danfoss spokesperson
+said the attacked systems still used a default password. How the attackers first got in had not been made public
+when Claroty reported all this ([Claroty](https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems)).
 Many of these controllers can't be fixed: the AK-SM 800A's critical flaw (CVSS 9.8, no login needed) will be fixed
 only in a coming 5.5.x release ([CISA ICSA-26-328-03](https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-03)),
 and older models such as the AK-SM800 (end of life 2021) get no security updates at all
@@ -224,11 +224,12 @@ range allows it; the graph, which knows the flow and who drinks the water, block
 
 ## Optional, experimental: automation that changes setpoints
 
-Researchers have tested letting software raise display-case setpoints to save energy: "During the energy
-event, the algorithm can increase the setpoint to shed load" ([Wheeler et al., ACEEE 2022](https://www.aceee.org/wp-content/uploads/2026/10/efficient-refrigerated-display-cases-can-they-flex.pdf), a lab study of
-one case). Store owners have been wary of it. In an NREL/BPA field test, "Store owners are reluctant to allow MT
-case set point changes" ([Deru et al., ACEEE 2016](https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf)): medium-temperature cases were left out because "these
-products have a narrow temperature range between freezing on the low end and spoilage at the high end".
+Researchers have tested letting software raise display-case setpoints to save energy: in a lab study of one
+case, a control algorithm raised the setpoint while an energy event lasted, to cut the load
+([Wheeler et al., ACEEE 2022](https://www.aceee.org/wp-content/uploads/2026/10/efficient-refrigerated-display-cases-can-they-flex.pdf)).
+Store owners have been wary of it. In an NREL/BPA field test the store's owners didn't want the setpoints of
+medium-temperature cases touched, so those cases were left out: their products can only sit a few degrees
+between freezing and spoiling ([Deru et al., ACEEE 2016](https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf)).
 
 `python -m coldguard scene demand-response` shows how ColdGuard could address that concern. Nothing else
 depends on it, and ColdGuard works the same without it.

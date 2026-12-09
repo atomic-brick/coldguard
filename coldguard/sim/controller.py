@@ -1,7 +1,6 @@
 """Emulated case controller: thermostat, defrost cycle, alarm, compressor protection.
 
-Behaviour and defaults follow the public manuals of two common controllers (sources in
-docs/research/notes/cold_chain_physics.md):
+Behaviour and defaults follow the public manuals of two common controllers:
   - Danfoss EKC 202 style: defrost every 8 h, max 45 min, terminate at 6°C, setpoint ceiling +50°C,
     compressor min on/off 0 min by default.
   - Dixell XR60CX style: defrost every 6 h, max 30 min, terminate at 8°C, setpoint ceiling 110°C,

@@ -92,6 +92,8 @@ def main() -> int:
         print(f"{'PASS' if ok else 'FAIL'}  {q['id']:<30} {detail}")
         failed += not ok
     print(f"\n{len(spec['quotes']) - failed}/{len(spec['quotes'])} quotes verified; "
+          f"{len(spec.get('cited', []))} claim(s) stated in our own words with a link and no quote, because their "
+          f"sources' terms don't allow republishing; "
           f"{len(spec.get('unverified', []))} claim(s) listed as unverified and kept out of user-facing text")
     return 1 if failed else 0
 

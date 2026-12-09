@@ -1,7 +1,7 @@
 // ColdGuard policy seed: operation classes, controller states, categories and
-// their sourced temperature requirements. Sources: docs/research/notes/.
+// their sourced temperature requirements. Sources: docs/research/quotes.json.
 
-// --- Operation classes the gateway understands (research: incident_and_vendors.md §3).
+// --- Operation classes the gateway understands.
 // risk: GREEN = read-only, AMBER = needs C1–C6 checks, RED = needs two approvers.
 UNWIND [
   {name:'read_status',          risk:'GREEN', desc:'Read temperatures, states, alarms'},
@@ -22,7 +22,7 @@ SET o.risk = op.risk, o.desc = op.desc;
 
 // --- Controller state machine (C10). min_interval_min guards short-cycling;
 // the 5-minute compressor restart delay is ColdGuard's own engineering choice
-// (Danfoss EKC 202 ships with none; research: cold_chain_physics.md).
+// (Danfoss EKC 202 ships with none).
 UNWIND ['cooling','defrost','drip','off','alarm','safe'] AS s
 MERGE (:State {name: s});
 UNWIND [
@@ -40,7 +40,7 @@ MATCH (a:State {name: t[0]}), (b:State {name: t[1]})
 MERGE (a)-[r:CAN_GO_TO {event: t[2]}]->(b)
 SET r.min_interval_min = t[3];
 
-// --- Categories and requirements (research: cold_chain_physics.md).
+// --- Categories and requirements (quotes: docs/research/quotes.json).
 UNWIND [
   {cat:'frozen_food', id:'eu_frozen', min_c:-50.0, max_c:-18.0, tol_c:3.0, max_excursion_min:null,
    source:'Directive 89/108/EEC Art. 1(2), tolerance Art. 5'},

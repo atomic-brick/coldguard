@@ -2,7 +2,7 @@
 
 Derived from the supermarket refrigeration benchmark (Larsen, Izadi-Zamanabadi & Wisniewski, ECC 2007),
 with parameters from the mintOC reprint of the 2007 HYCON report and equations checked against the
-IFAC 2008 reprints (Sarabia & de Prada; Sonntag et al.). Sources: docs/research/notes/cold_chain_physics.md.
+IFAC 2008 reprints (Sarabia & de Prada; Sonntag et al.).
 
 Three lumped temperatures: goods, evaporator wall, air.
 

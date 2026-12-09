@@ -10,10 +10,10 @@ Raw results: [mutation.json](mutation.json).
 
 A mutant is the decision core with one deliberate fault in it, for example a check that returns GREEN where it
 should return RED. If the tests can't tell the difference, they wouldn't notice that fault in real code either.
-We follow the mutation analysis of Xu and Shrestha's work on testing XACML access-control policies
-([SACMAT '22](https://par.nsf.gov/servlets/purl/10376450)): mutants are made "by seeding faults into the policy
-according to a fault model", and "A mutant is said to be killed if at least one test fails". A mutant that
-survives is either a gap in the tests or functionally equivalent to the original.
+We follow the mutation analysis in Xu and Shrestha's work on testing XACML access-control policies
+([SACMAT '22](https://par.nsf.gov/servlets/purl/10376450)): each mutant plants one fault chosen from a list of
+fault kinds, a mutant counts as caught when any test fails on it, and a mutant that no test catches is either a
+gap in the tests or behaves exactly like the original.
 
 **The faults.** 48 hand-written mutants: 45 in
 [decide.py](../coldguard/decide.py) (the checks) and 3 in

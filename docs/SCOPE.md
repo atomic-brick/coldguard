@@ -25,8 +25,8 @@ We aim to submit on the evening of Dec 11 IST.
 
 ## 0. Research findings (Dec 5) — these override anything below
 
-Full survey with all sources: `reports/ColdGuard literature survey.md` (38 corrections, 30 design changes,
-priority P0/P1/P2). The ones that change the build:
+The full survey (38 corrections, 30 design changes, priority P0/P1/P2) and the research notes were removed on Dec 9
+because some of their sources don't allow republishing; the sources are listed below. The findings that change the build:
 
 **Novelty — claim the combination, not the principle.** Judging a command by its physical effect is prior
 art (CPAC, ACSAC 2016; TSV, NDSS 2014; EPPIPS 2023). Authority graphs (Zanzibar) and impact graphs
@@ -93,8 +93,8 @@ Reg. 37/2005, and the "50°C after six hours" timescale. (The `openplc/openplc` 
 
 ## 1. Problem (real, sourced)
 
-- **Oct 11–12, 2026:** attackers used controllers' web interfaces to start "abnormal, indefinite defrost
-  cycles" with temperature alert sensors "simultaneously disabled" (Paris prosecutor, via France 24). France
+- **Oct 11–12, 2026:** attackers used controllers' web interfaces to start defrost cycles that never ended,
+  and turned off the temperature alerts at the same time (Paris prosecutor, via France 24). France
   says up to 700 sites were *targeted* (Foreign Minister Barrot); press counted 250–350 affected stores, and
   Intermarché alone reported 150. Temperatures reportedly reached 50°C (the "after six hours" timing is
   Wikipedia-only; don't quote it). Food worth "millions of dollars" was lost (Cybersecurity Dive); Midnight
@@ -125,7 +125,7 @@ Reg. 37/2005, and the "50°C after six hours" timescale. (The `openplc/openplc` 
   AK-SC355, phased out 2016). No official source says which flaw the attackers used.
 - **CERT-FR alert CERTFR-2026-ALE-012** (cert.cyber.gouv.fr) ran Oct 12 – Dec 1, 2026 and is closed; CERT-FR
   says closure does not mean the threat has ended. It names Danfoss AK-SM / AK-SC and Copeland / Dixell
-  XWEB, gives no CVEs, and says to "review full config, especially defrost schedules".
+  XWEB, gives no CVEs, and says to "review full config, especially defrost schedules" (CERT-FR, Etalab Open Licence 2.0).
 - **Still exposed:** counts differ by scan and date: ~350 AK-SM 800A, down from >550 earlier that week
   (Shadowserver, ~Oct 14); 2,765 (Censys, per Claroty); 3,726 (Shodan, Aug 19, per Zscaler); 4,980 hosts
   referencing Danfoss (Shodan via International Cyber Digest, Oct 13). Bitsight says raw counts are inflated
@@ -135,25 +135,23 @@ Reg. 37/2005, and the "50°C after six hours" timescale. (The `openplc/openplc` 
   **CVE-2026-129713** (CISA ICSA-26-328-03, Nov 24; CVSS 9.8; affects ≤ 5.4.0; no fix until 5.5.x). One is
   reached via the User-Agent header, so Strict mode doesn't close it; code runs as root with no secure boot,
   so persistence can survive a factory reset. Earlier flaws: CVE-2025-41450 fixed in R4.2; CVE-2025-41451
-  and -41452 in R4.3.1. AK-SM800, AK-SC355 and XWEB EVO are end of life and will never be patched. Ireland's
-  NCSC: "updating firmware, changing default passwords, and enabling strict session control are
-  insufficient on their own"; end-of-life gear needs replacement or "additional protective controls". CISA
+  and -41452 in R4.3.1. AK-SM800, AK-SC355 and XWEB EVO are end of life and will never be patched. CISA
   asks operators to "define reasonable setpoint limits … and alert on deviations" (that is C1).
 - **US:** at least six military commissaries had freezers warm and spoil food (Fort Huachuca's went into
   defrost mode). No cyberattack is confirmed; DCIS, Army CID and Cyber Command are investigating. Say
   "investigated as possible", never "hacked".
 - **Why the obvious fixes fail:** attackers used legitimate configuration functions, logging in with
-  default or bypassable credentials. A signed vendor update can be malicious (SolarWinds, 2020: "a SolarWinds
-  digitally-signed component") or simply wrong (CrowdStrike, 2024: Microsoft estimated 8.5 million Windows
+  default or bypassable credentials. A signed vendor update can be malicious (SolarWinds, 2020: the
+  backdoor shipped inside a component SolarWinds had signed) or simply wrong (CrowdStrike, 2024: Microsoft estimated 8.5 million Windows
   devices affected, < 1% of all). Authority checks alone don't protect stock.
 - **Every authority's first fix is taking controllers off the internet.** ColdGuard adds to that; it
   doesn't replace it.
 
 Sources (cite in the README; all opened during the Dec 3–5 survey; full list in
-`docs/research/ColdGuard literature survey.md`):
+the survey and research notes were removed on Dec 9 because some of their sources don't allow republishing; the sources are listed below):
 - Official: CERT-FR https://cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-012/ ·
   CISA fact sheet https://www.cisa.gov/resources-tools/resources/us-government-partners-urge-hardening-industrial-refrigeration-and-cold-chain-monitoring-systems ·
-  CISA ICSA-25-140-03, ICSA-26-057-10, ICSA-26-328-03 · NCSC-IE https://www.ncsc.gov.ie/pdfs/2611130306_New_Vulnerabilities_in_Refrigeration_Controllers.pdf ·
+  CISA ICSA-25-140-03, ICSA-26-057-10, ICSA-26-328-03 ·
   Danfoss update guide https://assets.danfoss.com/documents/latest/615405/BC576633631268en-000105.pdf ·
   Dixell/Copeland bulletin https://dixell.fr/wp-content/uploads/2026/10/Recommandations-pour-une-utilisation-securisee-des-superviseurs-XWEB-v1.0.pdf
 - Research: Midnight Blue https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a · Claroty Team82
@@ -587,7 +585,7 @@ overrides that. The Relate-upgrade row is a procedure, not code.
 
 Same schema shape: `Site → Equipment → Controller`, and `Equipment → contains → thing → requires → limits`.
 
-| Area | Real precedent (verified Dec 3–5; sources in `docs/research/notes/precedent_incidents.md`) | What decides "safe" |
+| Area | Real precedent (verified Dec 3–5) | What decides "safe" |
 |---|---|---|
 | Hospitals (**already covered**) | WannaCry 2017: ≥81 of 236 English NHS trusts affected; ~19,000 appointments cancelled (est.) (NAO) | Vaccine, insulin and blood fridges. Infusion dose limits. |
 | **Water treatment** (small worked example, Day 7) | 2023: ≥75 Unitronics PLCs compromised, ≥34 in US water, with default or no passwords (CISA AA23-335A). 2026: PLC logic changes that in one case disabled shutdown and alarm logic (CISA AA26-097A). Not Oldsmar: the FBI could not confirm a cyber intrusion. | Chemical dose depends on water volume and flow |
@@ -685,17 +683,17 @@ version still gets built; the fallback only guarantees there is always something
 
 ---
 
-## 18. Judging lens (official rubric wording, Dec 5). This decides priority
+## 18. Judging lens (official rubric, in our words, Dec 5). This decides priority
 
-**Panel (relate.devpost.com, Dec 5):** 8 Neo4j staff in product, developer relations and engineering (Hunger, Kollegger, Lyon, Hane, Lin, Smith, Reif, Chin). Their titles point to graphs and AI agents, not industrial control security. So: (1) the Relate story and clone-and-run matter most; (2) the agent angle matters, since the theme is *Context, Connected: agents that understand how your data connects*. The Neo4j announcement blog lists six equal criteria including "how fully you leveraged AI and agentic capabilities". Devpost's weighted rubric below governs, but show an agent anyway. (3) Explain the domain in plain words; don't assume ICS background.
+**Panel (relate.devpost.com, Dec 5):** 8 Neo4j staff in product, developer relations and engineering (Hunger, Kollegger, Lyon, Hane, Lin, Smith, Reif, Chin). Their titles point to graphs and AI agents, not industrial control security. So: (1) the Relate story and clone-and-run matter most; (2) the agent angle matters, since the theme is *Context, Connected: agents that understand how your data connects*. The Neo4j announcement blog lists six equal criteria, one of them how much the project makes use of AI and agents. Devpost's weighted rubric below governs, but show an agent anyway. (3) Explain the domain in plain words; don't assume ICS background.
 
-| Criterion | Exact wording rewards | What ColdGuard must show | Projected |
+| Criterion | What it rewards (our paraphrase) | What ColdGuard must show | Projected |
 |---|---|---|---|
-| **Relate and connected context (30)** | How effectively the project uses Relate's graph relationships for its main use case, **and how easily judges can follow the instructions, run the project, and explore it, with Relate working as described** | Every verdict is a graph query with its path as evidence; ablations measure the graph's value. **Clone → first verdict in < 5 minutes with no WSL, OpenPLC or Docker.** JUDGES.md tour; CLI `why`; read-only MCP; committed `.rl`. `coldguard precheck` proves each Relate claim on the judge's machine. Only claim tested features. | 24–28 (≈18 if setup is fiddly) |
-| **Functionality and completeness (25)** | How much of the **core use case** works | Core = change arrives → graph check → verdict with evidence → stock protected, across gateway, checks and watchdog. Extras score elsewhere. | 19–23 (≈12 if half-built) |
-| **Usefulness (20)** | A real problem, an intended user, who benefits, **and whether the project shows this clearly** | Real 2026 attacks, an unpatched critical flaw, end-of-life models; named user (cold-chain security lead). Demo shows the benefit: batch saved, silenced alarm caught, value protected. | 18–19 |
-| **Documentation and reproducibility (15)** | How clearly the README explains the project and how to try it | First screen: mission line, 3-sentence problem, GIF, copy-paste quick start. Quick start timed on a clean machine in CI. | 13–14 |
-| **Creativity (10)** | An original idea **or an inventive way to use Relate** | Lead with the inventive uses: dry runs in a rolled-back transaction; the graph path as a verdict's evidence; policy in the graph so it guards itself; one store per site, merged read-only into a fleet view; read-only MCP so an AI can audit but never change; an agent that checks its allowed range before acting. Claim the combination, not the principle (CPAC protects the plant; ColdGuard protects what's in it). | 8–9 |
+| **Relate and connected context (30)** | Whether Relate's relationships do real work in the main use case, **and whether judges can set it up, run it and look around without trouble, with Relate doing what the README says** | Every verdict is a graph query with its path as evidence; ablations measure the graph's value. **Clone → first verdict in < 5 minutes with no WSL, OpenPLC or Docker.** JUDGES.md tour; CLI `why`; read-only MCP; committed `.rl`. `coldguard precheck` proves each Relate claim on the judge's machine. Only claim tested features. | 24–28 (≈18 if setup is fiddly) |
+| **Functionality and completeness (25)** | How much of the **main use case** actually works | Core = change arrives → graph check → verdict with evidence → stock protected, across gateway, checks and watchdog. Extras score elsewhere. | 19–23 (≈12 if half-built) |
+| **Usefulness (20)** | Whether it solves a real problem for a named user, **and whether the project makes that benefit plain** | Real 2026 attacks, an unpatched critical flaw, end-of-life models; named user (cold-chain security lead). Demo shows the benefit: batch saved, silenced alarm caught, value protected. | 18–19 |
+| **Documentation and reproducibility (15)** | Whether the README makes the project, and how to try it, clear | First screen: mission line, 3-sentence problem, GIF, copy-paste quick start. Quick start timed on a clean machine in CI. | 13–14 |
+| **Creativity (10)** | A new idea **or a new way of using Relate** | Lead with the inventive uses: dry runs in a rolled-back transaction; the graph path as a verdict's evidence; policy in the graph so it guards itself; one store per site, merged read-only into a fleet view; read-only MCP so an AI can audit but never change; an agent that checks its allowed range before acting. Claim the combination, not the principle (CPAC protects the plant; ColdGuard protects what's in it). | 8–9 |
 
 **Projected total:** ~83–92 if the core is finished and easy to run; ~75–82 with full scope but fiddly
 setup. Run-ability is worth more than any single extra, which is why §9 puts it first.

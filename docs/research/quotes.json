@@ -1,139 +1,6 @@
 {
- "note": "Exact quotes behind factual claims in the README, docs and scenes. tools/check_quotes.py fetches each source and fails unless every quote appears in it verbatim (after whitespace and ligature normalisation). A claim without a passing quote here is not stated as fact.",
+ "note": "Exact quotes behind factual claims in the README, docs and scenes. tools/check_quotes.py fetches each source and fails unless every quote appears in it verbatim (after whitespace and ligature normalisation). A claim without a passing quote here is not stated as fact, with one exception: the claims under \"cited\" come from sources whose terms don't let us republish their words, so they are stated in our own words with a link to the source, and no quote is checked for them.",
  "quotes": [
-  {
-   "id": "dr-owners-reluctant",
-   "claim": "Supermarket owners are reluctant to let demand-response controls change medium-temperature case setpoints",
-   "source": "Deru, Hirsch, Clark, Anthony (NREL, BPA), Field Testing and Modeling of Supermarket Refrigeration Systems as a Demand Response Resource, ACEEE Summer Study 2016",
-   "url": "https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf",
-   "page": 1,
-   "quote": "Store owners are reluctant to allow MT case set point changes"
-  },
-  {
-   "id": "dr-why-off-limits",
-   "claim": "Because medium-temperature products have narrow limits",
-   "source": "Deru et al., ACEEE 2016",
-   "url": "https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf",
-   "page": 3,
-   "quote": "All MT cases were off limits for set point changes because these products have a narrow temperature range between freezing on the low end and spoilage at the high end"
-  },
-  {
-   "id": "dr-remote-setpoints",
-   "claim": "In the field test, case setpoints were changed remotely by digital signal",
-   "source": "Deru et al., ACEEE 2016",
-   "url": "https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf",
-   "page": 4,
-   "quote": "It also allowed many tests to be run remotely and on short notice"
-  },
-  {
-   "id": "dr-load-shed",
-   "claim": "Measured load shed in the field test",
-   "source": "Deru et al., ACEEE 2016",
-   "url": "https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf",
-   "quote": "The highest average load shed was 9.0 kW from test 2"
-  },
-  {
-   "id": "dr-algorithm-raises-setpoint",
-   "claim": "A demand-response control algorithm raises a display case's setpoint during an energy event (lab study, one case)",
-   "source": "Wheeler, Ghatpande, Faramarzi, Bulk (NREL) and Catano Montoya et al. (Emerson), Efficient Refrigerated Display Cases: Can They Flex Their Power?, ACEEE 2022",
-   "url": "https://www.aceee.org/wp-content/uploads/2026/10/efficient-refrigerated-display-cases-can-they-flex.pdf",
-   "quote": "During the energy event, the algorithm can increase the setpoint to shed load"
-  },
-  {
-   "id": "dr-owner-concern",
-   "claim": "Medium-temperature cases were left out of the earlier field test because of the owner's concern",
-   "source": "Wheeler et al., ACEEE 2022",
-   "url": "https://www.aceee.org/wp-content/uploads/2026/10/efficient-refrigerated-display-cases-can-they-flex.pdf",
-   "page": 1,
-   "quote": "not used due to concern from the supermarket owner and lack of control capabilities"
-  },
-  {
-   "id": "ems-setpoint-management",
-   "claim": "A supermarket energy-management vendor lists setpoint management and demand response among its services (feature list, not usage data)",
-   "source": "John Wallace, Emerson Climate Technologies Retail Solutions, Energy Efficiency and Grid Services for C-Stores & Supermarkets, VOLTTRON Technical Conference, July 2015",
-   "url": "https://www.energy.gov/sites/prod/files/2015/08/f25/17.%20Emerson_VolttronTechnicalConferenceJuly2015%28Wallace%29.pdf",
-   "page": 2,
-   "quote": "Setpoint Management Food Quality Reports Energy & Maintenance Reports Demand Response"
-  },
-  {
-   "id": "aksm-night-setback",
-   "claim": "Danfoss's AK-SM 800A supervisor runs night-setback schedules for its case controllers",
-   "source": "Danfoss, User Guide AK-System Manager AK-SM 800A series, BC337629891709en-000201 (2021.03)",
-   "url": "https://assets.danfoss.com/documents/175240/BC337629891709en-000201.pdf",
-   "page": 28,
-   "quote": "Night Setback (Generic controllers - i.e. AK-CC)"
-  },
-  {
-   "id": "aksm-night-signal",
-   "claim": "The supervisor sends a night-setback signal to the controllers",
-   "source": "Danfoss AK-SM 800A user guide",
-   "url": "https://assets.danfoss.com/documents/175240/BC337629891709en-000201.pdf",
-   "page": 53,
-   "quote": "the night setback signal from the AK-SM will allow the controller to vary the output"
-  },
-  {
-   "id": "attack-france-oct",
-   "claim": "The French supermarket attacks were reported on 12 October 2026",
-   "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
-   "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems",
-   "quote": "Oct. 12: A damaging cyberattack affecting refrigeration systems at several large supermarket chains in France"
-  },
-  {
-   "id": "attack-intermarche-150",
-   "claim": "Intermarché said 150 of its stores were affected",
-   "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
-   "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems",
-   "quote": "told a French news outlet that 150 of its stores were impacted in the attack"
-  },
-  {
-   "id": "attack-50c",
-   "claim": "Temperatures were pushed to 50 °C",
-   "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
-   "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems",
-   "quote": "remotely manipulated temperature controls to reach 50"
-  },
-  {
-   "id": "attack-c4-700",
-   "claim": "France's C4 linked the attacks to 700 supermarkets and other victims",
-   "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
-   "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems",
-   "quote": "attributed the cyberattacks targeting refrigeration systems at 700 retail supermarkets and other victims in the country's food sector"
-  },
-  {
-   "id": "attack-second-wave-default-password",
-   "claim": "In the November second wave, Danfoss said the attacked systems used a default password",
-   "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
-   "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems",
-   "quote": "the refrigeration systems attacked in this wave were not on secure networks and were protected with a default password"
-  },
-  {
-   "id": "attack-entry-unknown",
-   "claim": "How the attackers got in to the French stores had not been published",
-   "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
-   "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems",
-   "quote": "No details are available yet on how the attackers accessed the French supermarket chains"
-  },
-  {
-   "id": "xacml-fault-model",
-   "claim": "Mutants are made by seeding faults according to a fault model",
-   "source": "D. Xu, R. Shrestha, Towards a Theory on Testing XACML Policies, SACMAT '22, doi:10.1145/3532105.3535031",
-   "url": "https://par.nsf.gov/servlets/purl/10376450",
-   "quote": "by seeding faults into the policy according to a fault model"
-  },
-  {
-   "id": "xacml-killed",
-   "claim": "A mutant is killed if at least one test fails",
-   "source": "D. Xu, R. Shrestha, Towards a Theory on Testing XACML Policies, SACMAT '22, doi:10.1145/3532105.3535031",
-   "url": "https://par.nsf.gov/servlets/purl/10376450",
-   "quote": "A mutant is said to be killed if at least one test fails"
-  },
-  {
-   "id": "xacml-equivalent",
-   "claim": "A surviving mutant may be functionally equivalent to the original",
-   "source": "D. Xu, R. Shrestha, Towards a Theory on Testing XACML Policies, SACMAT '22, doi:10.1145/3532105.3535031",
-   "url": "https://par.nsf.gov/servlets/purl/10376450",
-   "quote": "functionally equivalent"
-  },
   {
    "id": "openplc-v3-eol",
    "claim": "OpenPLC v3 has reached end of life and is no longer maintained",
@@ -186,22 +53,6 @@
    "source": "gov.uk, chilling and freezing",
    "url": "https://www.gov.uk/food-hygiene-businesses/chilling-and-freezing",
    "quote": "You can keep chilled food out of the fridge for up to 4 hours, then you must throw it away."
-  },
-  {
-   "id": "limit-who-vaccine",
-   "claim": "Vaccines are stored at +2 to +8 °C (who_vaccine)",
-   "source": "WHO Vaccine Management Handbook, WHO/IVB/15.04",
-   "url": "https://log.logcluster.org/sites/default/files/2022-08/WHO%20-%20How%20to%20Monitor%20Temperatures%20in%20Vaccine%20Supply%20Chain.pdf",
-   "page": 14,
-   "quote": "vaccines should be stored at +2°C to +8°C"
-  },
-  {
-   "id": "limit-who-alarm",
-   "claim": "Alarm above +8 °C for 10 hours or at -0.5 °C for 60 minutes (who_vaccine max_excursion_min 600)",
-   "source": "WHO/IVB/15.04",
-   "url": "https://log.logcluster.org/sites/default/files/2022-08/WHO%20-%20How%20to%20Monitor%20Temperatures%20in%20Vaccine%20Supply%20Chain.pdf",
-   "page": 22,
-   "quote": "Alarms are triggered if the temperature in the refrigerator drops to -0.5°C or below for 60 minutes or if it exceeds +8°C for a continuous period of 10 hours"
   },
   {
    "id": "limit-edqm-red-cells",
@@ -271,13 +122,6 @@
    "quote": "\"baseScore\": 9.8, \"baseSeverity\": \"CRITICAL\""
   },
   {
-   "id": "danfoss-eol",
-   "claim": "Older Danfoss models get no more updates: AK-SM800 end of life 2021, AK-SC355 phased out 2016",
-   "source": "Cooling Post, Danfoss moves to mitigate cyberattack (Danfoss statement)",
-   "url": "https://www.coolingpost.com/world-news/danfoss-moves-to-mitigate-cyberattack/",
-   "quote": "its AK-SM800, which was officially declared end-of-life in 2021 and the AK-SC355 systems, which were phased out in 2016. These no longer receive software or security updates."
-  },
-  {
    "id": "cfr-chlorine-mrdl",
    "claim": "US maximum residual disinfectant level for chlorine is 4.0 mg/L",
    "source": "40 CFR 141.65(a) (govinfo, 2024 edition)",
@@ -339,6 +183,98 @@
    "url": "https://nvlpubs.nist.gov/nistpubs/ir/2012/NIST.IR.7900.pdf",
    "page": 12,
    "quote": "exceeded the allowed maximum temperature within 1:16 h:min for the medium density trial, and within 2:25 h:min during the high density trial"
+  }
+ ],
+ "cited": [
+  {
+   "id": "dr-owners-reluctant",
+   "claim": "Supermarket owners are reluctant to let demand-response controls change medium-temperature case setpoints",
+   "source": "Deru, Hirsch, Clark, Anthony (NREL, BPA), Field Testing and Modeling of Supermarket Refrigeration Systems as a Demand Response Resource, ACEEE Summer Study 2016",
+   "url": "https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf"
+  },
+  {
+   "id": "dr-why-off-limits",
+   "claim": "Because medium-temperature products have narrow limits",
+   "source": "Deru et al., ACEEE 2016",
+   "url": "https://www.aceee.org/files/proceedings/2016/data/papers/3_1065.pdf"
+  },
+  {
+   "id": "dr-algorithm-raises-setpoint",
+   "claim": "A demand-response control algorithm raises a display case's setpoint during an energy event (lab study, one case)",
+   "source": "Wheeler, Ghatpande, Faramarzi, Bulk (NREL) and Catano Montoya et al. (Emerson), Efficient Refrigerated Display Cases: Can They Flex Their Power?, ACEEE 2022",
+   "url": "https://www.aceee.org/wp-content/uploads/2026/10/efficient-refrigerated-display-cases-can-they-flex.pdf"
+  },
+  {
+   "id": "attack-france-oct",
+   "claim": "The French supermarket attacks were reported on 12 October 2026",
+   "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
+   "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems"
+  },
+  {
+   "id": "attack-intermarche-150",
+   "claim": "Intermarché said 150 of its stores were affected",
+   "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
+   "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems"
+  },
+  {
+   "id": "attack-50c",
+   "claim": "Temperatures were pushed to 50 °C",
+   "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
+   "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems"
+  },
+  {
+   "id": "attack-c4-700",
+   "claim": "France's C4 linked the attacks to 700 supermarkets and other victims",
+   "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
+   "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems"
+  },
+  {
+   "id": "attack-second-wave-default-password",
+   "claim": "In the November second wave, Danfoss said the attacked systems used a default password",
+   "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
+   "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems"
+  },
+  {
+   "id": "attack-entry-unknown",
+   "claim": "How the attackers got in to the French stores had not been published",
+   "source": "Claroty Team82, France Supermarket Hacks Expose Risks of Internet-Facing Refrigeration Systems (blog, updated Nov 2026)",
+   "url": "https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems"
+  },
+  {
+   "id": "xacml-fault-model",
+   "claim": "Mutants are made by seeding faults according to a fault model",
+   "source": "D. Xu, R. Shrestha, Towards a Theory on Testing XACML Policies, SACMAT '22, doi:10.1145/3532105.3535031",
+   "url": "https://par.nsf.gov/servlets/purl/10376450"
+  },
+  {
+   "id": "xacml-killed",
+   "claim": "A mutant is killed if at least one test fails",
+   "source": "D. Xu, R. Shrestha, Towards a Theory on Testing XACML Policies, SACMAT '22, doi:10.1145/3532105.3535031",
+   "url": "https://par.nsf.gov/servlets/purl/10376450"
+  },
+  {
+   "id": "xacml-equivalent",
+   "claim": "A surviving mutant may be functionally equivalent to the original",
+   "source": "D. Xu, R. Shrestha, Towards a Theory on Testing XACML Policies, SACMAT '22, doi:10.1145/3532105.3535031",
+   "url": "https://par.nsf.gov/servlets/purl/10376450"
+  },
+  {
+   "id": "danfoss-eol",
+   "claim": "Older Danfoss models get no more updates: AK-SM800 end of life 2021, AK-SC355 phased out 2016",
+   "source": "Cooling Post, Danfoss moves to mitigate cyberattack (Danfoss statement)",
+   "url": "https://www.coolingpost.com/world-news/danfoss-moves-to-mitigate-cyberattack/"
+  },
+  {
+   "id": "limit-who-vaccine",
+   "claim": "Vaccines are stored at +2 to +8 °C (who_vaccine)",
+   "source": "WHO Vaccine Management Handbook, WHO/IVB/15.04",
+   "url": "https://log.logcluster.org/sites/default/files/2022-08/WHO%20-%20How%20to%20Monitor%20Temperatures%20in%20Vaccine%20Supply%20Chain.pdf"
+  },
+  {
+   "id": "limit-who-alarm",
+   "claim": "Alarm above +8 °C for 10 hours or at -0.5 °C for 60 minutes (who_vaccine max_excursion_min 600)",
+   "source": "WHO/IVB/15.04",
+   "url": "https://log.logcluster.org/sites/default/files/2022-08/WHO%20-%20How%20to%20Monitor%20Temperatures%20in%20Vaccine%20Supply%20Chain.pdf"
   }
  ],
  "unverified": [

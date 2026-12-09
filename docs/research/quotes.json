@@ -1,5 +1,5 @@
 {
- "note": "Exact quotes behind factual claims in the README, docs and scenes. tools/check_quotes.py fetches each source and fails unless every quote appears in it verbatim (after whitespace and ligature normalisation). A claim without a passing quote here is not stated as fact, with one exception: the claims under \"cited\" come from sources whose terms don't let us republish their words, so they are stated in our own words with a link to the source, and no quote is checked for them.",
+ "note": "Exact quotes behind factual claims in the README, docs and scenes. tools/check_quotes.py fetches each source and fails unless every quote appears in it verbatim (after whitespace and ligature normalisation). A claim without a passing quote here is not stated as fact, with one exception: the claims under \"cited\" come from sources whose terms don't let us republish their words, so they are stated in our own words with a link to the source, and no quote is checked for them. Each url is the official source. Where the official site refuses scripts, check_copy is a copy of the same document hosted by a public body (the FDA Food Code by the Town of Wallingford, CT; the EU directive by Turkey's EU affairs ministry), and the quote and page are checked there. A quote marked not_fetched can't be fetched by any script and says when it was last checked.",
  "quotes": [
   {
    "id": "openplc-v3-eol",
@@ -12,7 +12,8 @@
    "id": "limit-eu-frozen",
    "claim": "Quick-frozen food is kept at -18 °C or lower (graph requirement eu_frozen)",
    "source": "Council Directive 89/108/EEC, Art. 1(2)",
-   "url": "https://www.ab.gov.tr/files/tarama/tarama_files/12/cd/D4_LEGISLATION/QUICK%20FROZEN%20FOODSTUFFS/31989L0108/31989L0108.pdf",
+   "url": "https://eur-lex.europa.eu/eli/dir/1989/108/oj/eng",
+   "check_copy": "https://www.ab.gov.tr/files/tarama/tarama_files/12/cd/D4_LEGISLATION/QUICK%20FROZEN%20FOODSTUFFS/31989L0108/31989L0108.pdf",
    "page": 2,
    "quote": "continuously maintained at a level of -18 °C or lower at all points"
   },
@@ -20,7 +21,8 @@
    "id": "limit-eu-frozen-tolerance",
    "claim": "Retail display cabinets may run up to 3 °C warmer (eu_frozen tol_c)",
    "source": "Council Directive 89/108/EEC, Art. 5(2)",
-   "url": "https://www.ab.gov.tr/files/tarama/tarama_files/12/cd/D4_LEGISLATION/QUICK%20FROZEN%20FOODSTUFFS/31989L0108/31989L0108.pdf",
+   "url": "https://eur-lex.europa.eu/eli/dir/1989/108/oj/eng",
+   "check_copy": "https://www.ab.gov.tr/files/tarama/tarama_files/12/cd/D4_LEGISLATION/QUICK%20FROZEN%20FOODSTUFFS/31989L0108/31989L0108.pdf",
    "page": 3,
    "quote": "these tolerances shall not exceed 3 °C"
   },
@@ -28,7 +30,8 @@
    "id": "limit-fda-cold-hold",
    "claim": "US TCS food is held at 5 °C (41 °F) or less (fda_cold_hold)",
    "source": "FDA Food Code 2022, §3-501.16(A)(2)",
-   "url": "https://www.wallingfordct.gov/Customer-Content/www/CMS/files/Wallingford_Health_Department/Food/2022_FDA_Food_Code_w_RegAuthority_013123.pdf",
+   "url": "https://www.fda.gov/media/164194/download",
+   "check_copy": "https://www.wallingfordct.gov/Customer-Content/www/CMS/files/Wallingford_Health_Department/Food/2022_FDA_Food_Code_w_RegAuthority_013123.pdf",
    "page": 93,
    "quote": "(2) At 5°C (41°F) or less"
   },
@@ -36,7 +39,8 @@
    "id": "limit-fda-4h",
    "claim": "Time as a public health control: up to 4 hours (fda_cold_hold max_excursion_min 240)",
    "source": "FDA Food Code 2022, §3-501.19(B)",
-   "url": "https://www.wallingfordct.gov/Customer-Content/www/CMS/files/Wallingford_Health_Department/Food/2022_FDA_Food_Code_w_RegAuthority_013123.pdf",
+   "url": "https://www.fda.gov/media/164194/download",
+   "check_copy": "https://www.wallingfordct.gov/Customer-Content/www/CMS/files/Wallingford_Health_Department/Food/2022_FDA_Food_Code_w_RegAuthority_013123.pdf",
    "page": 96,
    "quote": "If time without temperature control is used as the public health control up to a maximum of 4 hours"
   },
@@ -60,7 +64,8 @@
    "id": "limit-edqm-red-cells",
    "claim": "Red cells are stored at +2 to +6 °C (edqm_rbc)",
    "source": "EDQM Guide to blood components, 22nd ed., §4.2.3",
-   "url": "https://data.hnt.no/eqspublic/pasientforlop/docs/doc_2217/attachments/guide-to-the-preparation-use-and-quality-assurance-of-blood-components-22nd-edition.PDF",
+   "url": "https://freepub.edqm.eu/publications/PUBSD-240/detail",
+   "not_fetched": "EDQM gives its PDF only through a download cart on that page, not a direct link, so no script can fetch it. Passed the automated check on 8 Dec 2026 against a copy of the 22nd edition; page numbers are from that copy.",
    "page": 193,
    "quote": "Red cells are stored in a fluid state at a controlled temperature between + 2 °C and + 6 °C"
   },
@@ -68,7 +73,8 @@
    "id": "limit-edqm-platelets",
    "claim": "Platelets are stored at +20 to +24 °C (edqm_plt)",
    "source": "EDQM Guide, 22nd ed., §4.2.4",
-   "url": "https://data.hnt.no/eqspublic/pasientforlop/docs/doc_2217/attachments/guide-to-the-preparation-use-and-quality-assurance-of-blood-components-22nd-edition.PDF",
+   "url": "https://freepub.edqm.eu/publications/PUBSD-240/detail",
+   "not_fetched": "EDQM gives its PDF only through a download cart on that page, not a direct link, so no script can fetch it. Passed the automated check on 8 Dec 2026 against a copy of the 22nd edition; page numbers are from that copy.",
    "page": 193,
    "quote": "Platelets are normally stored between + 20 °C and + 24 °C"
   },
@@ -76,7 +82,8 @@
    "id": "limit-edqm-plasma",
    "claim": "Frozen plasma: 36 months at -25 °C or below (edqm_ffp)",
    "source": "EDQM Guide, 22nd ed., §4.2.5",
-   "url": "https://data.hnt.no/eqspublic/pasientforlop/docs/doc_2217/attachments/guide-to-the-preparation-use-and-quality-assurance-of-blood-components-22nd-edition.PDF",
+   "url": "https://freepub.edqm.eu/publications/PUBSD-240/detail",
+   "not_fetched": "EDQM gives its PDF only through a download cart on that page, not a direct link, so no script can fetch it. Passed the automated check on 8 Dec 2026 against a copy of the 22nd edition; page numbers are from that copy.",
    "page": 194,
    "quote": "36 months at - 25 °C or below"
   },
@@ -84,7 +91,8 @@
    "id": "limit-edqm-60min",
    "claim": "A unit should not be out of controlled storage over 60 minutes if it is to go back (edqm_rbc max_excursion_min 60)",
    "source": "EDQM Guide, 22nd ed., §11.7.2.1",
-   "url": "https://data.hnt.no/eqspublic/pasientforlop/docs/doc_2217/attachments/guide-to-the-preparation-use-and-quality-assurance-of-blood-components-22nd-edition.PDF",
+   "url": "https://freepub.edqm.eu/publications/PUBSD-240/detail",
+   "not_fetched": "EDQM gives its PDF only through a download cart on that page, not a direct link, so no script can fetch it. Passed the automated check on 8 Dec 2026 against a copy of the 22nd edition; page numbers are from that copy.",
    "page": 353,
    "quote": "should not remain out of controlled storage for more than 60 minutes if it is not transfused and is to be returned to storage"
   },
@@ -92,7 +100,8 @@
    "id": "limit-fda-frozen",
    "claim": "The FDA Food Code requires frozen food to stay frozen and sets no temperature, so us_frozen_policy's -18 °C is our own company policy",
    "source": "FDA Food Code 2022, §3-501.11",
-   "url": "https://www.wallingfordct.gov/Customer-Content/www/CMS/files/Wallingford_Health_Department/Food/2022_FDA_Food_Code_w_RegAuthority_013123.pdf",
+   "url": "https://www.fda.gov/media/164194/download",
+   "check_copy": "https://www.wallingfordct.gov/Customer-Content/www/CMS/files/Wallingford_Health_Department/Food/2022_FDA_Food_Code_w_RegAuthority_013123.pdf",
    "page": 90,
    "quote": "Stored frozen FOODS shall be maintained frozen."
   },
@@ -101,6 +110,7 @@
    "claim": "In England quick-frozen food is kept at -18 °C or colder (uk_quick_frozen)",
    "source": "The Quick-frozen Foodstuffs (England) Regulations 2007, Sch. 2 para 1(f)",
    "url": "https://www.legislation.gov.uk/uksi/2007/191/schedule/2",
+   "not_fetched": "legislation.gov.uk sends scripts an empty bot-check page, so no script can fetch it. Read in a browser on 9 Dec 2026: the quote appears word for word in paragraph 1(f).",
    "quote": "maintained at a level no warmer than –18oC",
    "licence": "Contains public sector information licensed under the Open Government Licence v3.0."
   },
@@ -109,6 +119,7 @@
    "claim": "Retail display cabinets may hold quick-frozen food up to -12 °C (uk_quick_frozen tol_c 6)",
    "source": "The Quick-frozen Foodstuffs (England) Regulations 2007, Sch. 2 para 2(b)(ii)",
    "url": "https://www.legislation.gov.uk/uksi/2007/191/schedule/2",
+   "not_fetched": "legislation.gov.uk sends scripts an empty bot-check page, so no script can fetch it. Read in a browser on 9 Dec 2026: the quote appears word for word in paragraph 2(b)(ii).",
    "quote": "not warmer than -12oC",
    "licence": "Contains public sector information licensed under the Open Government Licence v3.0."
   },

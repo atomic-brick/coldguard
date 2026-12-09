@@ -5,7 +5,14 @@
 The guard against stating things that aren't so. Each source is downloaded (or read from the cache), its text
 extracted (PDF via pypdf, HTML stripped of tags), whitespace, ligatures and dashes normalised, and each quote
 must occur in it. Where a page is given for a PDF, the quote must be on that page. Exit code 1 if any quote
-fails or a source can't be read. Needs `pip install pypdf` for PDF sources (a maintainer tool, not a runtime
+fails or a source can't be read.
+
+`url` is the official source, the link people follow. Where that site refuses scripts, `check_copy` names a
+copy of the same document hosted by a public body, and the text is checked there instead. Where no such copy
+exists, `not_fetched` says why and when the quote was last checked; it is reported, not counted as verified.
+
+Needs `pip install pypdf==6.14.2` for PDF sources (later versions stop on NIST IR 7900 at a token limit, and
+7.3 extracts the 40 CFR PDF differently) (a maintainer tool, not a runtime
 dependency). Downloads are treated as untrusted data: they are only parsed, never executed.
 """
 
@@ -52,6 +59,8 @@ def fetch(url: str, cache: Path) -> bytes:
             raise
         data = subprocess.run(["curl", "-sSfL", "--max-time", "120", "-A", "Mozilla/5.0 (coldguard quote check)",
                                url], capture_output=True, check=True).stdout
+    if not data:
+        raise ValueError("empty response (the site may be refusing scripts)")
     f.write_bytes(data)
     return data
 
@@ -71,16 +80,21 @@ def main() -> int:
     cache.mkdir(parents=True, exist_ok=True)
     spec = json.loads(QUOTES.read_text(encoding="utf-8"))
     texts: dict[str, list[str]] = {}
-    failed = 0
+    failed = skipped = 0
     for q in spec["quotes"]:
+        if "not_fetched" in q:
+            print(f"SKIP  {q['id']:<30} not fetched: {q['not_fetched']}")
+            skipped += 1
+            continue
+        src = q.get("check_copy", q["url"])
         try:
-            if q["url"] not in texts:
-                texts[q["url"]] = [norm(p) for p in pages(fetch(q["url"], cache))]
+            if src not in texts:
+                texts[src] = [norm(p) for p in pages(fetch(src, cache))]
         except Exception as e:                                    # noqa: BLE001
             print(f"FAIL  {q['id']:<30} source unreadable: {type(e).__name__}: {e}")
             failed += 1
             continue
-        pg = texts[q["url"]]
+        pg = texts[src]
         want = norm(q["quote"])
         where = [i + 1 for i, t in enumerate(pg) if want in t]
         if not where and want in " ".join(pg):
@@ -89,9 +103,11 @@ def main() -> int:
         detail = f"page {where[0]}" if where else "NOT FOUND"
         if where and q.get("page") is not None and q["page"] not in where and len(pg) > 1:
             detail = f"found on page {where[0]}, cited as page {q['page']}"
-        print(f"{'PASS' if ok else 'FAIL'}  {q['id']:<30} {detail}")
+        via = " (in the check copy)" if "check_copy" in q else ""
+        print(f"{'PASS' if ok else 'FAIL'}  {q['id']:<30} {detail}{via}")
         failed += not ok
-    print(f"\n{len(spec['quotes']) - failed}/{len(spec['quotes'])} quotes verified; "
+    print(f"\n{len(spec['quotes']) - failed - skipped}/{len(spec['quotes'])} quotes verified, "
+          f"{skipped} not fetched (see SKIP lines); "
           f"{len(spec.get('cited', []))} claim(s) stated in our own words with a link and no quote, because their "
           f"sources' terms don't allow republishing; "
           f"{len(spec.get('unverified', []))} claim(s) listed as unverified and kept out of user-facing text")

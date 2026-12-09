@@ -231,6 +231,11 @@ drive the emulated controllers and one OpenPLC runtime.
   - With the contents edges removed from the graph, ColdGuard falls from 51 of 51 to 15 of 51 on the generated
     set: the graph is doing the work.
   - **87 of 93 predictions were right.**
+  - **Outside set** ([EVALUATION.md](docs/EVALUATION.md#outside-set-20-cases-by-a-different-vendors-ai-model-dec-10)):
+    20 cases written by a different vendor's AI model (GPT-6), sealed with our predictions before the run.
+    ColdGuard stopped 7 of 8 harmful events; 19 of 20 predictions were right. It also found a gap: a
+    "legitimate" defrost change ColdGuard allowed that its own thermal model says harms frozen chips.
+    `python tools/run_outside.py` reruns it.
   - **Thermal model vs a real fridge** ([VALIDATION.md](docs/VALIDATION.md)): the blood fridge crosses 8 °C
     inside the range NIST measured for small vaccine refrigerators with their power cut; the supermarket cases
     are our assumptions and not validated.
@@ -414,7 +419,8 @@ public OpenPLC CVEs were checked on NVD and against our pinned commit, not repro
 with the project owner, who directed the scope, made the decisions and reviewed the work. The research, code,
 tests, scenario sets and documentation were drafted with it. The evaluation's held-out and adaptive
 scenarios were written by the same AI assistant that wrote the checks, which
-[EVALUATION.md](docs/EVALUATION.md#limits) states as a limit. **No AI or LLM runs at runtime.** ColdGuard needs
+[EVALUATION.md](docs/EVALUATION.md#limits) states as a limit. The outside test set was written by **GPT-6**
+(OpenAI) from a brief we wrote; the brief, its answers and our one correction are in [eval/outside/](eval/outside/). **No AI or LLM runs at runtime.** ColdGuard needs
 no API key, and the service in the demand-response scene is a scripted client.
 
 ## License

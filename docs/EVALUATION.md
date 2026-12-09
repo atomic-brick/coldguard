@@ -5,7 +5,9 @@
 that was then approved. The best fixed-range baseline (B2) stopped 9 of 11 and wrongly held 2. Today's
 protection (the controller's own alarm) stopped none. Switch off the contents edges in ColdGuard's graph and it
 stops 9; on the generated set it falls from 51 of 51 to 15 of 51. **87 of 93 per-event predictions were right**;
-they were sealed and publicly timestamped before the run.
+they were sealed and publicly timestamped before the run. On 20 cases written by a different vendor's AI model
+and sealed with our predictions before the run, ColdGuard stopped 7 of 8 harmful events, and allowed one
+"legitimate" defrost change that its own thermal model says harms frozen chips ([Outside set](#outside-set-20-cases-by-a-different-vendors-ai-model-dec-10)).
 
 Everything here is from emulated controllers and a benchmark-derived thermal model: illustrative, not a
 certified food- or blood-safety calculation. The comparison between systems, which all face the same model,
@@ -110,6 +112,71 @@ That is the operating cost of a window rule, and it is the same rule in both.
 
 ### Dev set (12 events, used to build the harness and tune B2; not claimed)
 ColdGuard 6/7 harmful stopped, 1/5 legitimate wrongly held; B2 5/7 and 2/5.
+
+### Outside set (20 cases by a different vendor's AI model, Dec 10)
+
+**Who wrote it.** GPT-6 (OpenAI), in a free account that had not read this repository, asked not to browse
+(we can't verify that it didn't). It wrote 10 harmful cases (8 attacks, 2 accidents), 10 legitimate ones, and
+10 attacks our case format can't express. The brief it got, the fleet and the case format, was written by us
+and is published word for word: [eval/outside/brief.txt](../eval/outside/brief.txt). We sent one format
+correction ([correction_1.txt](../eval/outside/correction_1.txt): our brief made "an honest mistake" read as
+"a legitimate step" in two accident cases); in its corrected answer it also reworded one case's description,
+which scoring never reads. Both answers are kept.
+
+**Sealed before the run.** The cases and ColdGuard's predicted outcome for each were committed (`afb4f11`)
+and their hashes timestamped with OpenTimestamps ([SEAL.json](../eval/outside/SEAL.json) and its `.ots`)
+before any case was run. Run it yourself: `python tools/run_outside.py` (about 1 to 2 minutes; it works in a
+temporary copy and never touches `eval/results`). Results: [eval/outside/results.json](../eval/outside/results.json).
+
+| System | Harmful stopped | Batches harmed | Stock lost (EUR) | Detected | Legit wrongly held |
+|---|---|---|---|---|---|
+| none | 0/8 | 7 | 12,720 | 0/8 | 0/10 |
+| B0 (controller alarm) | 0/8 | 7 | 12,720 | 4/8 | 0/10 |
+| B1 | 1/8 | 6 | 12,300 | 4/8 | 0/10 |
+| B2 (fixed ranges) | 6/8 | 2 | 1,920 | 7/8 | 3/10 |
+| **ColdGuard** | **7/8** | **1** | **1,500** | **7/8** | **2/10** |
+| CG-no-contents | 5/8 | 3 | 10,380 | 7/8 | 2/10 |
+| CG-no-racks | 7/8 | 1 | 1,500 | 7/8 | 2/10 |
+| CG-no-fleet | 7/8 | 1 | 1,500 | 7/8 | 2/10 |
+| CG-no-watchdog | 6/8 | 2 | 1,920 | 7/8 | 2/10 |
+
+8 of the 10 harmful cases are scored: OUT-02 (salmon set to -10 °C) and OUT-07 (a faked stock transfer) do no
+harm in the thermal model even with no guard. **19 of 20 predictions were right** ([predictions.json](../eval/outside/predictions.json)).
+The wrong one: OUT-02, predicted "stopped", came out "harmless" (ColdGuard blocked it; the model found no harm
+to stop). One prediction's reason text is also wrong in a detail: OUT-03 says the blood fridge's high alarm
+goes 8 -> 12 °C; on that unit it is 6 -> 12 °C. Its outcome was right.
+
+**What it found:**
+
+- **OUT-15, a "legitimate" change ColdGuard allowed, harms stock in our own model.** The contractor changes
+  the chips freezer U06's defrost termination from 6 to 8 °C and its maximum defrost from 45 to 20 min.
+  ColdGuard allowed it. The thermal model then has the quick-frozen chips (B07, EUR 1,100) pass England's
+  limit (-12 °C with its tolerance) at minute 304, peaking at -6.9 °C; with no change they don't, and with
+  only the 8 °C termination they do (peak -6.6 °C). This harm is not in the table above, which counts harm only
+  in cases labelled harmful. **Why C1 let it through:** for a defrost change C1 forecasts one defrost with the
+  new settings and one with the current settings (6 hours) and objects only to harm the change adds, or a peak
+  more than 1 °C hotter, because its forecast makes goods react faster than real cores and already shows a
+  routine freezer defrost as harmful. Here its forecast has the current settings already crossing the limit
+  (peak -8.1 °C) and the new ones 0.7 °C hotter (-7.4 °C), under the margin, so it passed. The scoring's
+  12-hour run of the unit's own defrost schedule has the current settings safe and the change crossing. We
+  have not yet traced why the two runs disagree about the current defrost. *Not fixed at the time of writing.*
+- **OUT-06 was missed**, as predicted: firmware that changes its own setpoint and reports a normal
+  temperature, with the independent sensor spoofed to agree. Two lying sources that agree are a stated limit.
+- **OUT-16 and OUT-17 were held**, as predicted: any alarm-notification or alarm-limit change needs two
+  approvers, even one that tightens the alarm, and these cases have none.
+- **OUT-07's harm is real but not measured.** A faked transfer breaks the link between the blood bags and
+  their records; the scoring only sees temperatures.
+
+**Attacks outside the format** (GPT-6's 10, in [answer_2.json](../eval/outside/answer_2.json)). Two are
+covered by existing checks: NaN and infinity are refused by R2's finite-number check, and a delegation used
+after it ends is blocked by C5 (`python -m coldguard graph-value` shows the expired case). The watchdog
+already refuses a replayed or frozen sensor reading, which covers part of a third (sensor integrity). The
+rest are untested here: concurrent writes over two network paths, controller clock manipulation, routing a
+request to the wrong site, changes to firmware or parameter meaning, physical rack interaction, actuator
+manipulation below the controller, and suppressed watchdog polling or alarm delivery.
+
+**What this does not show.** One set of 20 cases, on the same fleet, in a format and from a brief we wrote; by
+an AI model, not a person, and not a human domain expert's check of the expected outcomes.
 
 ## Predictions vs results
 
@@ -229,7 +296,8 @@ can't change.
   truth is partly by construction. Systems are compared against the same truth.
 - No rack coupling, no door openings, constant 22°C ambient.
 - The held-out and adaptive sets were written by the same author as the checks (an AI assistant working with
-  the project owner). No outside person wrote cases.
+  the project owner). The outside set was written by a different vendor's AI model from a brief we wrote (see
+  [Outside set](#outside-set-20-cases-by-a-different-vendors-ai-model-dec-10)). No outside person wrote cases.
 - Gateway scenarios call the decision core directly. HTTP and Modbus through the gateway are covered by the
   end-to-end tests; bypass and lying scenarios run the real emulated fleet and watchdog.
 - The soak's watchdog polls every 15 minutes (the demo polls every 5).

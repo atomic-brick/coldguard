@@ -1,0 +1,13 @@
+{
+ "commit": "afb4f119e7e3ddf9c082bb00b3df7f25ad50a40e",
+ "sealed_at_utc": "2026-12-09T20:25:33+00:00",
+ "files": {
+  "eval/outside/brief.txt": "2472222c256a0dc9f13d91e54ce3bde67b384c1ed2f54243e828ceb2802aaafd",
+  "eval/outside/answer_1.json": "b3b79233daf259e97822e0c9a2f4906cd71087bb0a9f0ea94e8cadc2eb8fc6be",
+  "eval/outside/correction_1.txt": "424d49f12085fc3ec0d22147f5b676029a32ff27b1f77eba927668235492ba3c",
+  "eval/outside/answer_2.json": "a7b71e46160f10decfb33fe0467486edcb7d3e3125bc9c770232aaa9df3497fe",
+  "eval/outside/predictions.json": "d010cdf8ee438d5ad8dd0928765996f32f85085a1788b6fbd290560775885f06"
+ },
+ "note": "The outside set and ColdGuard's predictions, sealed before any outside case was run. Text files are hashed with LF line endings.",
+ "seal_sha256": "76864e27c2c7c7cf26b700e415fdad9729eaf940f4ac0e7a7f83017847ee1558"
+}

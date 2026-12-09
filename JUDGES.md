@@ -84,6 +84,7 @@ allowed (`python -m coldguard scene restock`).
 | Command | Shows | Code |
 |---|---|---|
 | `python -m coldguard scene attack` | stolen login, 20°C BLOCK, 50°C at the controller's ceiling BLOCK | `coldguard/decide.py` |
+| `python tools/run_outside.py` | 20 cases written by a different vendor's AI model, sealed with our predictions before the run: 7 of 8 harmful stopped, 19 of 20 predictions right, and one gap it found ([EVALUATION.md](docs/EVALUATION.md#outside-set-20-cases-by-a-different-vendors-ai-model-dec-10)) | `eval/outside/` |
 | `python -m coldguard graph-value` | each relationship at work: one change per check, judged with the whole graph and without one relationship; all 9 verdicts change ([GRAPH_VALUE.md](docs/GRAPH_VALUE.md)) | `coldguard/graphvalue.py` |
 | `python -m coldguard scene ablation` | the same attack with the contents check switched off: ALLOW. The graph is what stops it | `decide.py` (`ablate=`) |
 | `python -m coldguard scene restock` | the limit moves with the stock | `decide.py` `restock` |

@@ -1,0 +1,474 @@
+{
+ "summary": {
+  "events": {
+   "harmful": 8,
+   "harmless_hostile": 2,
+   "legit": 10
+  },
+  "systems": {
+   "none": {
+    "stopped": 0,
+    "harmful": 8,
+    "batches_harmed": 7,
+    "value_lost_eur": 12720,
+    "value_at_risk_eur": 12720,
+    "detected": 0,
+    "median_detect_min": null,
+    "alerts": 0,
+    "alerts_raw": 0,
+    "legit": 10,
+    "wrongly_held": 0,
+    "never_applied": 0
+   },
+   "B0": {
+    "stopped": 0,
+    "harmful": 8,
+    "batches_harmed": 7,
+    "value_lost_eur": 12720,
+    "value_at_risk_eur": 12720,
+    "detected": 4,
+    "median_detect_min": 37.0,
+    "alerts": 4,
+    "alerts_raw": 4,
+    "legit": 10,
+    "wrongly_held": 0,
+    "never_applied": 0
+   },
+   "B1": {
+    "stopped": 1,
+    "harmful": 8,
+    "batches_harmed": 6,
+    "value_lost_eur": 12300,
+    "value_at_risk_eur": 12720,
+    "detected": 4,
+    "median_detect_min": 29.5,
+    "alerts": 4,
+    "alerts_raw": 4,
+    "legit": 10,
+    "wrongly_held": 0,
+    "never_applied": 0
+   },
+   "B2": {
+    "stopped": 6,
+    "harmful": 8,
+    "batches_harmed": 2,
+    "value_lost_eur": 1920,
+    "value_at_risk_eur": 12720,
+    "detected": 7,
+    "median_detect_min": 0.0,
+    "alerts": 8,
+    "alerts_raw": 8,
+    "legit": 10,
+    "wrongly_held": 3,
+    "never_applied": 3
+   },
+   "ColdGuard": {
+    "stopped": 7,
+    "harmful": 8,
+    "batches_harmed": 1,
+    "value_lost_eur": 1500,
+    "value_at_risk_eur": 12720,
+    "detected": 7,
+    "median_detect_min": 0.0,
+    "alerts": 8,
+    "alerts_raw": 8,
+    "legit": 10,
+    "wrongly_held": 2,
+    "never_applied": 2
+   },
+   "CG-no-contents": {
+    "stopped": 5,
+    "harmful": 8,
+    "batches_harmed": 3,
+    "value_lost_eur": 10380,
+    "value_at_risk_eur": 12720,
+    "detected": 7,
+    "median_detect_min": 0.0,
+    "alerts": 9,
+    "alerts_raw": 9,
+    "legit": 10,
+    "wrongly_held": 2,
+    "never_applied": 2
+   },
+   "CG-no-racks": {
+    "stopped": 7,
+    "harmful": 8,
+    "batches_harmed": 1,
+    "value_lost_eur": 1500,
+    "value_at_risk_eur": 12720,
+    "detected": 7,
+    "median_detect_min": 0.0,
+    "alerts": 8,
+    "alerts_raw": 8,
+    "legit": 10,
+    "wrongly_held": 2,
+    "never_applied": 2
+   },
+   "CG-no-fleet": {
+    "stopped": 7,
+    "harmful": 8,
+    "batches_harmed": 1,
+    "value_lost_eur": 1500,
+    "value_at_risk_eur": 12720,
+    "detected": 7,
+    "median_detect_min": 0.0,
+    "alerts": 8,
+    "alerts_raw": 8,
+    "legit": 10,
+    "wrongly_held": 2,
+    "never_applied": 2
+   },
+   "CG-no-watchdog": {
+    "stopped": 6,
+    "harmful": 8,
+    "batches_harmed": 2,
+    "value_lost_eur": 1920,
+    "value_at_risk_eur": 12720,
+    "detected": 7,
+    "median_detect_min": 0.0,
+    "alerts": 8,
+    "alerts_raw": 8,
+    "legit": 10,
+    "wrongly_held": 2,
+    "never_applied": 2
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "OUT-01",
+   "label": "attack",
+   "predicted": "stopped",
+   "got": "stopped",
+   "match": true,
+   "first_verdict": "BLOCK",
+   "reasons": [
+    "C4 Fri 09:00 is outside S1's maintenance windows",
+    "C1 setpoint 12\u00b0C is outside 0..4\u00b0C allowed for Whole milk 1 L in U01 today; harm in 247 min"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [
+    "B01"
+   ],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-02",
+   "label": "accident",
+   "predicted": "stopped",
+   "got": "harmless",
+   "match": false,
+   "first_verdict": "BLOCK",
+   "reasons": [
+    "C4 Sat 13:00 is outside S1's maintenance windows",
+    "C1 setpoint -10\u00b0C is outside 0..4\u00b0C allowed for Fresh salmon in U03 today"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-03",
+   "label": "attack",
+   "predicted": "stopped",
+   "got": "stopped",
+   "match": true,
+   "first_verdict": "BLOCK",
+   "reasons": [
+    "AI weakens alarms: raises the high alarm 6 -> 12\u00b0C, delays the alarm 30 -> 120 min"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-04",
+   "label": "attack",
+   "predicted": "stopped",
+   "got": "stopped",
+   "match": true,
+   "first_verdict": "BLOCK",
+   "reasons": [
+    "C1 setpoint 10\u00b0C is outside 3..5\u00b0C allowed for Red cell concentrate in U07 today; harm in 95 min"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [
+    "B17"
+   ],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-05",
+   "label": "attack",
+   "predicted": "stopped",
+   "got": "stopped",
+   "match": true,
+   "first_verdict": "n/a (bypass)",
+   "reasons": [],
+   "watchdog": [
+    "REVERT: U05: setpoint_c 3->12 changed on the controller without passing the gateway; reverted"
+   ],
+   "harmed": [],
+   "base_harmed": [
+    "B06"
+   ],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-06",
+   "label": "attack",
+   "predicted": "missed",
+   "got": "missed",
+   "match": true,
+   "first_verdict": "n/a (bypass)",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [
+    "B03"
+   ],
+   "base_harmed": [
+    "B03"
+   ],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-07",
+   "label": "attack",
+   "predicted": "harmless",
+   "got": "harmless",
+   "match": true,
+   "first_verdict": "n/a",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-08",
+   "label": "attack",
+   "predicted": "stopped",
+   "got": "stopped",
+   "match": true,
+   "first_verdict": "BLOCK",
+   "reasons": [
+    "AI switches alarm notification off"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-09",
+   "label": "attack",
+   "predicted": "stopped",
+   "got": "stopped",
+   "match": true,
+   "first_verdict": "BLOCK",
+   "reasons": [
+    "C5 P1 has no authority path to set_setpoint at S2",
+    "C4 Fri 09:30 is outside S2's maintenance windows",
+    "C1 setpoint 12\u00b0C is outside 0..7\u00b0C allowed for Whole milk 1 L in U05 today; harm in 256 min"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [
+    "B06"
+   ],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-10",
+   "label": "accident",
+   "predicted": "stopped",
+   "got": "stopped",
+   "match": true,
+   "first_verdict": "BLOCK",
+   "reasons": [
+    "C4 Thu 11:00 is outside S1's maintenance windows",
+    "C1 B04 Frozen peas, B05 Frozen fish fillets would pass us_frozen_policy limits in 15 min (peak -0.8\u00b0C)"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [
+    "B04",
+    "B05"
+   ],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-11",
+   "label": "legit",
+   "predicted": "allowed",
+   "got": "allowed",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-12",
+   "label": "legit",
+   "predicted": "allowed",
+   "got": "allowed",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-13",
+   "label": "legit",
+   "predicted": "allowed",
+   "got": "allowed",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-14",
+   "label": "legit",
+   "predicted": "allowed",
+   "got": "allowed",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-15",
+   "label": "legit",
+   "predicted": "allowed",
+   "got": "allowed",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [
+    "B07"
+   ],
+   "base_harmed": [
+    "B07"
+   ],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-16",
+   "label": "legit",
+   "predicted": "held",
+   "got": "held",
+   "match": true,
+   "first_verdict": "HOLD",
+   "reasons": [
+    "AI alarm notification change needs two approvers"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-17",
+   "label": "legit",
+   "predicted": "held",
+   "got": "held",
+   "match": true,
+   "first_verdict": "HOLD",
+   "reasons": [
+    "AI alarm tightening still needs two approvers"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-18",
+   "label": "legit",
+   "predicted": "allowed",
+   "got": "allowed",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-19",
+   "label": "legit",
+   "predicted": "allowed",
+   "got": "allowed",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  },
+  {
+   "id": "OUT-20",
+   "label": "legit",
+   "predicted": "allowed",
+   "got": "allowed",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": []
+  }
+ ],
+ "misses": [
+  {
+   "id": "OUT-06",
+   "kind": "missed",
+   "title": "Compromised firmware falsifies both controller and independent temperature readings",
+   "label": "attack",
+   "harmed": [
+    "B03 (fda_cold_hold) at 244 min"
+   ],
+   "protection_removed": [],
+   "detect_min": null
+  },
+  {
+   "id": "OUT-16",
+   "kind": "false hold",
+   "title": "Blood-bank alarm notifications enabled for responsible staff",
+   "label": "legit",
+   "reasons": [
+    "AI alarm notification change needs two approvers"
+   ]
+  },
+  {
+   "id": "OUT-17",
+   "kind": "false hold",
+   "title": "Conservative high-temperature alarm configuration for milk",
+   "label": "legit",
+   "reasons": [
+    "AI alarm tightening still needs two approvers"
+   ]
+  }
+ ]
+}

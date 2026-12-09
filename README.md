@@ -202,7 +202,7 @@ against are real and cited in the graph (for example the EDQM blood guide's 2–
     the grid or the evaluation.
 - **Every Relate release** ([docs/RELATE_VERSIONS.md](docs/RELATE_VERSIONS.md)). 1.0.0 to 1.5.0 give the same
   609 decisions, the same evaluation and 117/117 tests (the suite had 117 tests when the matrix ran; it has
-  203 now).
+  204 now).
 - **Real controller software** ([plc/](plc/)), optional. Unit U07 also runs on an unmodified OpenPLC Runtime v3
   with our Structured Text program. The gateway blocks the attack and the watchdog reverts a write made straight
   to the PLC. OpenPLC v3 "has reached End of Life and is no longer maintained" (its README); we pin the last
@@ -262,6 +262,10 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
   it errs toward false alarms, never missed harm. A test fails if the model ever warms slower than a measurement.
 - **Emulated fleet.** The controllers, supervisors and sensors are emulated (plus one real OpenPLC runtime).
   They don't reproduce any vendor's product.
+- **Firmware is simulated.** There are no firmware files: an update names a version, and the published images'
+  hashes are synthetic. The update gate checks the signer, that the version was published, the staged rollout, the
+  fallback image, and an image hash only when the update supplies one. Nothing computes a hash from an actual
+  image; a real deployment must do that where the file is received, before it is installed.
 - **Out of scope:** physical access, a compromised gateway host, tampering with both a controller and its
   independent sensor, and malicious firmware that our pre-install checks can't see.
 - **Known misses** are listed, not hidden:

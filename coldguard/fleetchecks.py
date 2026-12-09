@@ -74,7 +74,8 @@ def _firmware(conn, update: dict, in_stage_sites, stage) -> tuple[list, list, li
             block.append(f"image hash {claimed[:12]}... does not match the published release for {', '.join(bad)} "
                          "(tampered or wrong image)")
     elif rel:
-        notes.append("no image hash supplied: checked against the published release (the gateway hashes an uploaded image)")
+        notes.append("no image hash supplied: only the version was checked against the published release; the image "
+                     "itself was not checked")
     ctls = [c for c in conn.execute(Q_FIRMWARE, {"models": update["targets"]}).fetchall()
             if stage == "all" or c["site"] in in_stage_sites]
     new = _v(update.get("version", "0"))

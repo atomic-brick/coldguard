@@ -273,6 +273,8 @@ def cmd_update_gate(args) -> int:
             _out(f"C7 {update['id']} stage {r['stage']}: {r['verdict']}  {r['headline']}")
             _out(f"   blast radius: {len(br['units'])} units at {', '.join(br['sites'])}, batches "
                  f"{', '.join(br['batches'])}, EUR {br['value_eur']:,}")
+            for n in r["notes"]:
+                _out(f"   note: {n}")
             for u in r["units"]:
                 if u["verdict"] != "ALLOW":
                     _out(f"   {u['unit']} ({u['site']}): {u['verdict']}  {u['headline']}")

@@ -61,6 +61,17 @@ def test_tampered_image_hash_is_blocked(conn):
     assert r["verdict"] == "BLOCK" and "image hash" in r["headline"]
 
 
+def test_an_update_without_an_image_hash_says_the_image_was_not_checked(conn):
+    # Nothing in ColdGuard hashes a firmware image (the fleet is emulated: an update names a version, and the
+    # gateway's firmware request carries only that version), so the gate must not claim that something did.
+    u = _ex("update_firmware_2.2.json")
+    assert "image_sha256" not in u
+    u.update(u.pop("stages")[1])                                     # the canary stage, in order
+    notes = " ".join(assess_update(conn, u, at=THU, record=False)["notes"])
+    assert "gateway hashes" not in notes
+    assert "image itself was not checked" in notes
+
+
 def test_unpublished_version_is_blocked(conn):
     u = {"id": "UPD-X", "version": "4.7", "vendor": "Danfoss", "signed_by": "P7", "targets": [EKC], "sets": {},
          "stage": "canary", "stores": ["H1"]}

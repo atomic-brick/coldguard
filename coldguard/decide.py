@@ -101,6 +101,13 @@ Q_SITE_MODEL = """
 MATCH (sup:Supervisor)-[:SUPERVISES]->(:Store {id: $site}), (sup)-[:IS_MODEL]->(cm:ControllerModel)
 RETURN sup.id AS supervisor, cm.name AS model
 """
+# C7 at the gateway: firmware is accepted only as an update the update gate passed and rolled out to this store
+Q_GATED_UPDATE = """
+MATCH (up:Update {version: $version})-[r:ROLLED_OUT_TO]->(st:Store {id: $site}),
+      (up)-[:TARGETS]->(:ControllerModel {name: $model})
+RETURN up.id AS update, r.stage AS stage, st.id AS site
+LIMIT 1
+"""
 Q_OP = """
 MATCH (o:Operation {name: $op})
 OPTIONAL MATCH (o)-[a:ALLOWED_FOR]->(:ControllerModel {name: $model})
@@ -228,6 +235,8 @@ def decide(conn, p: Proposal, *, current: Config | None = None, ablate: frozense
         return _finish(d)
     risk = op[0]["risk"]
     d.checks.append(_ring2(p, model, unit))
+    if p.op == "firmware_update":
+        d.checks.append(_gated_update(conn, p, model))
 
     # C5 authority -----------------------------------------------------------------------------------------
     if "authority" not in ablate and p.op != "read_status":
@@ -316,6 +325,21 @@ def _restore_checks(conn, p: Proposal, extra, ablate) -> list[Check]:
 def _apply_restore(conn, p: Proposal) -> None:
     for unit, props in restore_values(p).items():
         conn.execute("MATCH (u:Unit {id: $unit}) SET u += $props", {"unit": unit, "props": props})
+
+
+def _gated_update(conn, p: Proposal, model: str) -> Check:
+    """Firmware sent through the gateway names only a version. The update gate (fleetchecks.assess_update) is
+    where signer, published release, image hash, staged rollout and stock are checked, so the gateway accepts a
+    version only if the gate passed an update with it for this site's model and rolled it out to this store
+    (outside review, Dec 9: the route used to skip the gate)."""
+    version = str(p.params.get("version"))
+    rows = _rows(conn, Q_GATED_UPDATE, version=version, site=p.site, model=model)
+    if rows:
+        r = rows[0]
+        return Check("C7", "GREEN", f"update {r['update']} passed the update gate ({r['stage']}) for {p.site}",
+                     [[r["update"], r["site"]]])
+    return Check("C7", "RED", f"firmware {version} for {model} has not passed the update gate for {p.site}; "
+                 "firmware goes through the update gate first")
 
 
 def _no_authority(conn, p: Proposal) -> str:
@@ -669,12 +693,25 @@ def approvers_needed(d: Decision) -> int:
     return 2 if any("two approvers" in c.reason for c in d.checks) else 1
 
 
+# Operations no approval can push through: they write a controller without naming a unit, so the per-unit
+# checks (contents, field ranges, state) never ran, and break-glass would override checks that didn't happen.
+NO_BREAK_GLASS = {
+    "debug_modbus_tool": "the raw Modbus tool writes a register without the unit's own checks (contents, field "
+                         "ranges, state), and approvals can't supply them. Send the change through the unit's route",
+}
+
+
 def approve(conn, d: Decision, approver: str, reason: str, at: datetime) -> dict:
     """Add one approval to a held or blocked decision. Returns {"approvals", "needed", "complete"}."""
     p = d.proposal
     needed = approvers_needed(d)
     if d.verdict == "ALLOW":
         raise NotApproved("nothing to approve: the change was allowed")
+    if p.op in NO_BREAK_GLASS:
+        raise NotApproved(NO_BREAK_GLASS[p.op])
+    if any(c.id == "C7" and c.outcome == "RED" for c in d.checks):
+        raise NotApproved("firmware must pass the update gate first; approvals can't supply its checks (signer, "
+                          "published release, image hash, staged rollout, stock)")
     if d.verdict == "BLOCK" and not reason.strip():
         raise NotApproved("break-glass needs a written reason")
     if any(c.id == "C5" and c.outcome == "RED" for c in d.checks):

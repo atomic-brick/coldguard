@@ -123,6 +123,22 @@ def test_break_glass_needs_reason_and_independent_paths(conn):
     assert approve(conn, d, "P4", "moved to BF-2", THU)["complete"]
 
 
+def test_raw_modbus_writes_can_never_be_break_glassed(conn):
+    # Outside review, Dec 9: in a fleet that grants the debug tool, two approvers could push a raw register write
+    # past its BLOCK, and the unit's contents check never ran. Grant it here, so authority isn't what refuses it.
+    conn.execute("MATCH (:Role {name: 'contractor'})-[m:MAY_CHANGE]->(:Store {id: 'H1'}) "
+                 "SET m.ops = m.ops + ['debug_modbus_tool']")
+    conn.execute("MATCH (o:Operation {name: 'debug_modbus_tool'}), (cm:ControllerModel) MERGE (o)-[:ALLOWED_FOR]->(cm)")
+    conn.commit()
+    d = decide(conn, Proposal("P4", "debug_modbus_tool", "H1", None, {"unit": 7, "register": 0, "value": 200}, THU),
+               current=None)
+    assert d.verdict == "BLOCK" and check(d, "C5").outcome == "GREEN"
+    record(conn, d, applied=False)
+    for approver in ("P5", "P3"):
+        with pytest.raises(NotApproved, match="raw Modbus tool"):
+            approve(conn, d, approver, "urgent repair", THU)
+
+
 # ---- audit chain ----------------------------------------------------------------------------------------------
 @pytest.fixture
 def chained(conn, tmp_path):
@@ -406,3 +422,37 @@ def test_delegations_do_not_chain(conn):
     d = decide(conn, Proposal("X2", "set_setpoint", "S1", "U01", {"setpoint_c": 4.0}, THU),
                current=cfg("chiller", XR, 3.0))
     assert check(d, "C5").outcome == "RED"          # agent -> P6 -> P1 is two hops; one is the limit
+
+
+# ---- firmware through the gateway must have passed the update gate (outside review, Dec 9) -------------------
+def _gate_passed(conn, version, site, stage="canary"):
+    from coldguard.decide import Q_SITE_MODEL
+    model = conn.execute(Q_SITE_MODEL, {"site": site}).fetchall()[0]["model"]
+    conn.execute("MATCH (cm:ControllerModel {name: $m}), (st:Store {id: $s}) "
+                 "CREATE (up:Update {id: 'UP-TEST', version: $v})-[:TARGETS]->(cm), "
+                 "(up)-[:ROLLED_OUT_TO {stage: $stage}]->(st)", {"m": model, "s": site, "v": version, "stage": stage})
+    conn.commit()
+
+
+def test_firmware_that_skipped_the_update_gate_is_blocked_for_good(conn):
+    d = decide(conn, Proposal("P4", "firmware_update", "S1", None, {"version": "5.3"}, THU), current=None)
+    assert d.verdict == "BLOCK" and check(d, "C7").outcome == "RED" and check(d, "C5").outcome == "GREEN"
+    record(conn, d, applied=False)
+    with pytest.raises(NotApproved, match="update gate"):
+        approve(conn, d, "P5", "vendor said it's fine", THU)
+
+
+def test_firmware_the_gate_passed_for_this_store_goes_to_two_approvers(conn):
+    _gate_passed(conn, "5.3", "S1")
+    d = decide(conn, Proposal("P4", "firmware_update", "S1", None, {"version": "5.3"}, THU), current=None)
+    c7 = check(d, "C7")
+    assert c7.outcome == "GREEN" and c7.paths == [["UP-TEST", "S1"]]
+    assert d.verdict == "HOLD" and any("two approvers" in c.reason for c in d.checks)
+
+
+def test_firmware_passed_for_another_store_or_version_is_blocked(conn):
+    _gate_passed(conn, "5.3", "S1")
+    other_store = decide(conn, Proposal("P4", "firmware_update", "S2", None, {"version": "5.3"}, THU), current=None)
+    other_version = decide(conn, Proposal("P4", "firmware_update", "S1", None, {"version": "5.4"}, THU), current=None)
+    assert check(other_store, "C7").outcome == "RED" and other_store.verdict == "BLOCK"
+    assert check(other_version, "C7").outcome == "RED" and other_version.verdict == "BLOCK"

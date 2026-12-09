@@ -172,3 +172,37 @@ def test_narrowing_authority_is_a_tightening(conn):
     r = policy_check(conn, proposal(conn, narrow))
     assert r["verdict"] == "ALLOW" and not r["weakens"], r["weakens"]
     assert len(r["tightens"]) == 5, r["tightens"]
+
+
+# ---- a kind declared but empty (outside review, Dec 9) -----------------------------------------------------------
+# Empty kinds used to be read as "not stated": a file with no site assignments at all left them unjudged, though a
+# person with no assignment may act wherever their role reaches. A file can now declare a kind, and it is compared
+# as empty; a kind neither stated nor declared is reported as one the file must leave unchanged.
+def declared(*kinds) -> str:
+    return f"CREATE (:PolicyScope {{states: {lit(list(kinds))}}});\n"
+
+
+def test_declaring_site_assignments_empty_is_held(conn):
+    r = policy_check(conn, proposal(conn, lambda s: s["person_site"].clear()) + declared("site assignments"))
+    assert r["verdict"] == "HOLD", r
+    assert any("no longer tied to a site" in w for w in r["weakens"]), r["weakens"]
+    assert "site assignments" in r["compared"] and "site assignments" not in r["unchanged"]
+
+
+def test_declaring_sensors_empty_is_held(conn):
+    r = policy_check(conn, proposal(conn, lambda s: s["sensors"].clear()) + declared("independent sensors"))
+    assert r["verdict"] == "HOLD" and any("independent sensor T-U07 removed from U07" in w for w in r["weakens"])
+
+
+def test_an_undeclared_empty_kind_is_reported_as_left_unchanged(conn):
+    r = policy_check(conn, proposal(conn, lambda s: s["person_site"].clear()))
+    assert "site assignments" in r["unchanged"] and "site assignments" not in r["compared"]
+
+
+def test_a_misspelled_declaration_is_held_not_skipped(conn):
+    r = policy_check(conn, proposal(conn) + declared("site assignment"))
+    assert r["verdict"] == "HOLD" and any("not a kind of fact C11 knows" in w for w in r["weakens"]), r
+
+
+def test_restating_everything_leaves_nothing_unchanged(conn):
+    assert policy_check(conn, proposal(conn))["unchanged"] == []

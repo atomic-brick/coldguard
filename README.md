@@ -108,8 +108,10 @@ decisions:  (:Evaluation)-[:OF]->(:Change)-[:ON]->(:Unit),  (:Evaluation)-[:CITE
 - **The policy guards itself.** Operation risks, temperature limits, role permissions, roles, site assignments,
   delegations, AI agents, controller allow-lists, state transitions, maintenance windows and independent sensors
   live in the graph. `policy-check` compares a proposed policy file with the live graph and holds a file that
-  widens any of them (C11, [fleetchecks.py](coldguard/fleetchecks.py)). Kinds of fact the file doesn't state are
-  read as unchanged, and it judges proposed files, not direct writes to the live graph. A held file is a report:
+  widens any of them (C11, [fleetchecks.py](coldguard/fleetchecks.py)). A kind of fact the file states, or
+  declares with `(:PolicyScope {states: [...]})`, is compared even when empty, so removing every site assignment
+  is held. A kind it neither states nor declares is listed as one whoever applies the file must leave unchanged.
+  It judges proposed files, not direct writes to the live graph. A held file is a report:
   the two-approver sign-off is built for ColdGuard's own releases, which go through the same update gate, not yet
   for policy files.
 - **Read-only MCP.** An automated client reads limits through `relate serve --mcp stdio --read-only`
@@ -314,7 +316,11 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
   fallback image, and an image hash only when the update supplies one. Nothing computes a hash from an actual
   image; a real deployment must do that where the file is received, before it is installed. The signer check is
   a graph lookup (the signer must work for the vendor), not a cryptographic signature check, and only the canary
-  stage is limited to one store: the 5% stage has no store limit.
+  stage is limited to one store: the 5% stage has no store limit. Firmware sent through the gateway names only a
+  version, so it is accepted only if the update gate passed that version for the site's model and rolled it out
+  to that store (C7, `ROLLED_OUT_TO` in the graph); otherwise it is blocked and break-glass can't override it. The
+  demo publishes no releases for the supervisors, so every supervisor firmware upload through the gateway is
+  blocked.
 - **Out of scope:** physical access, a compromised gateway host, tampering with both a controller and its
   independent sensor, and malicious firmware that our pre-install checks can't see.
 - **Known misses** are listed, not hidden:
@@ -368,8 +374,12 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
   all. A suspension ends every session the account had, at every site: while it lasts the account can't read,
   approve or log in, and once a person clears it the old tokens stay dead, so a stolen one isn't revived.
   No approval applies while ColdGuard is in its fail-safe state. Break-glass overrides a safety verdict, never
-  missing authority: approvers can't lend theirs to a requester who has none. A bulk configuration restore is
-  judged unit by unit, with the same contents and field checks as a single change.
+  missing authority: approvers can't lend theirs to a requester who has none. It never applies to the raw Modbus
+  debug tool, which writes a register without naming a unit, so the unit's contents and field checks never ran.
+  A bulk configuration restore is judged unit by unit, with the same contents and field checks as a single change.
+  ColdGuard has no step that deletes a person's account: access is taken away in the graph (no role path to a
+  site means BLOCK) or by suspension, and the account's password then grants nothing. Users created or deleted
+  on a site's supervisor are the controller's own accounts, not ColdGuard's.
 - **The watchdog's own limits.** It flags air outside a held batch's range in either direction (too warm or
   too cold, 3 polls in a row), trusts a reported defrost only for as long as the unit's approved defrost can
   last, and reports a controller it can't read. It rejects a sensor reading that is stale, has no time or

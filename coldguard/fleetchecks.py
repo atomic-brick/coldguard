@@ -10,7 +10,8 @@ C8  Rank supervisors by what an attacker could reach through them: exposure (int
     credentials, a route around the gateway) times what sits behind them (criticality and value).
 C11 A proposed policy file is compared with the live graph: operation risk levels and temperature requirements
     always; role permissions, roles, site assignments, delegations, AI agents, controller allow-lists, state
-    transitions, maintenance windows and independent sensors when the file states them. Anything that removes or
+    transitions, maintenance windows and independent sensors when the file states or declares them (a declared
+    kind is compared even when empty; the rest are reported as to be left unchanged). Anything that removes or
     widens a protection is a weakening, and the file is held (HOLD). Our rule for a weakening is two approvers with
     independent authority paths; that sign-off is built for ColdGuard's own releases (guardupdate.py), not yet for
     policy files, so for them the HOLD is a report.
@@ -400,8 +401,11 @@ def policy_check(conn, proposed_policy: str) -> dict:
     """Compare a proposed policy file with the live graph. Operation risks and category requirements (with the
     countries each applies in) are always compared. Each kind of authority fact (role permissions, roles, site assignments, delegations, agents,
     controller allow-lists, state transitions, maintenance windows, independent sensors) is compared when the file
-    states at least one fact of that kind; a kind the file doesn't state is left as it is. This judges a proposed
-    file: it doesn't watch direct edits to the live graph."""
+    states at least one fact of that kind, or declares the kind in (:PolicyScope {states: [...]}): a declared kind
+    with no facts is compared as empty, so a file can remove every site assignment or sensor and be judged for it.
+    A kind neither stated nor declared is listed in "unchanged": whatever applies the file must leave those facts
+    as they are (outside review, Dec 9). This judges a proposed file: it doesn't watch direct edits to the live
+    graph."""
     tmp = Path(tempfile.mkdtemp(prefix="coldguard-policy-"))
     try:
         new = graphio.connect(tmp / "p")
@@ -409,12 +413,17 @@ def policy_check(conn, proposed_policy: str) -> dict:
         graphio.run_script(new, proposed_policy)
         new.commit()
         new_ops, new_reqs = _policy(new)
-        stated = {k: v for k, v in _authority(new).items() if v}
+        found = _authority(new)
+        declared = {r["k"] for r in new.execute(
+            "MATCH (s:PolicyScope) UNWIND s.states AS k RETURN DISTINCT k AS k").fetchall()}
+        stated = {k: v for k, v in found.items() if v or k in declared}
         new.close()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     ops, reqs = _policy(conn)
     weaker, tighter = [], []
+    for k in sorted(declared - set(found), key=str):            # a typo must not quietly leave a kind unjudged
+        weaker.append(f"declares {k!r}, which is not a kind of fact C11 knows")
     for name, risk in ops.items():
         if name not in new_ops:
             weaker.append(f"operation {name} removed from the allow-list policy")
@@ -449,6 +458,7 @@ def policy_check(conn, proposed_policy: str) -> dict:
     verdict = "HOLD" if weaker else "ALLOW"
     return {"verdict": verdict, "weakens": weaker, "tightens": tighter,
             "compared": ["operations", "requirements"] + [k for k in old if k in stated],
+            "unchanged": [k for k in old if k not in stated],
             "headline": (f"weakens {len(weaker)} protection(s); our rule is two approvers with independent authority "
                          f"paths, but no sign-off step for policy files is built"
                          if weaker else f"no protection weakened ({len(tighter)} tightened)")}

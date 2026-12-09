@@ -351,8 +351,12 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
   (red cells in), but a removal that would widen its allowed range (red cells out) waits for a second person,
   with authority not through the reporter, to confirm it; until then the batch keeps protecting the unit. This
   stops a poisoned inventory feed (adaptive case A07). What remains: two colluding or careless people, and
-  stock that arrives without ever being recorded, which the graph can't know about. Product limits come from
-  per-country rule files ([data/rules/](data/rules/), [quotes](docs/research/quotes.json)); only the US, England
+  stock that arrives without ever being recorded, which the graph can't know about. ColdGuard has no memory of
+  a fridge's usual stock, so a careless confirmation (red cells recorded as gone from a fridge that always holds
+  them) isn't questioned. A possible next step: check a confirmation against the fridge's stock history, which the
+  graph already keeps as `HELD` links when stock leaves, and ask the confirmer to look before it counts. Product
+  limits come from per-country rule files ([data/rules/](data/rules/), [quotes](docs/research/quotes.json)); only
+  the US, England
   and France are written, and a product with no rule in its site's country is held for a person.
 - **Rules are our reading, not legal advice.** Where a source gives no time allowed outside the limits, or gives
   one for a different situation, the rule says so (for example the EDQM 60 min and the FDA 4 h are our reading).

@@ -1,7 +1,7 @@
 # ColdGuard — Final Scope
 
-> **Safety shouldn't depend on what you can afford to replace.**
-> *Authority isn't enough. The fridge's contents decide.*
+> **A stolen login shouldn't ruin a blood bank.**
+> *ColdGuard asks a Relate graph what's inside each fridge before any command reaches it.*
 >
 > (Tagline only. The principle is prior art: CPAC, ACSAC 2016; TSV, NDSS 2014. The README claims only the
 > combination; see §0.)

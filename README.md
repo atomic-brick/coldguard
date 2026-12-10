@@ -1,7 +1,7 @@
 # ColdGuard
 
-**Safety shouldn't depend on what you can afford to replace.**
-*Authority isn't enough. The fridge's contents decide.*
+**A stolen login shouldn't ruin a blood bank.**
+*ColdGuard asks a Relate graph what's inside each fridge before any command reaches it.*
 
 **Quick start:** [Setup and run](#setup-and-run) · five-minute tour: [JUDGES.md](JUDGES.md)
 

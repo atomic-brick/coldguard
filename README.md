@@ -258,6 +258,11 @@ drive the emulated controllers and one OpenPLC runtime.
     sealed the same way. All 60 predictions were right, including the unwelcome ones: hiding the rack edges
     changed no outcome, the fleet check wrongly blocked one routine change and changed nothing else, and
     ColdGuard tied the fixed-range baseline (6 of 8 harmful stopped each). `python tools/run_outside.py --set outside2`.
+  - **Third outside set, the same brief given to Gemini**
+    ([EVALUATION.md](docs/EVALUATION.md#third-outside-set-the-same-brief-by-gemini-dec-10)): ColdGuard stopped 4 of
+    6 harmful events, as the fixed-range baseline did, but lost EUR 2,340 of stock against its 9,320; 17 of 20
+    sealed predictions right. It found a gap in both ColdGuard and the scoring: repeated short excursions don't add
+    up (see Limits). `python tools/run_outside.py --set outside3`.
   - **Thermal model vs a real fridge** ([VALIDATION.md](docs/VALIDATION.md)): the blood fridge crosses 8 °C
     inside the range NIST measured for small vaccine refrigerators with their power cut; the supermarket cases
     are our assumptions and not validated.
@@ -384,6 +389,10 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
   it, as the restock scene does; the evaluation runner doesn't.
 - **A lockout can be used against a person.** Five wrong passwords lock an account for 15 minutes, whoever types
   them, so anyone who can reach the gateway's login can keep a manager locked out.
+- **Repeated short excursions don't add up.** C1 and the evaluation's scoring count one continuous excursion
+  against a product's allowance and start again whenever the goods come back inside their limits. A 36-minute
+  defrost interval kept milk above 5 °C for 486 of 724 minutes in stretches of at most 24; C1 allowed it and the
+  scoring counted no harm (third outside set, O2-04).
 - **The shared-rack rule (C2) can miss a defrost started a minute earlier.** It reads a rack-mate's defrost
   state from the graph, which the watchdog updates every poll (5 minutes); an allowed defrost doesn't record
   the state itself, so two defrosts on rack-mates requested a minute apart both pass (second outside set, O2-06).

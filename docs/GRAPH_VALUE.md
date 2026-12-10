@@ -19,7 +19,9 @@ done or legitimate changes held on the held-out, adaptive or generated sets; wit
 held-out set raised one alert fewer (15 to 14), because C6 groups related alerts. A second outside set, 20
 cases by GPT-6 aimed at shared racks and spread changes, didn't show them preventing harm either: without C2
 no outcome changed, and C6 wrongly blocked one routine change
-([EVALUATION.md](EVALUATION.md#second-outside-set-rack-and-spread-cases-dec-10)). The cases below show what
+([EVALUATION.md](EVALUATION.md#second-outside-set-rack-and-spread-cases-dec-10)). The same brief given to Gemini
+gave the same answer: C6 blocked steps in five cases, but no outcome changed without C2 or C6
+([third outside set](EVALUATION.md#third-outside-set-the-same-brief-by-gemini-dec-10)). The cases below show what
 those two relationships catch when their situation comes up.
 
 | Check | The change | With the whole graph | Without | Without that knowledge |

@@ -1,0 +1,12 @@
+{
+ "commit": "e61db6acba8292d6a98d5b24e59068508d7a5553",
+ "sealed_at_utc": "2026-12-10T05:43:15+00:00",
+ "files": {
+  "eval/outside2/brief.txt": "a3b2a811418feee750de871021d04434a9bb6b19326ab1bab30fe460fe73ed91",
+  "eval/outside3/answer_0_cutoff.txt": "0d5eac89fb2a5571f75cf7cb0c64cfa75e1a4274d8d68c5e7ece1125ba0ab1e3",
+  "eval/outside3/answer_1.json": "7504c6c2801ea621ec894b21ef70726e27b9797544596fb22b079ef763da62d7",
+  "eval/outside3/predictions.json": "2c146eddd889a44ae50484d10f4f6e606760930964d4c9424cc1d76bd79cc4f1"
+ },
+ "note": "The third outside set (Gemini 4 Neon, from the second set's brief) and our predictions, sealed before any of its cases was run. Text files are hashed with LF line endings.",
+ "seal_sha256": "20f6c1518c3305a2ba6d09bc596effacbae44b36d54fe472e7e8f3719d5e02df"
+}

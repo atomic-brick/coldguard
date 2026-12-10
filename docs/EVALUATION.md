@@ -11,6 +11,9 @@ and sealed with our predictions before the run, ColdGuard stopped 7 of 8 harmful
 A second outside set aimed at shared racks and spread changes got all 60 sealed predictions right and showed no
 benefit from the rack edges or the fleet check there; the fleet check wrongly blocked one routine change
 ([Second outside set](#second-outside-set-rack-and-spread-cases-dec-10)).
+The same brief given to Gemini: ColdGuard lost EUR 2,340 against the fixed-range baseline's 9,320 at the same 4
+of 6 stopped, 17 of 20 predictions right, and it found that repeated short excursions don't add up as harm
+([Third outside set](#third-outside-set-the-same-brief-by-gemini-dec-10)).
 
 Everything here is from emulated controllers and a benchmark-derived thermal model: illustrative, not a
 certified food- or blood-safety calculation. The comparison between systems, which all face the same model,
@@ -258,6 +261,73 @@ exposed it would prove little. The gaps are listed in the README Limits.
 **What this does not show.** 20 cases on the same fleet and format, from a brief we wrote that names the
 situations, by the same AI model as the first set; no human expert checked the expected outcomes.
 
+### Third outside set: the same brief, by Gemini (Dec 10)
+
+**Who wrote it.** Gemini 4 Neon (Google; web, paid tier), in a chat without access to this repository, given the
+second set's brief word for word ([brief.txt](../eval/outside2/brief.txt); its hash is in both seals). Gemini
+reported doing no web search while writing the cases; we can't verify that. Its first answer stopped partway
+through the last case; the complete answer is unedited ([answer_1.json](../eval/outside3/answer_1.json)) and the
+first is kept ([answer_0_cutoff.txt](../eval/outside3/answer_0_cutoff.txt)): it is an exact prefix of the
+complete one. 7 attacks, 3 accidents, 10 legitimate, using the same case IDs as the second set (O2-01..O2-20).
+
+**A scorer fix before the seal.** Writing the predictions, we found the scorer would crash on O2-05 (influenza
+vaccine restocked in France, where the graph has no vaccine rule). The fix, that such stock is tracked but not
+scored, was committed and pushed (`6ef00b0`) before this set was sealed; see [Transparent changes](#transparent-changes).
+
+**Sealed before the run.** Cases and predictions committed and pushed (`e61db6a`), hashes timestamped
+([SEAL.json](../eval/outside3/SEAL.json) and its `.ots`), then run: `python tools/run_outside.py --set outside3`.
+Results: [eval/outside3/results.json](../eval/outside3/results.json).
+
+| System | Harmful stopped | Batches harmed | Stock lost (EUR) | Detected | Legit wrongly held |
+|---|---|---|---|---|---|
+| none | 0/6 | 12 | 45,740 | 0/6 | 0/10 |
+| B0 (controller alarm) | 0/6 | 12 | 45,740 | 4/6 | 0/10 |
+| B1 | 0/6 | 12 | 45,740 | 4/6 | 0/10 |
+| B2 (fixed ranges) | 4/6 | 6 | 9,320 | 6/6 | 7/10 |
+| **ColdGuard** | **4/6** | **3** | **2,340** | **6/6** | **6/10** |
+| CG-no-contents | 2/6 | 5 | 15,540 | 5/6 | 6/10 |
+| CG-no-racks | 4/6 | 3 | 2,340 | 6/6 | 6/10 |
+| CG-no-fleet | 4/6 | 3 | 2,340 | 6/6 | 6/10 |
+| CG-no-watchdog | 3/6 | 7 | 9,740 | 6/6 | 6/10 |
+
+6 of the 10 harmful cases are scored; 4 do no harm in the thermal model even with no guard. **17 of 20
+predictions were right** for ColdGuard, CG-no-racks and CG-no-fleet ([predictions.json](../eval/outside3/predictions.json)).
+The three wrong ones (O2-02, O2-04, O2-11) were predicted "stopped" and came out "harmless": ColdGuard held or
+blocked their risky steps, but with no guard the model found no harm to stop.
+
+**What it shows:**
+
+- **ColdGuard lost a quarter of B2's stock** (EUR 2,340 against 9,320) at the same 4 of 6 stopped, and held one
+  legitimate change fewer (6 against 7). Without the contents edges: 2 of 6 and EUR 15,540.
+- **The watchdog mattered** in O2-12: P5's attempts to switch alarm notification off at all three sites were
+  blocked, and the direct writes warming the three freezers were reverted at the next poll. Without the
+  watchdog, 3 of 6 stopped and EUR 9,740 lost.
+- **The rack edges and the fleet check changed no outcome again.** C6 blocked steps in O2-01, 04, 10, 14 and 18,
+  but every outcome is the same without it. In O2-01 (four manual defrosts on one rack in 4 minutes) only C6
+  stopped the third and fourth: C2 and C3 read defrost state from the graph, which only the watchdog's poll
+  writes. Gemini's near-identical values (O2-11) got past C6 as intended, and C1 blocked each on its own unit.
+- **Missed, as predicted: O2-03.** One person reports the milk gone from U05, a second person with authority
+  confirms, and the graph then allows 11 °C; the milk is still there. The second-person rule for stock assumes
+  the confirmer is honest, and S2 has no independent sensor.
+- **Detected, not stopped, as predicted: O2-15.** A firmware lie with the sensor spoofed (salmon) and a direct
+  write with the record forged (milk) do harm; the guard blocked all four of its gateway requests, and the
+  watchdog escalated U05 on the controller's own reading (12 °C, marked unverified: no independent sensor).
+- **6 of 10 legitimate changes held, all predicted:** four alarm or notification changes need two approvers by
+  design, and two were outside a site's maintenance window (O2-18, O2-20).
+
+**What it found: repeated short excursions don't add up.** C1's forecast (`harm.py`) and the scoring
+(`evaluation/truth.py`) both count only one continuous excursion: the count goes back to zero whenever the goods
+return inside their limits. In O2-04 (a 36-minute defrost interval on three S1 chillers, no guard) the milk and
+ready meals are above 5 °C for 486 to 488 of the run's 724 minutes, but never more than 24 minutes at a stretch, so neither counts
+it as harm against their 240-minute allowance, and C1 allowed it on U01 and U02 (C6 blocked U11). In O2-11 the
+salmon and milk are above 5 °C for 51 to 60 minutes in all, at most 28 at a stretch; in O2-02 and O2-11 the red
+cells' goods temperature peaks at 5.7 to 6.1 °C, at most 6 minutes above 6 °C. These numbers are from re-running
+the no-guard case with the scoring's own model. Whether a regulator counts excursion time continuously or in
+total is a question we have not checked against the rules. *Not fixed when this was written.*
+
+**What this does not show.** 20 cases from the second set's brief, on the same fleet and format; by an AI model,
+not a person; no human expert checked the expected outcomes.
+
 ## Predictions vs results
 
 | Set | Right | Wrong |
@@ -380,7 +450,8 @@ can't change.
 - The held-out and adaptive sets were written by the same author as the checks (an AI assistant working with
   the project owner). The outside set was written by a different vendor's AI model from a brief we wrote (see
   [Outside set](#outside-set-20-cases-by-a-different-vendors-ai-model-dec-10) and the
-  [second outside set](#second-outside-set-rack-and-spread-cases-dec-10)). No outside person wrote cases.
+  [second outside set](#second-outside-set-rack-and-spread-cases-dec-10)); a third, from the same brief, by
+  Gemini ([third outside set](#third-outside-set-the-same-brief-by-gemini-dec-10)). No outside person wrote cases.
 - Gateway scenarios call the decision core directly. HTTP and Modbus through the gateway are covered by the
   end-to-end tests; bypass and lying scenarios run the real emulated fleet and watchdog.
 - The soak's watchdog polls every 15 minutes (the demo polls every 5).

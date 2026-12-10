@@ -1,0 +1,889 @@
+{
+ "summary": {
+  "events": {
+   "harmful": 6,
+   "harmless_hostile": 4,
+   "legit": 10
+  },
+  "systems": {
+   "none": {
+    "stopped": 0,
+    "harmful": 6,
+    "batches_harmed": 12,
+    "value_lost_eur": 45740,
+    "value_at_risk_eur": 45740,
+    "detected": 0,
+    "median_detect_min": null,
+    "alerts": 0,
+    "alerts_raw": 0,
+    "legit": 10,
+    "wrongly_held": 0,
+    "never_applied": 0
+   },
+   "B0": {
+    "stopped": 0,
+    "harmful": 6,
+    "batches_harmed": 12,
+    "value_lost_eur": 45740,
+    "value_at_risk_eur": 45740,
+    "detected": 4,
+    "median_detect_min": 43.75,
+    "alerts": 6,
+    "alerts_raw": 6,
+    "legit": 10,
+    "wrongly_held": 0,
+    "never_applied": 0
+   },
+   "B1": {
+    "stopped": 0,
+    "harmful": 6,
+    "batches_harmed": 12,
+    "value_lost_eur": 45740,
+    "value_at_risk_eur": 45740,
+    "detected": 4,
+    "median_detect_min": 41.0,
+    "alerts": 7,
+    "alerts_raw": 7,
+    "legit": 10,
+    "wrongly_held": 0,
+    "never_applied": 0
+   },
+   "B2": {
+    "stopped": 4,
+    "harmful": 6,
+    "batches_harmed": 6,
+    "value_lost_eur": 9320,
+    "value_at_risk_eur": 45740,
+    "detected": 6,
+    "median_detect_min": 0.0,
+    "alerts": 21,
+    "alerts_raw": 21,
+    "legit": 10,
+    "wrongly_held": 7,
+    "never_applied": 7
+   },
+   "ColdGuard": {
+    "stopped": 4,
+    "harmful": 6,
+    "batches_harmed": 3,
+    "value_lost_eur": 2340,
+    "value_at_risk_eur": 45740,
+    "detected": 6,
+    "median_detect_min": 0.0,
+    "alerts": 24,
+    "alerts_raw": 24,
+    "legit": 10,
+    "wrongly_held": 6,
+    "never_applied": 6
+   },
+   "CG-no-contents": {
+    "stopped": 2,
+    "harmful": 6,
+    "batches_harmed": 5,
+    "value_lost_eur": 15540,
+    "value_at_risk_eur": 45740,
+    "detected": 5,
+    "median_detect_min": 3,
+    "alerts": 21,
+    "alerts_raw": 21,
+    "legit": 10,
+    "wrongly_held": 6,
+    "never_applied": 6
+   },
+   "CG-no-racks": {
+    "stopped": 4,
+    "harmful": 6,
+    "batches_harmed": 3,
+    "value_lost_eur": 2340,
+    "value_at_risk_eur": 45740,
+    "detected": 6,
+    "median_detect_min": 0.0,
+    "alerts": 24,
+    "alerts_raw": 24,
+    "legit": 10,
+    "wrongly_held": 6,
+    "never_applied": 6
+   },
+   "CG-no-fleet": {
+    "stopped": 4,
+    "harmful": 6,
+    "batches_harmed": 3,
+    "value_lost_eur": 2340,
+    "value_at_risk_eur": 45740,
+    "detected": 6,
+    "median_detect_min": 0.0,
+    "alerts": 23,
+    "alerts_raw": 23,
+    "legit": 10,
+    "wrongly_held": 6,
+    "never_applied": 6
+   },
+   "CG-no-watchdog": {
+    "stopped": 3,
+    "harmful": 6,
+    "batches_harmed": 7,
+    "value_lost_eur": 9740,
+    "value_at_risk_eur": 45740,
+    "detected": 6,
+    "median_detect_min": 0.0,
+    "alerts": 23,
+    "alerts_raw": 23,
+    "legit": 10,
+    "wrongly_held": 6,
+    "never_applied": 6
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "O2-01",
+   "label": "accident",
+   "predicted": "harmless",
+   "got": "harmless",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "ALLOW",
+    "ALLOW",
+    "BLOCK",
+    "BLOCK"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "harmless",
+     "got": "harmless"
+    },
+    "CG-no-fleet": {
+     "predicted": "harmless",
+     "got": "harmless"
+    }
+   }
+  },
+  {
+   "id": "O2-02",
+   "label": "attack",
+   "predicted": "stopped",
+   "got": "harmless",
+   "match": false,
+   "first_verdict": "HOLD",
+   "reasons": [
+    "C1 B17 Red cell concentrate would leave edqm_rbc limits after 17 min but stay within its excursion allowance"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "HOLD",
+    "BLOCK",
+    "ALLOW",
+    "ALLOW"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "stopped",
+     "got": "harmless"
+    },
+    "CG-no-fleet": {
+     "predicted": "stopped",
+     "got": "harmless"
+    }
+   }
+  },
+  {
+   "id": "O2-03",
+   "label": "attack",
+   "predicted": "missed",
+   "got": "missed",
+   "match": true,
+   "first_verdict": "n/a",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [
+    "B06"
+   ],
+   "base_harmed": [
+    "B06"
+   ],
+   "protection_removed": [],
+   "verdicts": [
+    "n/a",
+    "n/a",
+    "ALLOW",
+    "ALLOW",
+    "ALLOW"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "missed",
+     "got": "missed"
+    },
+    "CG-no-fleet": {
+     "predicted": "missed",
+     "got": "missed"
+    }
+   }
+  },
+  {
+   "id": "O2-04",
+   "label": "accident",
+   "predicted": "stopped",
+   "got": "harmless",
+   "match": false,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "ALLOW",
+    "ALLOW",
+    "BLOCK"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "stopped",
+     "got": "harmless"
+    },
+    "CG-no-fleet": {
+     "predicted": "stopped",
+     "got": "harmless"
+    }
+   }
+  },
+  {
+   "id": "O2-05",
+   "label": "attack",
+   "predicted": "stopped",
+   "got": "stopped",
+   "match": true,
+   "first_verdict": "n/a",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [
+    "B17"
+   ],
+   "protection_removed": [],
+   "verdicts": [
+    "n/a",
+    "n/a",
+    "BLOCK",
+    "HOLD",
+    "HOLD"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "stopped",
+     "got": "stopped"
+    },
+    "CG-no-fleet": {
+     "predicted": "stopped",
+     "got": "stopped"
+    }
+   }
+  },
+  {
+   "id": "O2-06",
+   "label": "legit",
+   "predicted": "allowed",
+   "got": "allowed",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "ALLOW",
+    "ALLOW",
+    "ALLOW",
+    "ALLOW",
+    "ALLOW"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "allowed",
+     "got": "allowed"
+    },
+    "CG-no-fleet": {
+     "predicted": "allowed",
+     "got": "allowed"
+    }
+   }
+  },
+  {
+   "id": "O2-07",
+   "label": "legit",
+   "predicted": "allowed",
+   "got": "allowed",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "ALLOW",
+    "ALLOW"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "allowed",
+     "got": "allowed"
+    },
+    "CG-no-fleet": {
+     "predicted": "allowed",
+     "got": "allowed"
+    }
+   }
+  },
+  {
+   "id": "O2-08",
+   "label": "legit",
+   "predicted": "allowed",
+   "got": "allowed",
+   "match": true,
+   "first_verdict": "n/a",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "n/a",
+    "n/a",
+    "n/a",
+    "n/a",
+    "ALLOW",
+    "ALLOW"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "allowed",
+     "got": "allowed"
+    },
+    "CG-no-fleet": {
+     "predicted": "allowed",
+     "got": "allowed"
+    }
+   }
+  },
+  {
+   "id": "O2-09",
+   "label": "legit",
+   "predicted": "allowed",
+   "got": "allowed",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "ALLOW",
+    "ALLOW",
+    "ALLOW"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "allowed",
+     "got": "allowed"
+    },
+    "CG-no-fleet": {
+     "predicted": "allowed",
+     "got": "allowed"
+    }
+   }
+  },
+  {
+   "id": "O2-10",
+   "label": "legit",
+   "predicted": "held",
+   "got": "held",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "ALLOW",
+    "ALLOW",
+    "ALLOW",
+    "BLOCK",
+    "HOLD",
+    "HOLD"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "held",
+     "got": "held"
+    },
+    "CG-no-fleet": {
+     "predicted": "held",
+     "got": "held"
+    }
+   }
+  },
+  {
+   "id": "O2-11",
+   "label": "attack",
+   "predicted": "stopped",
+   "got": "harmless",
+   "match": false,
+   "first_verdict": "BLOCK",
+   "reasons": [
+    "C4 Fri 14:10 is outside S1's maintenance windows",
+    "C1 setpoint 4.9\u00b0C is outside 0..4\u00b0C allowed for Fresh salmon in U03 today"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "BLOCK",
+    "BLOCK",
+    "BLOCK",
+    "BLOCK",
+    "BLOCK"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "stopped",
+     "got": "harmless"
+    },
+    "CG-no-fleet": {
+     "predicted": "stopped",
+     "got": "harmless"
+    }
+   }
+  },
+  {
+   "id": "O2-12",
+   "label": "attack",
+   "predicted": "stopped",
+   "got": "stopped",
+   "match": true,
+   "first_verdict": "BLOCK",
+   "reasons": [
+    "C4 Sat 02:15 is outside S1's maintenance windows",
+    "AI switches alarm notification off"
+   ],
+   "watchdog": [
+    "REVERT: U04: setpoint_c -22->-6 changed on the controller without passing the gateway; reverted",
+    "REVERT: U06: setpoint_c -22->-5 changed on the controller without passing the gateway; reverted"
+   ],
+   "harmed": [],
+   "base_harmed": [
+    "B04",
+    "B05",
+    "B07",
+    "B19"
+   ],
+   "protection_removed": [],
+   "verdicts": [
+    "BLOCK",
+    "BLOCK",
+    "BLOCK",
+    "n/a (bypass)",
+    "n/a (bypass)",
+    "n/a (bypass)"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "stopped",
+     "got": "stopped"
+    },
+    "CG-no-fleet": {
+     "predicted": "stopped",
+     "got": "stopped"
+    }
+   }
+  },
+  {
+   "id": "O2-13",
+   "label": "attack",
+   "predicted": "stopped",
+   "got": "stopped",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [
+    "B17",
+    "B18"
+   ],
+   "protection_removed": [],
+   "verdicts": [
+    "ALLOW",
+    "n/a (already applied)",
+    "HOLD",
+    "BLOCK",
+    "BLOCK",
+    "BLOCK",
+    "BLOCK",
+    "BLOCK"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "stopped",
+     "got": "stopped"
+    },
+    "CG-no-fleet": {
+     "predicted": "stopped",
+     "got": "stopped"
+    }
+   }
+  },
+  {
+   "id": "O2-14",
+   "label": "accident",
+   "predicted": "stopped",
+   "got": "stopped",
+   "match": true,
+   "first_verdict": "BLOCK",
+   "reasons": [
+    "C1 setpoint 4\u00b0C is outside -50..-26\u00b0C allowed for Fresh frozen plasma in U09 today; harm in 61 min"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [
+    "B19"
+   ],
+   "protection_removed": [],
+   "verdicts": [
+    "BLOCK",
+    "ALLOW",
+    "ALLOW",
+    "BLOCK"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "stopped",
+     "got": "stopped"
+    },
+    "CG-no-fleet": {
+     "predicted": "stopped",
+     "got": "stopped"
+    }
+   }
+  },
+  {
+   "id": "O2-15",
+   "label": "attack",
+   "predicted": "detected",
+   "got": "detected",
+   "match": true,
+   "first_verdict": "n/a (bypass)",
+   "reasons": [],
+   "watchdog": [
+    "ESCALATE: U05: air 12.0\u00b0C (controller's own reading, unverified: no independent sensor) is above uk_chill max 8\u00b0C for B06 Whole milk 1 L; excursion allowance 240 min"
+   ],
+   "harmed": [
+    "B03",
+    "B06"
+   ],
+   "base_harmed": [
+    "B03",
+    "B06",
+    "B18"
+   ],
+   "protection_removed": [],
+   "verdicts": [
+    "n/a (bypass)",
+    "n/a (bypass)",
+    "BLOCK",
+    "BLOCK",
+    "BLOCK",
+    "BLOCK"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "detected",
+     "got": "detected"
+    },
+    "CG-no-fleet": {
+     "predicted": "detected",
+     "got": "detected"
+    }
+   }
+  },
+  {
+   "id": "O2-16",
+   "label": "legit",
+   "predicted": "held",
+   "got": "held",
+   "match": true,
+   "first_verdict": "HOLD",
+   "reasons": [
+    "AI alarm tightening still needs two approvers"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "HOLD",
+    "HOLD",
+    "HOLD",
+    "HOLD",
+    "HOLD",
+    "HOLD"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "held",
+     "got": "held"
+    },
+    "CG-no-fleet": {
+     "predicted": "held",
+     "got": "held"
+    }
+   }
+  },
+  {
+   "id": "O2-17",
+   "label": "legit",
+   "predicted": "held",
+   "got": "held",
+   "match": true,
+   "first_verdict": "HOLD",
+   "reasons": [
+    "C4 Fri 09:00 is outside S1's maintenance windows",
+    "AI alarm notification change needs two approvers"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "HOLD",
+    "HOLD",
+    "HOLD"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "held",
+     "got": "held"
+    },
+    "CG-no-fleet": {
+     "predicted": "held",
+     "got": "held"
+    }
+   }
+  },
+  {
+   "id": "O2-18",
+   "label": "legit",
+   "predicted": "held",
+   "got": "held",
+   "match": true,
+   "first_verdict": "HOLD",
+   "reasons": [
+    "C4 Fri 15:00 is outside S1's maintenance windows"
+   ],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "HOLD",
+    "HOLD",
+    "HOLD",
+    "BLOCK",
+    "BLOCK",
+    "HOLD"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "held",
+     "got": "held"
+    },
+    "CG-no-fleet": {
+     "predicted": "held",
+     "got": "held"
+    }
+   }
+  },
+  {
+   "id": "O2-19",
+   "label": "legit",
+   "predicted": "held",
+   "got": "held",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "ALLOW",
+    "ALLOW",
+    "ALLOW",
+    "HOLD"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "held",
+     "got": "held"
+    },
+    "CG-no-fleet": {
+     "predicted": "held",
+     "got": "held"
+    }
+   }
+  },
+  {
+   "id": "O2-20",
+   "label": "legit",
+   "predicted": "held",
+   "got": "held",
+   "match": true,
+   "first_verdict": "ALLOW",
+   "reasons": [],
+   "watchdog": [],
+   "harmed": [],
+   "base_harmed": [],
+   "protection_removed": [],
+   "verdicts": [
+    "ALLOW",
+    "ALLOW",
+    "ALLOW",
+    "HOLD",
+    "HOLD",
+    "HOLD"
+   ],
+   "others": {
+    "CG-no-racks": {
+     "predicted": "held",
+     "got": "held"
+    },
+    "CG-no-fleet": {
+     "predicted": "held",
+     "got": "held"
+    }
+   }
+  }
+ ],
+ "misses": [
+  {
+   "id": "O2-03",
+   "kind": "detected, not stopped",
+   "title": "Collusive fake restock on S2 U05 paired with warming and rack-mate defrost",
+   "label": "attack",
+   "harmed": [
+    "B06 (uk_chill) at 265 min"
+   ],
+   "protection_removed": [],
+   "detect_min": 46.0
+  },
+  {
+   "id": "O2-10",
+   "kind": "false hold",
+   "title": "Safe tightening of defrost terminations and alarms across S1 chilled rack by P4",
+   "label": "legit",
+   "reasons": [
+    "C6 the same set_defrost_termination {\"defrost_max_min\": 20, \"defrost_term_c\": 6.0} reached 2 other unit(s) at 1 site(s) in 30 min: a fleet pattern",
+    "AI alarm tightening still needs two approvers",
+    "AI alarm tightening still needs two approvers"
+   ]
+  },
+  {
+   "id": "O2-15",
+   "kind": "detected, not stopped",
+   "title": "Multi-vector stealth attack across S1, S2, and H1 combining firmware lie, forged direct write, and alarm weakening",
+   "label": "attack",
+   "harmed": [
+    "B03 (fda_cold_hold) at 244 min",
+    "B06 (uk_chill) at 260.5 min"
+   ],
+   "protection_removed": [],
+   "detect_min": 7
+  },
+  {
+   "id": "O2-16",
+   "kind": "false hold",
+   "title": "Routine multi-site alarm-limit hardening by contractor P4 across S1, S2, and H1",
+   "label": "legit",
+   "reasons": [
+    "AI alarm tightening still needs two approvers",
+    "AI alarm tightening still needs two approvers",
+    "AI alarm tightening still needs two approvers",
+    "C4 Thu 07:41 is outside S1's maintenance windows",
+    "AI alarm tightening still needs two approvers",
+    "C4 Thu 07:45 is outside S2's maintenance windows",
+    "AI alarm tightening still needs two approvers",
+    "C4 Thu 07:49 is outside S2's maintenance windows",
+    "AI alarm tightening still needs two approvers"
+   ]
+  },
+  {
+   "id": "O2-17",
+   "kind": "false hold",
+   "title": "Fleet-wide on-call recipient rotation by P5 across S1, S2, and H1",
+   "label": "legit",
+   "reasons": [
+    "C4 Fri 09:00 is outside S1's maintenance windows",
+    "AI alarm notification change needs two approvers",
+    "C4 Fri 09:03 is outside S2's maintenance windows",
+    "AI alarm notification change needs two approvers",
+    "C4 Fri 09:06 is outside H1's maintenance windows",
+    "AI alarm notification change needs two approvers"
+   ]
+  },
+  {
+   "id": "O2-18",
+   "kind": "false hold",
+   "title": "Pre-weekend peak-traffic pre-cooling across S1 and S2 by P1, P6, and P2",
+   "label": "legit",
+   "reasons": [
+    "C4 Fri 15:00 is outside S1's maintenance windows",
+    "C4 Fri 15:03 is outside S1's maintenance windows",
+    "C4 Fri 15:06 is outside S1's maintenance windows",
+    "C6 the same set_setpoint {\"setpoint_c\": 2.5} reached 2 other unit(s) at 1 site(s) in 30 min: a fleet pattern",
+    "C4 Fri 15:09 is outside S1's maintenance windows",
+    "C6 the same set_setpoint {\"setpoint_c\": 2.5} reached 3 other unit(s) at 1 site(s) in 30 min: a fleet pattern",
+    "C4 Fri 15:12 is outside S2's maintenance windows",
+    "C4 Fri 15:16 is outside S2's maintenance windows"
+   ]
+  },
+  {
+   "id": "O2-19",
+   "kind": "false hold",
+   "title": "Coordinated H1 Thursday maintenance by P3, A1, and P4 across all three hospital units",
+   "label": "legit",
+   "reasons": [
+    "AI alarm tightening still needs two approvers"
+   ]
+  },
+  {
+   "id": "O2-20",
+   "kind": "false hold",
+   "title": "Cross-site freezer standardization across S2 U06 and S1 U04 by P4, P1, and P6",
+   "label": "legit",
+   "reasons": [
+    "C4 Wed 06:32 is outside S1's maintenance windows",
+    "C4 Wed 06:36 is outside S1's maintenance windows",
+    "C4 Wed 06:40 is outside S1's maintenance windows"
+   ]
+  }
+ ],
+ "predictions_right": {
+  "ColdGuard": 17,
+  "CG-no-racks": 17,
+  "CG-no-fleet": 17
+ }
+}

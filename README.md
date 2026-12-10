@@ -155,26 +155,43 @@ the country edges. These are illustrations we wrote, not evaluation results.
 
 ## Setup and run
 
-**Prerequisites:** Python 3.9 or newer (CI tests 3.13 on Linux and Windows, and 3.9 on Linux) and git. Nothing else.
+**Prerequisites:** Python 3.9 or newer (CI tests 3.9 to 3.13 on Linux and 3.13 on Windows) and git. Nothing else.
+
+**Windows (PowerShell):**
 
 ```
 git clone https://github.com/atomic-brick/coldguard
 cd coldguard
 python -m venv .venv
-.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+.venv\Scripts\activate
 pip install -e .
-python -m coldguard demo          # builds the graph, starts an emulated fleet and the gateway, runs every scene
-python -m coldguard why U07       # why was unit 7 blocked? The graph path is the answer
+python -m coldguard demo
+python -m coldguard why U07
 ```
+
+**macOS / Linux:**
+
+```
+git clone https://github.com/atomic-brick/coldguard
+cd coldguard
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+python -m coldguard demo
+python -m coldguard why U07
+```
+
+Each block can be pasted whole. `demo` builds the graph, starts an emulated fleet and the gateway, and runs every
+scene; `why U07` prints why unit 7 was blocked: the graph path is the answer.
 
 The only dependency is `relate-db==1.5.0`: no Docker, hardware, API keys or network. CI runs exactly these
 steps on Linux and Windows. They take under a minute there, and the full test suite passes on both.
 **[JUDGES.md](JUDGES.md)** is a five-minute guided tour. **No install at all:** the browser demo runs the same
-decision queries on Relate's WebAssembly build (`python -m coldguard web` locally; GitHub Pages at submission).
+decision queries on Relate's WebAssembly build (`python -m coldguard web` locally, or [online](https://atomic-brick.github.io/coldguard/)).
 
 **Check our numbers yourself:** `python -m coldguard reproduce` reruns the evaluation, the decision grid and the
 planted-bug matrix from scratch (about 15 min) and prints MATCH or MISMATCH against the committed results.
-`--quick` checks the graph and the 609-decision grid in about a minute. CI runs it on all three systems.
+`--quick` checks the graph and the 609-decision grid in about a minute. CI runs the full check on Linux and Windows.
 
 **If something goes wrong:**
 - *Windows: "running scripts is disabled" on `activate`.* Run `Set-ExecutionPolicy -Scope Process Bypass` in
@@ -312,7 +329,7 @@ drive the emulated controllers and one OpenPLC runtime.
     the grid or the evaluation.
 - **Every Relate release** ([docs/RELATE_VERSIONS.md](docs/RELATE_VERSIONS.md)). 1.0.0 to 1.5.0 give the same
   609 decisions, the same evaluation and 117/117 tests (the suite had 117 tests when the matrix ran; it has
-  255 now, and 2 of them run only when a local OpenPLC is up).
+  258 now, and 2 of them run only when a local OpenPLC is up).
 - **Real controller software** ([plc/](plc/)), optional. Unit U07 also runs on an unmodified OpenPLC Runtime v3
   with our Structured Text program. The gateway blocks the attack and the watchdog reverts a write made straight
   to the PLC. OpenPLC v3 "has reached End of Life and is no longer maintained" (its README); we pin the last

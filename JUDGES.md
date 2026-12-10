@@ -5,13 +5,28 @@ no API keys, no network access. The fleet (11 controllers at 3 sites) is emulate
 
 ## 1. Install (about 1 min)
 
+Windows (PowerShell):
+
 ```
 git clone https://github.com/atomic-brick/coldguard
 cd coldguard
 python -m venv .venv
-.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+.venv\Scripts\activate
 pip install -e .
 ```
+
+macOS / Linux:
+
+```
+git clone https://github.com/atomic-brick/coldguard
+cd coldguard
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+```
+
+If PowerShell says "running scripts is disabled", see "If something goes wrong" under
+[Setup and run](README.md#setup-and-run) in the README.
 
 ## 2. Check this machine (about 5 s)
 

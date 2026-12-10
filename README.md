@@ -1,7 +1,7 @@
 # ColdGuard
 
 **A stolen login shouldn't ruin a blood bank.**
-*ColdGuard asks a Relate graph what's inside each fridge before any command reaches it.*
+*ColdGuard asks a Relate graph what's inside each fridge before any change is allowed to stand.*
 
 **Quick start:** [Setup and run](#setup-and-run) · five-minute tour: [JUDGES.md](JUDGES.md)
 

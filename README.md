@@ -184,8 +184,43 @@ python -m coldguard why U07
 Each block can be pasted whole. `demo` builds the graph, starts an emulated fleet and the gateway, and runs every
 scene; `why U07` prints why unit 7 was blocked: the graph path is the answer.
 
-The only dependency is `relate-db==1.5.0`: no Docker, hardware, API keys or network. CI runs exactly these
-steps on Linux and Windows. They take under a minute there, and the full test suite passes on both.
+### What you'll see
+
+`demo` prints about 110 lines. It builds the graph, starts 11 emulated fridge
+controllers on your own machine (127.0.0.1 only), and sends real requests through the ColdGuard gateway. Each
+scene starts with `== … ==`. The names in the output:
+
+| In the output | Means |
+| --- | --- |
+| H1, S1, S2 | the sites: H1 the hospital blood bank in Rennes, S1 a US supermarket, S2 the Leeds supermarket |
+| U07, U05 | fridges: U07 holds 42 bags of red cells at H1, U05 holds milk at S2 |
+| P3, P4, P5 | people: P3 lab manager, P4 an outside contractor, P5 security lead |
+| C1, C4, C5, … | ColdGuard's checks: C1 what's inside, C4 maintenance window, C5 who may act |
+| BLOCK / HOLD / ALLOW | refused / waits for a person / let through |
+
+The line to look for is in the first scene. An attacker uses the contractor's stolen but valid login to set the
+blood fridge to 20 °C, and ColdGuard refuses:
+
+```
+-> HTTP 403  BLOCK  C1 Contents limit: setpoint 20°C is outside 3..5°C allowed for Red cell concentrate in U07 today; harm in 95 min
+   C5 GREEN path: P4 -> contractor -> H1
+   C1 RED   path: U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc -> FR
+```
+
+`C5 GREEN` means the login and role were fine; `C1 RED` is the reason it was refused: the graph path from the
+fridge to the red cells it holds and the French rule for them. The scenes after it:
+
+- **Ablation:** the same attack with the fridge-contents relationships switched off is ALLOWED. The graph is what stopped it.
+- **Restock:** once the red cells are reported gone, the change is HELD until a second person confirms, then ALLOWED.
+- **Bypass:** an attacker skips the gateway through a 4G modem; the watchdog undoes the change twice, then puts the fridge in a safe state and alerts people.
+- **Lying controller:** a controller reports 4 °C while an independent sensor reads 7 °C; flagged.
+- **Approvals, demand response, updates, self-watchdog:** the remaining scenes, each with its own verdict line.
+
+It ends with `Demo OK.` `why U07` then prints every decision made about U07, each check with its graph path
+(`ok` passed, `RED` failed), and an audit entry.
+
+The only dependency is `relate-db==1.5.0`: no Docker, hardware, API keys or network. CI runs exactly the
+setup steps above on Linux and Windows. They take under a minute there, and the full test suite passes on both.
 **[JUDGES.md](JUDGES.md)** is a five-minute guided tour. **No install at all:** the browser demo runs the same
 decision queries on Relate's WebAssembly build (`python -m coldguard web` locally, or [online](https://atomic-brick.github.io/coldguard/)).
 

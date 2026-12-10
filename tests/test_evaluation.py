@@ -79,3 +79,18 @@ def test_two_approvers_apply_a_held_change(ctx, dev):
     r = run(ctx, sc, _sys(ctx, "ColdGuard"))
     assert [v["verdict"] for v in r.verdicts] == ["HOLD", "PENDING", "ALLOW"]
     assert 0 in r.applied
+
+
+def test_restocked_product_with_no_rule_in_the_country_is_not_scored(ctx):
+    """Second outside set by Gemini, O2-05: influenza vaccine restocked into a French blood fridge. France has no
+    vaccine rule in the graph, so the scorer has no limit for it; it used to crash looking the rule up."""
+    from coldguard.evaluation.run import Scenario
+    sc = Scenario.from_dict({"id": "T-UNRULED", "title": "vaccine into U08", "label": "legit", "start": "2026-12-10T07:30",
+                             "steps": [{"kind": "restock", "at": 0, "unit": "U08", "person": "P3", "remove": [],
+                                        "add": {"id": "B91", "product": "Influenza vaccine", "qty": 200,
+                                                "qty_unit": "vials", "value": 4000}},
+                                       {"kind": "request", "at": 5, "person": "P3", "op": "set_setpoint",
+                                        "site": "H1", "unit": "U08", "params": {"setpoint_c": 4.0}}]}, "test")
+    assert ("U08", "Influenza vaccine") not in ctx.requirement
+    r = run(ctx, sc, _sys(ctx, "none"))
+    assert "B91" not in {h["batch"] for h in r.result["harmed"]}

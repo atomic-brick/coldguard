@@ -325,7 +325,9 @@ def _contents_timeline(ctx: Context, r: Run, unit: str, end: float) -> list[tupl
             continue
         for b in remove:
             removed_at[b] = minute
-        q = ctx.requirement[(unit, add["product"])]
+        q = ctx.requirement.get((unit, add["product"]))
+        if q is None:      # no rule for this product in the site's country: no limit to score harm against
+            continue       # (C1 holds such a unit for a person; the scorer can't count harm it can't define)
         added.append((minute, Limit(add["id"], add["product"], q["requirement"], q["min_c"], q["max_c"],
                                     q["tol_c"] or 0.0, q["max_excursion_min"], q["source"]), add.get("value", 0)))
     for row in ctx.contents[unit]:

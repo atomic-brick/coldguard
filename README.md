@@ -30,7 +30,7 @@ graph of what is inside each fridge, and it keeps every verdict's graph path as 
 In October 2026 attackers reached supermarket refrigeration systems in France and drove temperatures up to
 50 °C. Intermarché put the number of its affected stores at 150, and France's C4 later tied the campaign to 700
 victims, supermarkets and others in the food sector. When a second wave came in November, a Danfoss spokesperson
-said the attacked systems still used a default password. How the attackers first got in had not been made public
+said the attacked systems were protected with a default password. How the attackers first got in had not been made public
 when Claroty reported all this ([Claroty](https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems)).
 Many of these controllers can't be fixed: the AK-SM 800A's critical flaw (CVSS 9.8, no login needed) will be fixed
 only in a coming 5.5.x release ([CISA ICSA-26-328-03](https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-03)),

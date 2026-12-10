@@ -834,5 +834,67 @@
    ],
    "findings": []
   }
+ },
+ "bypass": {
+  "route": [
+   "Internet",
+   "Modem4G-S2",
+   "LAN-S2",
+   "SUP-S2"
+  ],
+  "contents": [
+   {
+    "batch": "B06",
+    "product": "Whole milk 1 L",
+    "category": "chilled_food",
+    "requirement": "uk_chill",
+    "min_c": -1.0,
+    "max_c": 8.0,
+    "tol_c": 0.0,
+    "max_excursion_min": 240,
+    "source": "gov.uk, Food hygiene for your business: chilled food at 8\u00b0C or below (a legal requirement in England); up to 4 h out of the fridge",
+    "qty": 350,
+    "qty_unit": "bottles",
+    "value_eur": 420,
+    "leaving_by": null,
+    "country": "GB-ENG"
+   }
+  ],
+  "time_to_harm": [
+   {
+    "batch": "B06",
+    "product": "Whole milk 1 L",
+    "requirement": "uk_chill",
+    "leaves_band_min": 17.0,
+    "harm_min": 256.0,
+    "peak_c": 22.0,
+    "value_eur": 420
+   }
+  ],
+  "source": "python -m coldguard scene bypass, run by tools/build_web.py",
+  "lines": [
+   "C9 found a route to S2's supervisor that skips the gateway: Internet -> Modem4G-S2 -> LAN-S2 -> SUP-S2",
+   "Attacker uses it with S2's supervisor password: U05 setpoint 25\u00b0C, alarm off.",
+   "watchdog REVERT   EV-000001  U05: setpoint_c 3->25, alarm_enabled 1->0 changed on the controller without passing the gateway; reverted",
+   "C1 path: U05 -> B06 -> Whole milk 1 L -> chilled_food -> uk_chill -> GB-ENG",
+   "had it stayed: B06 Whole milk 1 L harmed after 256 min",
+   "Attempt 2: the attacker sets it again.",
+   "watchdog REVERT   EV-000002  U05: setpoint_c 3->25, alarm_enabled 1->0 changed on the controller without passing the gateway; reverted",
+   "C1 path: U05 -> B06 -> Whole milk 1 L -> chilled_food -> uk_chill -> GB-ENG",
+   "had it stayed: B06 Whole milk 1 L harmed after 256 min",
+   "Attempt 3: the attacker sets it again.",
+   "watchdog ESCALATE EV-000003  U05: setpoint_c 3->25, alarm_enabled 1->0 changed on the controller again (2 reverts in 30 min). Not fighting it: unit put in safe state, humans alerted",
+   "C1 path: U05 -> B06 -> Whole milk 1 L -> chilled_food -> uk_chill -> GB-ENG",
+   "had it stayed: B06 Whole milk 1 L harmed after 256 min",
+   "U05 is set to 25\u00b0C on the controller and is in the 'safe' state: the gateway now holds every change to it until a human clears it.",
+   "No independent sensor on: U05, U06, U10 (only drift can be caught there)."
+  ],
+  "verdicts": [
+   "REVERT",
+   "REVERT",
+   "ESCALATE"
+  ],
+  "device_setpoint": 25.0,
+  "state": "safe"
  }
 }

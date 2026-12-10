@@ -1,4 +1,5 @@
 import { decide, query, restock, confirmRemoval } from "./coldguard.js";
+import { initSites } from "./story.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -32,8 +33,8 @@ async function boot() {
     return;
   }
   setupForm();
-  if (new URLSearchParams(location.search).has("recorded")) return fallback(new Error("recorded view requested"));
   try {
+    if (new URLSearchParams(location.search).has("recorded")) throw new Error("recorded view requested");
     const relate = await import("./vendor/relate/relate.js");
     await relate.default({ module_or_path: new URL("./vendor/relate/relate_bg.wasm", import.meta.url) });
     window.__relate = relate;
@@ -41,6 +42,11 @@ async function boot() {
   } catch (e) {
     fallback(e);
   }
+  initSites({ bundle, db: () => db, ask: (q) => {
+    $("cypher").value = q;
+    runQuery();
+    $("cypher").scrollIntoView({ behavior: "smooth", block: "center" });
+  } });
 }
 
 function load() {

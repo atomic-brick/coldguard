@@ -15,6 +15,35 @@
 </header>
 
 <main>
+<section class="sites" id="sites">
+  <h2>Two sites, two attacks</h2>
+  <p class="muted">Pick a site and run its attack, with ColdGuard on or off. Drag the room to turn it; click anything
+    in it to ask the graph about it.</p>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Site">
+      <button type="button" data-site="H1" aria-pressed="true">Rennes blood bank</button>
+      <button type="button" data-site="S2" aria-pressed="false">Leeds supermarket</button>
+    </div>
+    <label class="switch"><input type="checkbox" id="guard" checked> ColdGuard on</label>
+    <button type="button" id="go">Run the attack</button>
+    <button type="button" id="again" class="ghost">Reset</button>
+  </div>
+  <div class="views" id="views" role="group" aria-label="Camera"></div>
+  <div class="stage">
+    <div class="viewwrap">
+      <div id="view" class="view" aria-label="3D view of the site. Drag to turn it."></div>
+      <div class="zoom"><button type="button" id="zin" class="ghost small" aria-label="Zoom in">+</button><button type="button" id="zout" class="ghost small" aria-label="Zoom out">−</button></div>
+    </div>
+    <aside id="panel" class="panel" aria-live="polite"></aside>
+  </div>
+  <p class="muted note">From the graph or the Python core's recordings: the units, what they hold and its value, the
+    racks, the network route, every verdict, and the times to harm (ColdGuard's thermal model). Illustration: room
+    sizes, the racking and every other pallet, the forklift, the bench, and where the gateway box sits. Emulated
+    controllers, invented stock and prices.</p>
+  <h3>The graph behind it</h3>
+  <div id="gview" class="gview"></div>
+</section>
+
 <section class="story">
   <h2>The attack</h2>
   <p>Thursday 07:30. An attacker has contractor P4's real password (phished). They log in to the hospital's

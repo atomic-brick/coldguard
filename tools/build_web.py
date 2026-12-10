@@ -30,6 +30,7 @@ from coldguard.sim.emulator import make_controller  # noqa: E402
 
 WEB = ROOT / "web"
 PKG = WEB / "node_modules" / "@relate" / "relate-wasm"
+THREE = WEB / "node_modules" / "three"
 DRINKS = {"id": "B22", "product": "Canned drinks", "qty": 900, "qty_unit": "cans", "value": 540}
 
 
@@ -55,6 +56,16 @@ def _decide(conn, units, person, unit, sp, ablate=frozenset()) -> dict:
             "checks": [asdict(c) for c in d.checks], "findings": [asdict(c) for c in d.findings]}
 
 
+def bypass_scene() -> dict:
+    """Runs the bypass scene on the emulated fleet (127.0.0.1) and keeps what the watchdog did, for the 3D view."""
+    from coldguard import scenes
+    lines: list[str] = []
+    res = scenes.bypass(lines.append)
+    return {"source": "python -m coldguard scene bypass, run by tools/build_web.py",
+            "lines": [ln.strip() for ln in lines if ln.strip()], "verdicts": res["verdicts"],
+            "device_setpoint": res["device_setpoint"], "state": res["state"]}
+
+
 def recorded() -> dict:
     tmp = Path(tempfile.mkdtemp(prefix="coldguard-web-"))
     conn = graphio.connect(tmp / "s")
@@ -75,13 +86,17 @@ def recorded() -> dict:
                     grid.append({"person": person, "unit": unit, "setpoint_c": sp, "verdict": r["verdict"],
                                  "allowed": r["allowed"], "findings": len(r["findings"]),
                                  "checks": {c["id"]: c["outcome"] for c in r["checks"]}})
+        u05 = _decide(conn, units, "P2", "U05", 25.0)       # only for its thermal model: B06 at 25 °C
+        s2 = {"route": conn.execute(core.Q_BYPASS, {"target": "SUP-S2"}).fetchall()[0]["path"],
+              "contents": [dict(r) for r in conn.execute(core.Q_CONTENTS, {"unit": "U05"}).fetchall()],
+              "time_to_harm": u05["time_to_harm"]}
         core.restock(conn, "U07", remove=["B17"], add=DRINKS, person="P3", at=SCENE_TIME)
         rec["restocked_12"] = _decide(conn, units, "P3", "U07", 12.0)
         rec["restocked_20"] = _decide(conn, units, "P4", "U07", 20.0)
         core.confirm_removal(conn, "U07", person="P5", at=SCENE_TIME)      # a second person confirms
         rec["confirmed_12"] = _decide(conn, units, "P3", "U07", 12.0)
         rec["confirmed_20"] = _decide(conn, units, "P4", "U07", 20.0)
-        return {"units": units, "recorded": rec, "grid": grid}
+        return {"units": units, "recorded": rec, "grid": grid, "bypass": {**s2, **bypass_scene()}}
     finally:
         conn.close()
         shutil.rmtree(tmp, ignore_errors=True)
@@ -116,6 +131,18 @@ def main() -> int:
     for f in ("relate.js", "relate_bg.wasm", "package.json", "README.md"):
         shutil.copy2(PKG / f, vendor / f)
     shutil.copytree(PKG / "snippets", vendor / "snippets")
+    three = WEB / "vendor" / "three"
+    if three.exists():
+        shutil.rmtree(three)
+    three.mkdir(parents=True)
+    for f in ("build/three.module.js", "build/three.core.js", "LICENSE", "package.json"):
+        shutil.copy2(THREE / f, three / Path(f).name)
+    version = json.loads((THREE / "package.json").read_text(encoding="utf-8"))["version"]
+    (three / "NOTICE.md").write_text(
+        f"three.js, npm package three {version}, build/three.module.js and build/three.core.js copied unmodified.\n"
+        "Licence: MIT, full text in LICENSE next to this file. Source: https://github.com/mrdoob/three.js\n"
+        "Used only to draw the 3D view of the two sites. Not part of ColdGuard's own code.\n"
+        "Rebuild this folder with: python tools/build_web.py\n", encoding="utf-8")
     (vendor / "NOTICE.md").write_text(
         f"Relate WebAssembly build, npm package @relate/relate-wasm {bundle['relate_wasm']}, copied unmodified.\n"
         "Licence: Apache-2.0 (as declared in its package.json). Source: https://github.com/relatedb/relate\n"

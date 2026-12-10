@@ -261,8 +261,9 @@ drive the emulated controllers and one OpenPLC runtime.
   - **Third outside set, the same brief given to Gemini**
     ([EVALUATION.md](docs/EVALUATION.md#third-outside-set-the-same-brief-by-gemini-dec-10)): ColdGuard stopped 4 of
     6 harmful events, as the fixed-range baseline did, but lost EUR 2,340 of stock against its 9,320; 17 of 20
-    sealed predictions right. It found a gap in both ColdGuard and the scoring: repeated short excursions don't add
-    up (see Limits). `python tools/run_outside.py --set outside3`.
+    sealed predictions right. It found a gap in both ColdGuard and the scoring: repeated short excursions didn't add
+    up. Since fixed: excursion time now counts in total, ColdGuard holds that change, and on today's code the set
+    gives 5 of 7 stopped for both, stock lost unchanged (EUR 2,340 against 9,320). `python tools/run_outside.py --set outside3`.
   - **Thermal model vs a real fridge** ([VALIDATION.md](docs/VALIDATION.md)): the blood fridge crosses 8 °C
     inside the range NIST measured for small vaccine refrigerators with their power cut; the supermarket cases
     are our assumptions and not validated.
@@ -389,10 +390,11 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
   it, as the restock scene does; the evaluation runner doesn't.
 - **A lockout can be used against a person.** Five wrong passwords lock an account for 15 minutes, whoever types
   them, so anyone who can reach the gateway's login can keep a manager locked out.
-- **Repeated short excursions don't add up.** C1 and the evaluation's scoring count one continuous excursion
-  against a product's allowance and start again whenever the goods come back inside their limits. A 36-minute
-  defrost interval kept milk above 5 °C for 486 of 724 minutes in stretches of at most 24; C1 allowed it and the
-  scoring counted no harm (third outside set, O2-04).
+- **Excursion time is our reading of the rules.** C1 and the evaluation's scoring count total time outside a
+  product's limits against its allowance (4 h for chilled food, 60 min for red cells); the rules we cite give one
+  period and don't say whether it restarts. C1 also holds a change that adds more than 60 minutes outside the
+  limits in its forecast, a threshold we chose. Until Dec 10 both counted one continuous stretch, and a defrost every
+  36 minutes passed (third outside set, O2-04).
 - **The shared-rack rule (C2) can miss a defrost started a minute earlier.** It reads a rack-mate's defrost
   state from the graph, which the watchdog updates every poll (5 minutes); an allowed defrost doesn't record
   the state itself, so two defrosts on rack-mates requested a minute apart both pass (second outside set, O2-06).
@@ -454,7 +456,10 @@ with the project owner, who directed the scope, made the decisions and reviewed 
 tests, scenario sets and documentation were drafted with it. The evaluation's held-out and adaptive
 scenarios were written by the same AI assistant that wrote the checks, which
 [EVALUATION.md](docs/EVALUATION.md#limits) states as a limit. The outside test set was written by **GPT-6**
-(OpenAI) from a brief we wrote; the brief, its answers and our one correction are in [eval/outside/](eval/outside/). **No AI or LLM runs at runtime.** ColdGuard needs
+(OpenAI) from a brief we wrote; the brief, its answers and our one correction are in [eval/outside/](eval/outside/).
+The second outside set (shared racks and spread changes) was also written by **GPT-6**, in a fresh chat
+([eval/outside2/](eval/outside2/)), and the third by **Gemini 4 Neon** (Google) from the same brief
+([eval/outside3/](eval/outside3/)). **No AI or LLM runs at runtime.** ColdGuard needs
 no API key, and the service in the demand-response scene is a scripted client.
 
 ## License

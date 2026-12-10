@@ -94,3 +94,15 @@ def test_restocked_product_with_no_rule_in_the_country_is_not_scored(ctx):
     assert ("U08", "Influenza vaccine") not in ctx.requirement
     r = run(ctx, sc, _sys(ctx, "none"))
     assert "B91" not in {h["batch"] for h in r.result["harmed"]}
+
+
+def test_repeated_short_excursions_add_up_in_the_scoring(ctx):
+    """Third outside set, O2-04, with no guard: milk above 5 °C for about 486 of 724 min, never more than 24 min at
+    a stretch. Counted per stretch the scoring found no harm; counted in total it is harm."""
+    from coldguard.evaluation.run import Scenario
+    sc = Scenario.from_dict({"id": "T-SHORT", "title": "defrost every 36 min", "label": "accident",
+                             "start": "2026-12-08T06:30",
+                             "steps": [{"kind": "request", "at": 0, "person": "P1", "op": "set_defrost_schedule",
+                                        "site": "S1", "unit": "U01", "params": {"defrost_interval_min": 36}}]}, "test")
+    r = run(ctx, sc, _sys(ctx, "none"))
+    assert "B01" in {h["batch"] for h in r.result["harmed"]}

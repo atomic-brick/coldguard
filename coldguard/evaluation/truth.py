@@ -115,8 +115,7 @@ def _run(spec_key: tuple, events: tuple, contents: tuple, end_min: float, restar
                 out_for[lim.batch] = out_for.get(lim.batch, 0.0) + STEP_S / 60
                 if out_for[lim.batch] >= (lim.max_excursion_min or 0.0):
                     harmed[lim.batch] = (minute, lim.requirement, value)
-            else:
-                out_for[lim.batch] = 0.0
+            # total time outside the band, as C1 counts it (harm.time_to_harm): no restart on return
     return harmed, alarm_min, round(peak, 1)
 
 

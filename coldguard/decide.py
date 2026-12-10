@@ -177,6 +177,9 @@ RESTART_DELAY_MIN = 5     # minimum compressor off time. Our own engineering cho
                           # (the emulated EKC 202 defaults to 0 min, the XR60CX to 1); see docs/SCOPE.md
 FLEET_WINDOW_MIN = 30      # C6: identical changes this close together are one pattern
 FLEET_MIN_TARGETS = 2      # ... at this many other units or sites (so 3 including this one)
+ADDED_OUT_MIN = 60         # C1: more time outside the limits than this, added by a change, needs a person.
+                           # Our own choice, not from a rule
+HORIZON_H = 6              # C1's forecast horizon (harm.time_to_harm's default)
 Q_REV = "MERGE (m:Meta {id: 'graph'}) ON CREATE SET m.rev = 0, m.seq = 0 RETURN m.rev AS rev, m.seq AS seq"
 
 
@@ -523,6 +526,15 @@ def _c1_ruled(conn, d: Decision, p: Proposal, before, after, current: Config | N
                                         f"{r['requirement']} limits in the forecast, and the change makes it warmer "
                                         f"(peak {b.peak_c:.1f} -> {n.peak_c:.1f}°C); a person must decide",
                          [contents_path(r, p.unit) for _, _, r in warmer])
+    # A change that keeps the goods outside their limits much longer than the unit does now, without yet using up
+    # the allowance in this forecast, is for a person: a defrost every 36 min (third outside set, O2-04) put milk
+    # above 5 °C for 239 of 360 min here, against 23 min on its usual schedule.
+    longer = [(n, b, r) for n, b, r in zip(new, base, rows) if n.out_min > b.out_min + ADDED_OUT_MIN]
+    if longer:
+        n, b, r = longer[0]
+        return Check("C1", "AMBER", f"{r['batch']} {r['product']} would be outside {r['requirement']} limits for "
+                                    f"{n.out_min:.0f} min of the {HORIZON_H}-hour forecast, against {b.out_min:.0f} min "
+                                    f"now; a person must decide", [contents_path(r, p.unit) for _, _, r in longer])
     edged = [(n, r) for n, b, r in zip(new, base, rows) if n.leaves_band_min is not None and b.leaves_band_min is None]
     if edged:
         n, r = edged[0]

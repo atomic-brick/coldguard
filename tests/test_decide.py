@@ -230,3 +230,23 @@ def test_a_defrost_change_that_cools_the_defrost_is_still_allowed(conn):
 def test_a_routine_freezer_defrost_with_unchanged_settings_is_still_allowed(conn):
     d = judge(conn, "P2", "start_defrost", "S2", "U06", at=WED_S2, current=cfg("freezer", EKC, -22.0))
     assert d.verdict == "ALLOW", d.headline
+
+
+# ---- repeated short excursions add up (third outside set, O2-04) ------------------------------------------
+TUE = datetime(2026, 12, 8, 6, 30)       # inside S1's window (Tue 06:00-08:00)
+XR = "XR60CX (emulated)"
+
+
+def test_a_defrost_every_36_minutes_is_not_allowed_on_milk(conn):
+    """O2-04: the milk spends most of the forecast above 5 °C in stretches of about 24 min. Counted per stretch it
+    never used up the 240-min allowance and C1 allowed it; counted in total it does."""
+    d = judge(conn, "P1", "set_defrost_schedule", "S1", "U01", {"defrost_interval_min": 36}, at=TUE,
+              current=cfg("chiller", XR, 3.0))
+    assert check(d, "C1").outcome != "GREEN"
+    assert d.verdict in ("HOLD", "BLOCK")
+
+
+def test_the_usual_defrost_schedule_on_milk_is_still_allowed(conn):
+    d = judge(conn, "P1", "set_defrost_schedule", "S1", "U01", {"defrost_interval_min": 360}, at=TUE,
+              current=cfg("chiller", XR, 3.0))
+    assert check(d, "C1").outcome == "GREEN"

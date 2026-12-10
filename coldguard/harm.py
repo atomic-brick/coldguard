@@ -59,6 +59,7 @@ class Harm:
     leaves_band_min: float | None   # first minute the goods leave the harm band
     harm_min: float | None          # first minute the excursion allowance is used up
     peak_c: float                   # warmest goods temperature over the horizon
+    out_min: float = 0.0            # total minutes outside the harm band (up to harm, if it comes)
 
 
 def time_to_harm(kind: str, model: str, current: Config, proposed: dict, limits: list[Limit], *,
@@ -95,9 +96,11 @@ def time_to_harm(kind: str, model: str, current: Config, proposed: dict, limits:
                 out_for[b] += STEP_S / 60
                 if out_for[b] >= allowance[b]:
                     harmed[b] = minute
-            else:
-                out_for[b] = 0.0     # allowance counts one continuous excursion
-    return [Harm(lim.batch, lim.requirement, left[lim.batch], harmed[lim.batch], round(peak, 1)) for lim in limits]
+            # The allowance counts total time outside the band: coming back inside doesn't restart it. The rules
+            # we cite give one period (4 h, 60 min) and none restarts on return (our reading). Before Dec 10 this
+            # counted one continuous excursion, so a defrost every 36 min passed (third outside set, O2-04).
+    return [Harm(lim.batch, lim.requirement, left[lim.batch], harmed[lim.batch], round(peak, 1),
+                 round(out_for[lim.batch], 1)) for lim in limits]
 
 
 def introduced(proposed: Harm, baseline: Harm, margin_c: float = 1.0) -> bool:

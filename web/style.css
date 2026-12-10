@@ -171,3 +171,12 @@ label.switch { flex-direction: row; align-items: center; gap: 6px; font-size: 0.
   padding: 0 20px; text-align: center; color: var(--muted); font-size: 0.92rem; animation: cgpulse 1.6s ease-in-out infinite; }
 @keyframes cgpulse { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .view .loading { animation: none; } }
+/* phones and narrow windows: nothing may widen the page; tables scroll inside their box */
+.stage > * { min-width: 0; }
+#inspect, .inspect .table { max-width: 100%; overflow-x: auto; }
+@media (max-width: 560px) {
+  .view { height: 420px; }
+  .view .pin { font-size: 0.66rem; padding: 1px 5px; }
+  .view .pin small { font-size: 0.6rem; }
+  .bar { gap: 8px; }
+}

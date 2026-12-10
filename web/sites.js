@@ -220,7 +220,7 @@ function buildH1() {
     ctl, gw, stock, fans, lines: { blocked: via, through }, counts: { U07: fridges.U07.im.count, U08: fridges.U08.im.count, U09: fridges.U09.im.count },
     hud: [-3.2, 2.9, -2.9],
     attacked: "U07",
-    pins: { U07: [-3.2, 1.4, -2.42], U08: [-1.3, 1.4, -2.42], U09: [0.6, 1.4, -2.42] },
+    pins: { U07: [-3.2, 1.75, -2.42], U08: [-1.3, 1.25, -2.42], U09: [0.6, 0.75, -2.42] },
     presets: {
       iso: { label: "Whole room", th: 0.785, ph: 0.955, zoom: 1, tgt: [-0.6, 1.0, -0.6] },
       U07: { label: "U07 blood fridge", th: 0.45, ph: 1.15, zoom: 2.6, tgt: [-3.2, 1.3, -2.9] },
@@ -495,7 +495,8 @@ export function createSites(el, { onPick } = {}) {
   function layout() {
     W = el.clientWidth; H = el.clientHeight;
     ren.setSize(W, H);
-    const half = cur.half;
+    const REF = 1.0;                                   // width/height the scenes were framed for
+    const half = cur.half * Math.max(1, REF / (W / H)); // narrower box: zoom out so the room's width still fits
     cam.left = -half * W / H; cam.right = half * W / H; cam.top = half; cam.bottom = -half;
     cam.updateProjectionMatrix();
     const R = W < 560 ? 34 : 54, pr = ren.getPixelRatio();

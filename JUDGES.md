@@ -48,14 +48,24 @@ it. ColdGuard blocks it because of what is *inside* U07.
 python -m coldguard web          # then open http://127.0.0.1:8000/
 ```
 
-The fleet graph loads into Relate's WebAssembly build (`@relate/relate-wasm` 1.5.0) in the tab, in under a
-second, and the setpoint rules run there on the decision core's own Cypher. Buttons replay the attack, the
-ablation and the restock; any person, unit and setpoint can be tried; an "Ask the graph" box runs read queries.
+The same page is live at https://atomic-brick.github.io/coldguard/. The fleet graph loads into Relate's
+WebAssembly build (`@relate/relate-wasm` 1.5.0) in the tab, in under a second, and the setpoint rules run there
+on the decision core's own Cypher.
+
+- **Top: the two attacked sites in 3D** (three.js). Pick the Rennes blood bank or the Leeds supermarket and run
+  its attack with ColdGuard on or off. Rennes is decided live in the tab (BLOCK). Leeds, the 4G-modem bypass,
+  replays the watchdog's REVERT, REVERT, ESCALATE as recorded from the Python core by `tools/build_web.py`, since
+  the watchdog doesn't run in the browser. Under the room, each check's graph path is drawn node by node; click
+  any fridge, rack or label to query the graph live. "What's real here?" lists what is real and what is made up
+  for the site you picked.
+- **Below:** buttons replay the attack, the ablation and the restock; any person, unit and setpoint can be
+  tried; an "Ask the graph" box runs read queries.
+
 `tools/web_parity.mjs` checks the browser's verdicts against the Python core: same verdict, check outcomes, paths
 and allowed range in all 605 cases (every unit, 11 setpoints, 5 people). Not in the browser: the thermal model
 (time to harm is shown as recorded from the Python core), fleet correlation, the gateway and the watchdog.
 `?recorded` shows only the recorded verdicts, which is also what appears if WebAssembly can't start.
-Tested in Chromium (desktop and phone width, light and dark).
+Tested in Chromium (desktop and phone width, light and dark; the 3D view at desktop and phone width).
 
 ## 4. Ask why (about 2 s)
 

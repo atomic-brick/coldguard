@@ -3,6 +3,7 @@
 // WebAssembly) or, where the browser doesn't run that part, from the Python core's recordings in data/bundle.json.
 
 import { decide, query } from "./coldguard.js";
+import { resultTable } from "./table.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -35,7 +36,7 @@ OPTIONAL MATCH (c)-[:IS_MODEL]->(m:ControllerModel)
 OPTIONAL MATCH (u)-[:MONITORED_BY]->(s:Sensor)
 RETURN c.id AS controller, m.name AS model, c.firmware AS firmware, collect(s.id) AS sensors`;
 
-export async function initSites({ bundle, db, ask }) {
+export async function initSites({ bundle, db, ask, changed = () => false, resetGraph = () => {} }) {
   const live = () => db();
   const S = { site: "H1", run: 0 };
   let view = null;
@@ -78,6 +79,7 @@ export async function initSites({ bundle, db, ask }) {
   $("zout").addEventListener("click", () => view?.zoom(0.8));
   views("H1");
   fillPins();
+  document.addEventListener("cg:graph", () => { fillPins(); reset(S.site); });
   reset("H1");
 
   // a pin on every unit the graph says holds something: how much, of what (the graph in this tab, or recorded)
@@ -89,7 +91,7 @@ export async function initSites({ bundle, db, ask }) {
     for (const [site, list] of Object.entries(units)) {
       const data = {};
       for (const u of list) {
-        const rows = live() ? query(live(), bundle.queries.Q_CONTENTS, { unit: u }) : u === "U05" ? bundle.bypass.contents : [];
+        const rows = live() ? query(live(), bundle.queries.Q_CONTENTS, { unit: u }) : bundle.contents?.[u] || [];
         if (!rows.length) continue;
         data[u] = {
           html: rows.map((r) => `<span>${esc(r.qty)} ${esc(r.qty_unit)}</span><small>${esc(SHORT[r.product] || r.product)} · ${u}</small>`).join(""),
@@ -171,7 +173,10 @@ export async function initSites({ bundle, db, ask }) {
 
   // --- the two scenes ----------------------------------------------------------------------------------------
   async function run(site) {
+    const wasChanged = changed();
+    if (wasChanged) resetGraph();          // the 3D attacks are told on the fleet as it was
     reset(site);
+    if (wasChanged) step("The graph in this tab had been changed by the scenes below; it was reset for this attack.");
     const id = S.run, on = $("guard").checked;
     const alive = () => id === S.run;
     if (site === "H1") await rennes(on, alive);
@@ -322,8 +327,7 @@ export async function initSites({ bundle, db, ask }) {
       const cell = (v) => esc(Array.isArray(v) ? v.join(" → ") : v === null ? "" : v);
       const cols = rows.length ? Object.keys(rows[0]).filter((c) => !["source", "tol_c", "max_excursion_min", "leaving_by"].includes(c)) : [];
       box.innerHTML = `<div class="inspect"><p><b>${esc(title)}</b> <span class="muted">(Relate, ${ms} ms)</span></p>` +
-        (rows.length ? `<div class="table"><table><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr>` +
-          rows.map((r) => `<tr>${cols.map((c) => `<td>${cell(r[c])}</td>`).join("")}</tr>`).join("") + "</table></div>"
+        (rows.length ? `<div class="table">${resultTable(rows, cols, cell)}</div>`
           : `<p class="muted">No rows.</p>`) +
         `<button type="button" class="ghost small" id="askit">Run this query below</button></div>`;
       let text = q;

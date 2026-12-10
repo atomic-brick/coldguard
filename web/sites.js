@@ -596,6 +596,11 @@ export function createSites(el, { onPick } = {}) {
   }
 
   let hudText = "", hudTone = "";
+  function paintHud() {
+    if (hud.textContent !== hudText) hud.textContent = hudText;
+    hud.dataset.tone = hudTone;
+    hud.hidden = !hudText;
+  }
   function frame() {
     frameNo++;
     const k = 0.12;
@@ -632,9 +637,7 @@ export function createSites(el, { onPick } = {}) {
       const [x, y] = scr(at);
       b.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
     }
-    if (hud.textContent !== hudText) hud.textContent = hudText;
-    hud.dataset.tone = hudTone;
-    hud.hidden = !hudText;
+    paintHud();
     requestAnimationFrame(frame);
   }
 
@@ -661,7 +664,7 @@ export function createSites(el, { onPick } = {}) {
         s.lines.through.visible = line === "through" || (s.lines.blocked === s.lines.through && line === "blocked");
       }
       if (gw) s.gw.mat.color.setHex(gw === "off" ? 0xb4b2a9 : gw === "block" ? 0x639922 : 0x378add);
-      if (hud !== undefined && s === cur) { hudText = hud; hudTone = tone || ""; }
+      if (hud !== undefined && s === cur) { hudText = hud; hudTone = tone || ""; paintHud(); }
       if (hud !== undefined) s.hudText = hud, s.hudTone = tone || "";
     },
     pins(id, data) { pinData[id] = data; if (sites[id] === cur) drawPins(); },

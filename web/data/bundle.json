@@ -835,6 +835,116 @@
    "findings": []
   }
  },
+ "contents": {
+  "U07": [
+   {
+    "batch": "B17",
+    "product": "Red cell concentrate",
+    "category": "blood_red_cells",
+    "requirement": "edqm_rbc",
+    "min_c": 2.0,
+    "max_c": 6.0,
+    "tol_c": 0.0,
+    "max_excursion_min": 60,
+    "source": "EDQM Guide 22nd ed. \u00a74.2.3: +2 to +6\u00b0C. 60 min from \u00a711.7.2.1, which is about a unit out of controlled storage that is to be returned; applying it to a fridge running warm is our reading",
+    "qty": 42,
+    "qty_unit": "bags",
+    "value_eur": 8400,
+    "leaving_by": null,
+    "country": "FR"
+   }
+  ],
+  "U08": [
+   {
+    "batch": "B18",
+    "product": "Red cell concentrate",
+    "category": "blood_red_cells",
+    "requirement": "edqm_rbc",
+    "min_c": 2.0,
+    "max_c": 6.0,
+    "tol_c": 0.0,
+    "max_excursion_min": 60,
+    "source": "EDQM Guide 22nd ed. \u00a74.2.3: +2 to +6\u00b0C. 60 min from \u00a711.7.2.1, which is about a unit out of controlled storage that is to be returned; applying it to a fridge running warm is our reading",
+    "qty": 36,
+    "qty_unit": "bags",
+    "value_eur": 7200,
+    "leaving_by": null,
+    "country": "FR"
+   }
+  ],
+  "U09": [
+   {
+    "batch": "B19",
+    "product": "Fresh frozen plasma",
+    "category": "blood_plasma",
+    "requirement": "edqm_ffp",
+    "min_c": -80.0,
+    "max_c": -25.0,
+    "tol_c": 7.0,
+    "max_excursion_min": null,
+    "source": "EDQM Guide 22nd ed. \u00a74.2.5 (\u2264 \u221225\u00b0C 36 months, \u221218 to \u221225\u00b0C 3 months)",
+    "qty": 80,
+    "qty_unit": "units",
+    "value_eur": 4800,
+    "leaving_by": null,
+    "country": "FR"
+   }
+  ],
+  "U05": [
+   {
+    "batch": "B06",
+    "product": "Whole milk 1 L",
+    "category": "chilled_food",
+    "requirement": "uk_chill",
+    "min_c": -1.0,
+    "max_c": 8.0,
+    "tol_c": 0.0,
+    "max_excursion_min": 240,
+    "source": "gov.uk, Food hygiene for your business: chilled food at 8\u00b0C or below (a legal requirement in England); up to 4 h out of the fridge",
+    "qty": 350,
+    "qty_unit": "bottles",
+    "value_eur": 420,
+    "leaving_by": null,
+    "country": "GB-ENG"
+   }
+  ],
+  "U10": [
+   {
+    "batch": "B20",
+    "product": "Canned drinks",
+    "category": "beverages",
+    "requirement": "quality_beverages",
+    "min_c": 0.0,
+    "max_c": 25.0,
+    "tol_c": 0.0,
+    "max_excursion_min": null,
+    "source": "Illustrative quality limit for canned drinks (not a regulation)",
+    "qty": 900,
+    "qty_unit": "cans",
+    "value_eur": 540,
+    "leaving_by": null,
+    "country": "GB-ENG"
+   }
+  ],
+  "U06": [
+   {
+    "batch": "B07",
+    "product": "Quick-frozen chips",
+    "category": "frozen_food",
+    "requirement": "uk_quick_frozen",
+    "min_c": -50.0,
+    "max_c": -18.0,
+    "tol_c": 6.0,
+    "max_excursion_min": null,
+    "source": "Quick-frozen Foodstuffs (England) Regulations 2007, Sch. 2: \u221218\u00b0C or colder; retail display cabinets up to \u221212\u00b0C",
+    "qty": 220,
+    "qty_unit": "bags",
+    "value_eur": 1100,
+    "leaving_by": null,
+    "country": "GB-ENG"
+   }
+  ]
+ },
  "bypass": {
   "route": [
    "Internet",

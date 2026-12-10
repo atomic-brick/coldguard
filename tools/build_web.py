@@ -86,6 +86,8 @@ def recorded() -> dict:
                     grid.append({"person": person, "unit": unit, "setpoint_c": sp, "verdict": r["verdict"],
                                  "allowed": r["allowed"], "findings": len(r["findings"]),
                                  "checks": {c["id"]: c["outcome"] for c in r["checks"]}})
+        drawn = {u: [dict(r) for r in conn.execute(core.Q_CONTENTS, {"unit": u}).fetchall()]   # the 3D view's labels
+                 for u in ("U07", "U08", "U09", "U05", "U10", "U06")}                         # when WebAssembly can't run
         u05 = _decide(conn, units, "P2", "U05", 25.0)       # only for its thermal model: B06 at 25 °C
         s2 = {"route": conn.execute(core.Q_BYPASS, {"target": "SUP-S2"}).fetchall()[0]["path"],
               "contents": [dict(r) for r in conn.execute(core.Q_CONTENTS, {"unit": "U05"}).fetchall()],
@@ -96,7 +98,7 @@ def recorded() -> dict:
         core.confirm_removal(conn, "U07", person="P5", at=SCENE_TIME)      # a second person confirms
         rec["confirmed_12"] = _decide(conn, units, "P3", "U07", 12.0)
         rec["confirmed_20"] = _decide(conn, units, "P4", "U07", 20.0)
-        return {"units": units, "recorded": rec, "grid": grid, "bypass": {**s2, **bypass_scene()}}
+        return {"units": units, "recorded": rec, "grid": grid, "contents": drawn, "bypass": {**s2, **bypass_scene()}}
     finally:
         conn.close()
         shutil.rmtree(tmp, ignore_errors=True)

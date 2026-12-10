@@ -1,5 +1,6 @@
 import { decide, query, restock, confirmRemoval } from "./coldguard.js";
 import { initSites } from "./story.js";
+import { resultTable } from "./table.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -42,7 +43,7 @@ async function boot() {
   } catch (e) {
     fallback(e);
   }
-  initSites({ bundle, db: () => db, ask: (q) => {
+  initSites({ bundle, db: () => db, changed: () => restocked > 0, resetGraph: () => scene("reset"), ask: (q) => {
     $("cypher").value = q;
     runQuery();
     $("cypher").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -60,6 +61,7 @@ function load() {
   $("status").textContent = `Relate ${bundle.relate_wasm} (WebAssembly) in this tab: ${n} nodes, ${r} relationships ` +
     `loaded in ${Math.round(performance.now() - t0)} ms. Scene time: Thu 10 Dec 2026, 07:30.`;
   $("versions").textContent = `relate-wasm ${bundle.relate_wasm}.`;
+  graphChanged();
   explore();
 }
 
@@ -98,6 +100,21 @@ function example(key) {
   return bundle.queries.Q_CONTENTS.replaceAll("$unit", "'U07'");
 }
 
+// The scenes below change the graph in this tab; say so wherever its answers show, and let the 3D view refresh.
+const CHANGES = {
+  1: "U07's red cells were reported moved out and 900 canned drinks moved in (not yet confirmed).",
+  2: "U07's red cells were confirmed gone by a second person; U07 now holds 900 canned drinks.",
+};
+function graphChanged() {
+  document.querySelectorAll(".graphnote").forEach((el) => {
+    el.hidden = !restocked;
+    el.innerHTML = restocked ? `<b>The graph in this tab has been changed by the scenes below.</b> ${CHANGES[restocked]}
+      Answers now reflect that. <button type="button" class="ghost small" data-reset>Reset the graph</button>` : "";
+  });
+  document.dispatchEvent(new CustomEvent("cg:graph", { detail: { changed: restocked } }));
+}
+document.addEventListener("click", (e) => { if (e.target.closest("[data-reset]")) scene("reset"); });
+
 function scene(name) {
   if (!db) return;
   if (name === "reset") { load(); $("result").hidden = true; $("timeline").innerHTML = ""; $("timeline").hidden = true; return; }
@@ -108,12 +125,14 @@ function scene(name) {
     try { confirmRemoval(db, bundle, "U07", "H1", "P5", bundle.scene_time); }
     catch (e) { return show(`<p class="status err">${esc(e.message)}</p>`); }
     restocked = 2;
+    graphChanged();
     $("person").value = "P3"; $("sp").value = 12;
     return send("P5, with authority at H1 not through P3, confirms the red cells left. Lab manager P3 sets 12 °C.", LABELS.confirm);
   }
   if (name === "restock" && !restocked) {
     restock(db, bundle, "U07", ["B17"], bundle.restock, bundle.scene_time, "P3");
     restocked = 1;
+    graphChanged();
   }
   if (name !== "restock" && restocked) load();
   send(name === "restock" ? "The inventory says U07's red cells moved out and 900 canned drinks moved in (reported " +
@@ -125,6 +144,7 @@ function send(note, label) {
   if (!db) return;
   const req = { person: $("person").value, unit: $("unit").value, setpoint_c: parseFloat($("sp").value),
                 ablate: $("ablate").checked ? ["contents"] : [] };
+  if (!Number.isFinite(req.setpoint_c)) return show('<p class="status err">Enter a setpoint in °C (a number).</p>');
   let d;
   try { d = decide(db, bundle, req); } catch (e) { return show(`<p class="status err">${esc(e.message)}</p>`); }
   show(render(req, d, recorded(req), note));
@@ -187,8 +207,7 @@ function runQuery() {
     if (!rows.length) { $("table").innerHTML = ""; return; }
     const cols = Object.keys(rows[0]);
     const cell = (v) => esc(Array.isArray(v) ? v.join(" → ") : v === null ? "" : typeof v === "object" ? JSON.stringify(v) : v);
-    $("table").innerHTML = `<table><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr>` +
-      rows.slice(0, 200).map((r) => `<tr>${cols.map((c) => `<td>${cell(r[c])}</td>`).join("")}</tr>`).join("") + "</table>";
+    $("table").innerHTML = resultTable(rows.slice(0, 200), cols, cell);
   } catch (e) {
     $("qinfo").textContent = e.message;
     $("table").innerHTML = "";

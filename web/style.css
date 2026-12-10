@@ -180,3 +180,15 @@ label.switch { flex-direction: row; align-items: center; gap: 6px; font-size: 0.
   .view .pin small { font-size: 0.6rem; }
   .bar { gap: 8px; }
 }
+.graphnote { margin: 8px 0; padding: 8px 12px; border-left: 4px solid var(--amber); border-radius: 6px;
+  background: var(--amber-bg); font-size: 0.88rem; }
+.graphnote button { margin-left: 6px; }
+/* query results: short values on one line, long text wraps at a readable width */
+.table th, .table td { white-space: nowrap; }
+.table td.long { white-space: normal; min-width: 18em; max-width: 30em; }
+.records { display: grid; gap: 10px; }
+.record { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(120px, 40%), 1fr)); gap: 8px 14px; font-size: 0.85rem; }
+.record > div.long { grid-column: 1 / -1; }
+.record dt { color: var(--muted); font-size: 0.74rem; }
+.record dd { margin: 0; overflow-wrap: anywhere; }

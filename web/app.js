@@ -6,6 +6,13 @@ const WRITE = /\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|LOAD|CALL)\b/i;
 
 let db = null, bundle = null, seed = null, restocked = 0;    // 0 none, 1 reported leaving, 2 confirmed
 
+const LABELS = {
+  attack: "Stolen login: P4 sets U07 to 20 °C",
+  ablation: "Same request, graph without contents edges",
+  restock: "Inventory says the red cells left (not yet confirmed): 20 °C",
+  confirm: "P5 confirms they left; lab manager P3 sets 12 °C",
+};
+
 const EXAMPLES = {
   "What does U07 hold?": "Q_CONTENTS",
   "P4's authority path to H1": "authority",
@@ -82,7 +89,7 @@ function example(key) {
 
 function scene(name) {
   if (!db) return;
-  if (name === "reset") { load(); $("result").hidden = true; return; }
+  if (name === "reset") { load(); $("result").hidden = true; $("timeline").innerHTML = ""; $("timeline").hidden = true; return; }
   $("person").value = "P4"; $("unit").value = "U07"; $("sp").value = 20;
   $("ablate").checked = name === "ablation";
   if (name === "confirm") {
@@ -91,7 +98,7 @@ function scene(name) {
     catch (e) { return show(`<p class="status err">${esc(e.message)}</p>`); }
     restocked = 2;
     $("person").value = "P3"; $("sp").value = 12;
-    return send("P5, with authority at H1 not through P3, confirms the red cells left. Lab manager P3 sets 12 °C.");
+    return send("P5, with authority at H1 not through P3, confirms the red cells left. Lab manager P3 sets 12 °C.", LABELS.confirm);
   }
   if (name === "restock" && !restocked) {
     restock(db, bundle, "U07", ["B17"], bundle.restock, bundle.scene_time, "P3");
@@ -99,16 +106,26 @@ function scene(name) {
   }
   if (name !== "restock" && restocked) load();
   send(name === "restock" ? "The inventory says U07's red cells moved out and 900 canned drinks moved in (reported " +
-    "by P3). That would loosen U07's limits, so the red cells keep protecting it until a second person confirms." : null);
+    "by P3). That would loosen U07's limits, so the red cells keep protecting it until a second person confirms." : null,
+    LABELS[name]);
 }
 
-function send(note) {
+function send(note, label) {
   if (!db) return;
   const req = { person: $("person").value, unit: $("unit").value, setpoint_c: parseFloat($("sp").value),
                 ablate: $("ablate").checked ? ["contents"] : [] };
   let d;
   try { d = decide(db, bundle, req); } catch (e) { return show(`<p class="status err">${esc(e.message)}</p>`); }
   show(render(req, d, recorded(req), note));
+  if (label) addStep(label, d);
+}
+
+function addStep(label, d) {
+  const li = document.createElement("li");
+  li.innerHTML = `<span class="verdict v-${d.verdict}">${d.verdict}</span> <b>${esc(label)}</b> ` +
+                 `<span class="muted">${esc(d.headline)}</span>`;
+  $("timeline").append(li);
+  $("timeline").hidden = false;
 }
 
 function recorded(req) {

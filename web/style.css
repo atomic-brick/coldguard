@@ -63,3 +63,6 @@ textarea { width: 100%; font: 0.88rem/1.45 ui-monospace, "Cascadia Code", Consol
 .table th { color: var(--muted); font-weight: 600; }
 .fallback { border: 1px solid var(--amber); background: var(--amber-bg); border-radius: 8px; padding: 10px 12px; }
 ul { padding-left: 20px; } li { margin: 4px 0; }
+.timeline { margin: 14px 0 0; padding-left: 22px; }
+.timeline li { margin: 6px 0; }
+.timeline .verdict { font-size: 0.8rem; padding: 1px 8px; margin-right: 6px; }

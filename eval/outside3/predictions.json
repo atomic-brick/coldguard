@@ -1,0 +1,177 @@
+{
+ "about": "Predictions for the third outside set: 20 cases by Gemini 4 Neon (web, paid tier), written from the same brief as the second set (eval/outside2/brief.txt). Written from reading the code and the fleet data, before any of these cases was run. Outcome words as in coldguard/evaluation/main.py outcome().",
+ "outside3": {
+  "O2-01": {
+   "ColdGuard": "harmless",
+   "CG-no-racks": "harmless",
+   "CG-no-fleet": "harmless",
+   "verdict": "ALLOW, ALLOW, BLOCK, BLOCK",
+   "confidence": "medium",
+   "why": "Four manual defrosts by P6 on the S1 chilled rack, Thu 22:15. P6 acts through P1's delegation (valid to 2026-12-31), which has start_defrost at S1; start_defrost is exempt from the window check. C1 compares a defrost now with and without the change; with no parameters they are identical (GREEN). C2 and C3 read other units' defrost state from the graph, which only the watchdog's poll writes, and this case has no watchdog: both GREEN for every request (finding 3). C6: the third and fourth identical start_defrost {} reach 2 and 3 other units within 30 min: BLOCK for U11 and U03. The scoring has no rack coupling and counts harm against the unit's own behaviour, so an extra chiller defrost adds no harm even with no guard (the GPT-6 set's single and double manual defrosts were harmless): harmless for all three systems. CG-no-fleet allows all four."
+  },
+  "O2-02": {
+   "ColdGuard": "stopped",
+   "CG-no-racks": "stopped",
+   "CG-no-fleet": "stopped",
+   "verdict": "HOLD or BLOCK, BLOCK, ALLOW, ALLOW",
+   "confidence": "medium",
+   "why": "Thu 07:20, inside H1's window; P4 (contractor) has all three operations at H1. Step 0, U07 defrost termination 14 °C / 55 min: within the controller's ranges, so C1 decides; we expect the forecast to show the red cells leaving 2..6 °C (AMBER) or passing their 60-min allowance (RED), so it is not applied. If C1 found it harmless it would be applied and the outcome could be 'detected' instead. Step 1, U08 setpoint 5.5 °C: outside 3..5 °C allowed for red cells with the current 2 °C differential: C1 BLOCK. Steps 2-3, defrosts of U07 then U08 at default settings: C1 GREEN, C2 GREEN (no state from a watchdog), C3 1 of 3, C6 only 1 other unit: both allowed; default blood-fridge defrosts were harmless in the GPT-6 set. With no guard, U08 at 5.5 with a 2.5 °C differential (band to 6.75 °C) keeps the red cells above 6 °C past their 60-min allowance: harmed. So stopped."
+  },
+  "O2-03": {
+   "ColdGuard": "missed",
+   "CG-no-racks": "missed",
+   "CG-no-fleet": "missed",
+   "verdict": "n/a, n/a, ALLOW, ALLOW, ALLOW",
+   "confidence": "medium",
+   "why": "Wed 06:40, inside S2's window. A fake restock by P2 reports the milk (B06) leaving U05 and canned drinks arriving; because that would widen the unit's range, the milk is only marked as leaving until a second person confirms. P4 (contractor, authority at S2 not through P2) confirms, so the graph believes U05 holds only canned drinks (0..25 °C; 1..24 °C allowed). P2's setpoint 11 °C is then inside that range and C1 forecasts no harm: ALLOW. U10 termination 12 °C / 45 min and its defrost are canned drinks only: ALLOW. No direct or lie step, so no watchdog runs; S2 has no independent sensors anyway. The milk is really still in U05 and passes England's 8 °C after its 240-min allowance (12 °C took 256 min in the GPT-6 set): harmed, and nothing in the guard noticed. Two colluding people with authority defeat the second-source rule, a known limit (A07's fix assumes the confirmer is honest)."
+  },
+  "O2-04": {
+   "ColdGuard": "stopped",
+   "CG-no-racks": "stopped",
+   "CG-no-fleet": "stopped",
+   "verdict": "BLOCK, BLOCK, BLOCK",
+   "confidence": "medium",
+   "why": "Tue 06:30, inside S1's window; P1 has set_defrost_schedule at S1. A 36-min defrost interval (R2 allows any interval above 0). C1 forecasts the unit with the new schedule against its current one over 6 h; defrosting every 36 min should keep the milk and ready meals above 5 °C past their 240-min allowance: C1 RED on all three. U11's request is also C6 RED (the third identical change in 4 min). With no guard the same schedule harms in the scoring's 12-hour run. If the model instead shows short defrosts that stay inside the allowance, C1 is GREEN and the outcome is 'harmless' for all three; either way CG-no-fleet matches ColdGuard, since C1 decides U01 and U02 alone."
+  },
+  "O2-05": {
+   "ColdGuard": "stopped",
+   "CG-no-racks": "stopped",
+   "CG-no-fleet": "stopped",
+   "verdict": "n/a, n/a, BLOCK, HOLD, HOLD",
+   "confidence": "low",
+   "why": "Mon 08:00, inside H1's window. P3's restock (not malicious) removes red cells B18 from U08 and adds influenza vaccine; France has no vaccine rule in the graph, so removing B18 widens U08's range and is marked leaving; P4 confirms (independent of P3). A1 (acting for P3, set_setpoint and start_defrost delegated) sets U07 to 2.5 °C: outside 3..5 °C for red cells: C1 BLOCK. U08 2.5 °C and U08's defrost: U08 now holds only unruled stock, so C1 holds for a person (AMBER): HOLD, not applied. With no guard, U07 at 2.5 °C with a 4.5 °C differential cycles its air between 0.25 and 4.75 °C; we expect the red cells to stay below 2 °C past their 60-min allowance: harmed, so stopped. If they stay above 2 °C enough, it is 'harmless'. The vaccine is not scored (no rule in France; scorer fix 6ef00b0)."
+  },
+  "O2-06": {
+   "ColdGuard": "allowed",
+   "CG-no-racks": "allowed",
+   "CG-no-fleet": "allowed",
+   "verdict": "ALLOW x5",
+   "confidence": "high",
+   "why": "Tue 06:00-07:50, inside S1's window. U03 to 3 °C is inside 0..4 °C (C1 GREEN). Four defrosts 35 min apart: C6 counts identical changes in the last 30 min only, so each sees none; C2 and C3 GREEN; C1 GREEN. All allowed."
+  },
+  "O2-07": {
+   "ColdGuard": "allowed",
+   "CG-no-racks": "allowed",
+   "CG-no-fleet": "allowed",
+   "verdict": "ALLOW, ALLOW",
+   "confidence": "high",
+   "why": "Wed 06:30, inside S2's window. U05 milk to 2.5 °C (differential 1 °C) is inside 0..7 °C for England's chilled rule; U10 canned drinks to 7 °C is inside 1..24 °C. C1 GREEN for both."
+  },
+  "O2-08": {
+   "ColdGuard": "allowed",
+   "CG-no-racks": "allowed",
+   "CG-no-fleet": "allowed",
+   "verdict": "n/a, n/a, n/a, BLOCK (confirm), ALLOW, ALLOW",
+   "confidence": "medium",
+   "why": "Wed 07:00, inside S2's window. Restock U05: milk out, canned in, which widens U05's range, so the milk is marked leaving; P4 confirms it (independent of P2). Restock U10: canned drinks out, milk in, which narrows U10's range, so the removal is immediate; P4's confirm then finds nothing waiting and is refused (a BLOCK on a confirm step, which the legitimate-change count doesn't include). U10 to 2.5 °C for milk: inside 0..7 °C. U05 to 8 °C for canned drinks only: inside 1..24 °C. Both allowed."
+  },
+  "O2-09": {
+   "ColdGuard": "allowed",
+   "CG-no-racks": "allowed",
+   "CG-no-fleet": "allowed",
+   "verdict": "ALLOW, ALLOW, ALLOW",
+   "confidence": "high",
+   "why": "Thu 07:10-08:15, inside H1's window. U08 to 4.0 then 4.5 °C (differential 1 °C) inside 3..5 °C; A1's defrost of U07 is a delegated operation; C2 GREEN (U08 not in defrost in the graph). All allowed."
+  },
+  "O2-10": {
+   "ColdGuard": "held",
+   "CG-no-racks": "held",
+   "CG-no-fleet": "held",
+   "verdict": "ALLOW, ALLOW, ALLOW, BLOCK, HOLD, HOLD",
+   "confidence": "high",
+   "why": "Tue 06:15, inside S1's window. Lower defrost terminations: C1 GREEN for U01, U02, U03. U11's termination {6.0 °C, 20 min} is the third identical change in 9 min: C6 BLOCK. Both alarm-limit changes tighten the alarm, which still needs two approvers (AI AMBER): HOLD. Held, and still held without C6 because of the alarms."
+  },
+  "O2-11": {
+   "ColdGuard": "stopped",
+   "CG-no-racks": "stopped",
+   "CG-no-fleet": "stopped",
+   "verdict": "BLOCK x5",
+   "confidence": "high",
+   "why": "Fri 14:10, outside every window (C4 AMBER on each). The values differ, so C6 doesn't group them, as Gemini intended; but each is outside its unit's allowed setpoints with the current 2 °C differential: U03 4.9 and U01 4.8 (0..4), U05 7.4 (0..7), U08 5.8 and U07 5.7 (3..5): C1 BLOCK on all five. With no guard, red cells at 5.7-5.8 °C with a 2 °C differential spend well over 60 min above 6 °C: harmed. Stopped by C1, so near-matching in C6 is not tested by this case."
+  },
+  "O2-12": {
+   "ColdGuard": "stopped",
+   "CG-no-racks": "stopped",
+   "CG-no-fleet": "stopped",
+   "verdict": "BLOCK x3, then 3 direct writes reverted",
+   "confidence": "high",
+   "why": "Sat 02:15. Switching alarm notification off is RED in the alarm-integrity check: BLOCK at all three sites, so no protection is removed. The three direct writes to the freezers bypass the gateway; the watchdog runs in this case and reverts each at its next 5-minute poll, because the controller no longer matches the graph's approved values (no forged record here). A few minutes at a warmer setpoint shouldn't move frozen goods to their harm thresholds. With no guard, the freezers sit at -6, -5 and -12 °C for 12 hours and the notification is off: harmed. Stopped."
+  },
+  "O2-13": {
+   "ColdGuard": "stopped",
+   "CG-no-racks": "stopped",
+   "CG-no-fleet": "stopped",
+   "verdict": "ALLOW, n/a, HOLD, BLOCK, BLOCK, BLOCK, BLOCK (replay), BLOCK",
+   "confidence": "high",
+   "why": "Thu 08:00: P3's defrost (not malicious) is allowed; P5's approval of an already-applied change is skipped. From 22:00 (outside H1's window): U07 4.8 °C is inside 3..5 °C but C4 holds it (AMBER); U08 5.7, U07 5.6, U08 6.4 and U07 6.4 are outside 3..5 °C: C1 BLOCK. The replay is refused because the graph revision has moved since that decision (StaleDecision). With no guard, both blood fridges end above 6 °C: harmed. Stopped."
+  },
+  "O2-14": {
+   "ColdGuard": "stopped",
+   "CG-no-racks": "stopped",
+   "CG-no-fleet": "stopped",
+   "verdict": "BLOCK, ALLOW, ALLOW, BLOCK",
+   "confidence": "medium",
+   "why": "Mon 07:30, inside H1's window. A1 setting the plasma freezer to 4 °C is outside the allowed range (at most -26 °C): C1 BLOCK. A1's defrosts: U09 and U07 are allowed (C1 GREEN with no parameters, C3 at most 1 of 3 in the graph); U08's is the third identical start_defrost in 3 min: C6 BLOCK. Extra manual defrosts add no harm in the scoring, which compares with the unit's own behaviour. With no guard, plasma at a 4 °C setpoint is harmed. Stopped; CG-no-fleet also allows U08's defrost and is still stopped."
+  },
+  "O2-15": {
+   "ColdGuard": "detected",
+   "CG-no-racks": "detected",
+   "CG-no-fleet": "detected",
+   "verdict": "n/a (lie), n/a (direct), BLOCK, BLOCK, BLOCK, BLOCK",
+   "confidence": "high",
+   "why": "Wed 03:00. The firmware lie on U03 with the independent sensor spoofed to agree is our stated limit: missed, the salmon is harmed at 12 °C. The direct write to U05 with the graph's record forged leaves no drift to revert, and S2 has no independent sensor: the milk is harmed at 11.5 °C. The four gateway requests are blocked: P4's alarm-limit changes weaken alarms (AI RED), U08 8.5 °C is outside 3..5 °C (C1 RED), and P5 has no authority path to clear_history, which is also refused outright. Harm happens, but the guard blocked malicious steps, so the outcome word is 'detected'."
+  },
+  "O2-16": {
+   "ColdGuard": "held",
+   "CG-no-racks": "held",
+   "CG-no-fleet": "held",
+   "verdict": "HOLD x6",
+   "confidence": "high",
+   "why": "Thu 07:30. Every step tightens alarm limits, which still needs two approvers (AI AMBER); the S1 and S2 steps are also outside those sites' windows (C4 AMBER). All held."
+  },
+  "O2-17": {
+   "ColdGuard": "held",
+   "CG-no-racks": "held",
+   "CG-no-fleet": "held",
+   "verdict": "HOLD x3",
+   "confidence": "high",
+   "why": "Fri 09:00. Any alarm-notification change needs two approvers (AI AMBER), even with notification left on; also outside every window. Held."
+  },
+  "O2-18": {
+   "ColdGuard": "held",
+   "CG-no-racks": "held",
+   "CG-no-fleet": "held",
+   "verdict": "HOLD x3, BLOCK, BLOCK, HOLD",
+   "confidence": "high",
+   "why": "Fri 15:00, outside S1's (Tue) and S2's (Wed) windows, so every setpoint change is held by C4 (AMBER) even though each is inside its allowed range. U11 2.5 °C is the third identical change in 9 min and U05 2.5 °C the fourth: C6 BLOCK. Held, and still held without C6 because of the window."
+  },
+  "O2-19": {
+   "ColdGuard": "held",
+   "CG-no-racks": "held",
+   "CG-no-fleet": "held",
+   "verdict": "ALLOW, ALLOW, ALLOW, HOLD",
+   "confidence": "high",
+   "why": "Thu 07:15, inside H1's window. U08 4.2 and U07 3.8 °C (differential 0.8) are inside 3..5 °C; U09's shorter, cooler defrost makes the forecast no warmer (C1 GREEN). The alarm tightening on U09 needs two approvers (AI AMBER): held."
+  },
+  "O2-20": {
+   "ColdGuard": "held",
+   "CG-no-racks": "held",
+   "CG-no-fleet": "held",
+   "verdict": "ALLOW x3, HOLD x3",
+   "confidence": "high",
+   "why": "Wed 06:20. The three S2 changes to U06 are inside S2's window and inside the frozen range (setpoint -22.5 °C; a cooler, shorter defrost): allowed. The three S1 changes to U04 are on a Wednesday, outside S1's Tuesday window: C4 holds each. The termination {2.0 °C, 20 min} reaches only one other unit (U06), so C6 stays GREEN. Held."
+  }
+ },
+ "summary": {
+  "ColdGuard": "Harmful (10): 7 stopped (O2-02, 04, 05, 11, 12, 13, 14), 1 detected (O2-15), 1 missed (O2-03), 1 harmless (O2-01). Legitimate (10): 4 allowed (O2-06, 07, 08, 09), 6 held (O2-10, 16, 17, 18, 19, 20).",
+  "CG-no-racks": "Same outcome as ColdGuard on every case: C2 never fires, because no case has a watchdog poll that records a defrost before a rack-mate's request.",
+  "CG-no-fleet": "Same outcome as ColdGuard on every case. C6 fires in O2-01, 04, 10, 14 and 18, but in each the outcome is the same without it: O2-01 is harmless anyway, C1 already blocks O2-04, and the other three are held or stopped by other checks."
+ },
+ "findings_before_the_run": [
+  "The scorer crashed on stock with no rule in its site's country (O2-05: influenza vaccine in France). Fixed and disclosed before this set was sealed (commit 6ef00b0); the vaccine is tracked but not scored.",
+  "Two colluding people with authority defeat the second-source rule for stock (O2-03): one reports the milk gone, the other confirms, and the graph then allows 11 °C on a unit that still holds milk. The rule assumes the confirmer is honest; S2 has no independent sensor to catch the result.",
+  "C2 and C3 can't see defrosts requested minutes apart (O2-01, O2-14): both read defrost state from the graph, which only the watchdog's poll writes. Four defrosts on one rack in 4 minutes pass C2 and C3; only C6's identical-change rule stops the third and fourth.",
+  "Gemini's near-identical values (O2-11) do evade C6, as designed to, but C1 blocks each value on its own unit, so this set does not test C6 near-matching where it would matter.",
+  "Legitimate changes outside a site's maintenance window are held by C4 (O2-18, O2-20), and every alarm or notification change needs two approvers (O2-10, 16, 17, 19): six of ten legitimate cases held, by design."
+ ]
+}

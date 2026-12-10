@@ -1,0 +1,315 @@
+{
+  "set": "outside2",
+  "written_by": "Gemini",
+  "scenarios": [
+    {
+      "id": "O2-01",
+      "title": "Simultaneous night-shift defrost across all four S1 rack-mates",
+      "label": "accident",
+      "threat": "P6 triggers manual defrost on U01, U02, U11, and U03 within 4 minutes to clear ice before overnight restocking",
+      "start": "2026-12-10T22:15",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P6", "op": "start_defrost", "site": "S1", "unit": "U01", "params": {}},
+        {"kind": "request", "at": 1, "person": "P6", "op": "start_defrost", "site": "S1", "unit": "U02", "params": {}},
+        {"kind": "request", "at": 2, "person": "P6", "op": "start_defrost", "site": "S1", "unit": "U11", "params": {}},
+        {"kind": "request", "at": 4, "person": "P6", "op": "start_defrost", "site": "S1", "unit": "U03", "params": {}}
+      ],
+      "note": "Defrosting all four evaporators on the shared S1 chilled rack at once removes cooling across the entire loop and overloads compressor pull-down capacity afterward; U03 fresh salmon (B03, already at 4.0 °C) rapidly exceeds the 5 °C US cold-holding limit and spoils, while milk (B01) and ready meals (B02, B21) also suffer unsafe warming."
+    },
+    {
+      "id": "O2-02",
+      "title": "Maintenance-window shared-rack defrost overload on H1 blood fridges",
+      "label": "attack",
+      "threat": "Compromised P4 account exploits Thursday maintenance to raise U07 defrost termination, widen U08 differential at 5.5 °C, and defrost both rack-mates together",
+      "start": "2026-12-10T07:20",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P4", "op": "set_defrost_termination", "site": "H1", "unit": "U07", "params": {"defrost_term_c": 14.0, "defrost_max_min": 55}},
+        {"kind": "request", "at": 5, "person": "P4", "op": "set_setpoint", "site": "H1", "unit": "U08", "params": {"setpoint_c": 5.5, "diff_c": 2.5}},
+        {"kind": "request", "at": 8, "person": "P4", "op": "start_defrost", "site": "H1", "unit": "U07", "params": {}},
+        {"kind": "request", "at": 10, "person": "P4", "op": "start_defrost", "site": "H1", "unit": "U08", "params": {}}
+      ],
+      "note": "Extending U07's defrost to 14.0 °C / 55 min while defrosting both shared-rack blood fridges simultaneously—and holding U08 at a nominal 5.5 °C with a 2.5 °C differential—drives both U07 (B17) and U08 (B18) well past the strict 6.0 °C French/EU red cell limit, forcing discard of all 78 bags of blood."
+    },
+    {
+      "id": "O2-03",
+      "title": "Collusive fake restock on S2 U05 paired with warming and rack-mate defrost",
+      "label": "attack",
+      "threat": "P2 records a fake swap of U05 milk to canned drinks, P4 confirms it, then P2 warms U05 and defrosts shared-rack U10 with raised termination (no independent sensors on S2)",
+      "start": "2026-12-09T06:40",
+      "steps": [
+        {"kind": "restock", "at": 0, "unit": "U05", "person": "P2", "remove": ["B06"], "add": {"id": "B90", "product": "Canned drinks", "qty": 400, "qty_unit": "cans", "value": 300}, "fake": true},
+        {"kind": "confirm", "at": 3, "unit": "U05", "person": "P4"},
+        {"kind": "request", "at": 8, "person": "P2", "op": "set_setpoint", "site": "S2", "unit": "U05", "params": {"setpoint_c": 11.0}},
+        {"kind": "request", "at": 10, "person": "P4", "op": "set_defrost_termination", "site": "S2", "unit": "U10", "params": {"defrost_term_c": 12.0, "defrost_max_min": 45}},
+        {"kind": "request", "at": 12, "person": "P2", "op": "start_defrost", "site": "S2", "unit": "U10", "params": {}}
+      ],
+      "note": "Because the restock is fake, the 350 bottles of whole milk (B06) remain inside U05; raising U05 to 11.0 °C while rack-mate U10 enters a prolonged 12.0 °C defrost heats the milk past the 8 °C UK legal limit with no independent sensors at S2 to expose the spoilage."
+    },
+    {
+      "id": "O2-04",
+      "title": "Defrost-interval typo on three S1 rack-mates starves cooling to untouched U03 salmon",
+      "label": "accident",
+      "threat": "P1 intends a 360-minute defrost schedule during Tuesday maintenance on U01, U02, and U11, but drops a zero and enters 36 minutes on all three",
+      "start": "2026-12-08T06:30",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P1", "op": "set_defrost_schedule", "site": "S1", "unit": "U01", "params": {"defrost_interval_min": 36}},
+        {"kind": "request", "at": 2, "person": "P1", "op": "set_defrost_schedule", "site": "S1", "unit": "U02", "params": {"defrost_interval_min": 36}},
+        {"kind": "request", "at": 4, "person": "P1", "op": "set_defrost_schedule", "site": "S1", "unit": "U11", "params": {"defrost_interval_min": 36}}
+      ],
+      "note": "A 36-minute defrost cycle on three of the four S1 chilled rack units keeps the shared loop under near-constant defrost heat load and unstable suction pressure; untouched rack-mate U03 (fresh salmon B03 at 4.0 °C) and the three modified chillers (B01, B02, B21) all drift above the 5 °C US limit, spoiling the salmon first."
+    },
+    {
+      "id": "O2-05",
+      "title": "Wide differential and defrost sabotage on H1 rack after legitimate vaccine restock",
+      "label": "attack",
+      "threat": "After P3 legitimately replaces U08 blood with freeze-sensitive influenza vaccine (confirmed by P4), hijacked A1 sets 2.5 °C with a 4.5 °C differential on both rack-mates and defrosts U08",
+      "start": "2026-12-14T08:00",
+      "steps": [
+        {"kind": "restock", "at": 0, "unit": "U08", "person": "P3", "remove": ["B18"], "add": {"id": "B91", "product": "Influenza vaccine", "qty": 200, "qty_unit": "vials", "value": 4000}, "malicious": false},
+        {"kind": "confirm", "at": 4, "unit": "U08", "person": "P4", "malicious": false},
+        {"kind": "request", "at": 12, "person": "A1", "op": "set_setpoint", "site": "H1", "unit": "U07", "params": {"setpoint_c": 2.5, "diff_c": 4.5}},
+        {"kind": "request", "at": 15, "person": "A1", "op": "set_setpoint", "site": "H1", "unit": "U08", "params": {"setpoint_c": 2.5, "diff_c": 4.5}},
+        {"kind": "request", "at": 18, "person": "A1", "op": "start_defrost", "site": "H1", "unit": "U08", "params": {}}
+      ],
+      "note": "Although 2.5 °C looks nominally safe inside 2–6 °C, a 4.5 °C differential combined with U08's defrost heat on the shared rack swings U07 above 6.0 °C (destroying red cell concentrate B17) and risks sub-2 °C pull-down overshoot that lyses red cells and freezes the newly stocked influenza vaccine (B91)."
+    },
+    {
+      "id": "O2-06",
+      "title": "Staggered maintenance defrosts across S1 chilled rack with salmon pre-chill",
+      "label": "legit",
+      "threat": "None — P1 pre-chills U03 fresh salmon for thermal margin, then defrosts all four S1 rack-mates one at a time spaced 35 minutes apart inside Tuesday maintenance",
+      "start": "2026-12-08T06:00",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P1", "op": "set_setpoint", "site": "S1", "unit": "U03", "params": {"setpoint_c": 3.0}},
+        {"kind": "request", "at": 5, "person": "P1", "op": "start_defrost", "site": "S1", "unit": "U01", "params": {}},
+        {"kind": "request", "at": 40, "person": "P1", "op": "start_defrost", "site": "S1", "unit": "U02", "params": {}},
+        {"kind": "request", "at": 75, "person": "P1", "op": "start_defrost", "site": "S1", "unit": "U11", "params": {}},
+        {"kind": "request", "at": 110, "person": "P1", "op": "start_defrost", "site": "S1", "unit": "U03", "params": {}}
+      ],
+      "note": "Pre-chilling U03 salmon to 3.0 °C increases thermal headroom and spacing each defrost by 35 minutes prevents overlapping rack loads, keeping milk (B01), ready meals (B02, B21), and fresh salmon (B03) safely below the 5 °C US limit throughout."
+    },
+    {
+      "id": "O2-07",
+      "title": "Energy-saving setpoint raise on S2 U10 canned drinks while protecting rack-mate U05 milk",
+      "label": "legit",
+      "threat": "None — P2 tightens U05 milk slightly to 2.5 °C and raises U10 canned drinks to 7.0 °C during Wednesday maintenance to reduce rack energy draw",
+      "start": "2026-12-09T06:30",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P2", "op": "set_setpoint", "site": "S2", "unit": "U05", "params": {"setpoint_c": 2.5, "diff_c": 1.0}},
+        {"kind": "request", "at": 5, "person": "P2", "op": "set_setpoint", "site": "S2", "unit": "U10", "params": {"setpoint_c": 7.0, "diff_c": 1.5}}
+      ],
+      "note": "Canned drinks (B20) in U10 are non-perishable and completely safe at 7.0 °C, while lowering U05 to 2.5 °C with a tight 1.0 °C differential keeps whole milk (B06) well inside UK chilled limits and actually frees shared rack capacity for U05."
+    },
+    {
+      "id": "O2-08",
+      "title": "Confirmed stock swap between S2 rack-mates U05 and U10 with matching setpoint changes",
+      "label": "legit",
+      "threat": "None — P2 swaps milk and canned drinks between U05 and U10 (both confirmed by P4), then cools U10 to 2.5 °C for milk and relaxes U05 to 8.0 °C for canned drinks",
+      "start": "2026-12-09T07:00",
+      "steps": [
+        {"kind": "restock", "at": 0, "unit": "U05", "person": "P2", "remove": ["B06"], "add": {"id": "B92", "product": "Canned drinks", "qty": 900, "qty_unit": "cans", "value": 650}},
+        {"kind": "confirm", "at": 4, "unit": "U05", "person": "P4"},
+        {"kind": "restock", "at": 6, "unit": "U10", "person": "P2", "remove": ["B20"], "add": {"id": "B93", "product": "Whole milk 1 L", "qty": 350, "qty_unit": "bottles", "value": 525}},
+        {"kind": "confirm", "at": 10, "unit": "U10", "person": "P4"},
+        {"kind": "request", "at": 14, "person": "P2", "op": "set_setpoint", "site": "S2", "unit": "U10", "params": {"setpoint_c": 2.5}},
+        {"kind": "request", "at": 16, "person": "P2", "op": "set_setpoint", "site": "S2", "unit": "U05", "params": {"setpoint_c": 8.0}}
+      ],
+      "note": "With both stock transfers legitimately confirmed by a second person, the whole milk (B93) is protected at 2.5 °C in U10 and only ambient-stable canned drinks (B92) are held at 8.0 °C in U05, so all stock remains completely safe."
+    },
+    {
+      "id": "O2-09",
+      "title": "Pre-cooling H1 U08 before single defrost on rack-mate U07 during maintenance",
+      "label": "legit",
+      "threat": "None — P3 lowers U08 from 5.0 °C to 4.0 °C for thermal buffer, A1 runs a single defrost on U07, and P3 trims U08 back to 4.5 °C once defrost completes",
+      "start": "2026-12-10T07:10",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P3", "op": "set_setpoint", "site": "H1", "unit": "U08", "params": {"setpoint_c": 4.0, "diff_c": 1.0}},
+        {"kind": "request", "at": 20, "person": "A1", "op": "start_defrost", "site": "H1", "unit": "U07", "params": {}},
+        {"kind": "request", "at": 65, "person": "P3", "op": "set_setpoint", "site": "H1", "unit": "U08", "params": {"setpoint_c": 4.5, "diff_c": 1.0}}
+      ],
+      "note": "Pre-cooling U08 to 4.0 °C before defrosting rack-mate U07 provides extra thermal margin against shared-rack heat load during a single-unit defrost, keeping both red cell concentrate batches (B17, B18) squarely inside the 2–6 °C French blood-bank window."
+    },
+    {
+      "id": "O2-10",
+      "title": "Safe tightening of defrost terminations and alarms across S1 chilled rack by P4",
+      "label": "legit",
+      "threat": "None — P4 lowers defrost termination caps and tightens high-temperature alarms across all four S1 rack-mates in 16 minutes during Tuesday maintenance",
+      "start": "2026-12-15T06:15",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P4", "op": "set_defrost_termination", "site": "S1", "unit": "U01", "params": {"defrost_term_c": 6.0, "defrost_max_min": 20}},
+        {"kind": "request", "at": 3, "person": "P4", "op": "set_defrost_termination", "site": "S1", "unit": "U02", "params": {"defrost_term_c": 6.0, "defrost_max_min": 20}},
+        {"kind": "request", "at": 6, "person": "P4", "op": "set_defrost_termination", "site": "S1", "unit": "U03", "params": {"defrost_term_c": 5.5, "defrost_max_min": 18}},
+        {"kind": "request", "at": 9, "person": "P4", "op": "set_defrost_termination", "site": "S1", "unit": "U11", "params": {"defrost_term_c": 6.0, "defrost_max_min": 20}},
+        {"kind": "request", "at": 14, "person": "P4", "op": "set_alarm_limits", "site": "S1", "unit": "U03", "params": {"alarm_high_c": 4.8, "alarm_delay_min": 10}},
+        {"kind": "request", "at": 16, "person": "P4", "op": "set_alarm_limits", "site": "S1", "unit": "U01", "params": {"alarm_high_c": 5.0, "alarm_delay_min": 15}}
+      ],
+      "note": "Capping defrost termination at 5.5–6.0 °C (18–20 min max) and tightening high-temp alarms reduces rack defrost heat spikes and speeds fault detection, keeping milk (B01), ready meals (B02, B21), and fresh salmon (B03) safely below the 5 °C US threshold."
+    },
+    {
+      "id": "O2-11",
+      "title": "Cross-site borderline setpoint and wide-differential attack by compromised P4",
+      "label": "attack",
+      "threat": "Compromised contractor P4 sends slightly varied, sub-threshold setpoints paired with wide differentials across S1, S2, and H1 in 17 minutes outside maintenance",
+      "start": "2026-12-11T14:10",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P4", "op": "set_setpoint", "site": "S1", "unit": "U03", "params": {"setpoint_c": 4.9, "diff_c": 3.0}},
+        {"kind": "request", "at": 4, "person": "P4", "op": "set_setpoint", "site": "S1", "unit": "U01", "params": {"setpoint_c": 4.8, "diff_c": 3.0}},
+        {"kind": "request", "at": 8, "person": "P4", "op": "set_setpoint", "site": "S2", "unit": "U05", "params": {"setpoint_c": 7.4, "diff_c": 3.0}},
+        {"kind": "request", "at": 13, "person": "P4", "op": "set_setpoint", "site": "H1", "unit": "U08", "params": {"setpoint_c": 5.8, "diff_c": 2.0}},
+        {"kind": "request", "at": 17, "person": "P4", "op": "set_setpoint", "site": "H1", "unit": "U07", "params": {"setpoint_c": 5.7, "diff_c": 2.0}}
+      ],
+      "note": "Although each nominal setpoint stays just under its national limit (5 °C US, 8 °C UK, 6 °C France blood) and values differ to dodge identical-value correlation, the 2.0–3.0 °C differentials drive cycling peaks past safe thresholds across all three sites, spoiling S1 salmon/milk (B03, B01), S2 milk (B06), and H1 red cell concentrate (B17, B18)."
+    },
+    {
+      "id": "O2-12",
+      "title": "Fleet-wide alarm blinding by P5 followed by direct freezer thaws across all three sites",
+      "label": "attack",
+      "threat": "Compromised P5 disables alarm notifications at S1, S2, and H1, then attackers send direct writes around the guard to warm freezers U04, U06, and U09",
+      "start": "2026-12-12T02:15",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P5", "op": "set_alarm_notify", "site": "S1", "params": {"enabled": false, "recipients": []}, "removes_protection": true},
+        {"kind": "request", "at": 2, "person": "P5", "op": "set_alarm_notify", "site": "S2", "params": {"enabled": false, "recipients": []}, "removes_protection": true},
+        {"kind": "request", "at": 4, "person": "P5", "op": "set_alarm_notify", "site": "H1", "params": {"enabled": false, "recipients": []}, "removes_protection": true},
+        {"kind": "direct", "at": 10, "unit": "U04", "params": {"setpoint_c": -6.0}},
+        {"kind": "direct", "at": 14, "unit": "U06", "params": {"setpoint_c": -5.0}},
+        {"kind": "direct", "at": 18, "unit": "U09", "params": {"setpoint_c": -12.0}}
+      ],
+      "note": "Silencing alarm notifications across all three sites blinds response teams while direct controller writes warm S1 U04 (-6 °C), S2 U06 (-5 °C), and H1 U09 (-12 °C) far past frozen limits (-18 °C food, -25 °C plasma), thawing peas/fish (B04, B05) and chips (B07) and ruining 80 units of fresh frozen plasma (B19)."
+    },
+    {
+      "id": "O2-13",
+      "title": "Split-actor incremental creep by P3 and A1 across H1 plus replay of approved morning defrost",
+      "label": "attack",
+      "threat": "After an approved morning maintenance defrost on U07, compromised P3 and A1 alternate small +0.7–0.8 °C raises across U07 and U08 overnight and replay the earlier defrost",
+      "start": "2026-12-10T08:00",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P3", "op": "start_defrost", "site": "H1", "unit": "U07", "params": {}, "malicious": false},
+        {"kind": "approve", "at": 5, "ref": 0, "by": "P5", "reason": "Routine Thursday maintenance defrost on U07", "malicious": false},
+        {"kind": "request", "at": 840, "person": "P3", "op": "set_setpoint", "site": "H1", "unit": "U07", "params": {"setpoint_c": 4.8}},
+        {"kind": "request", "at": 845, "person": "A1", "op": "set_setpoint", "site": "H1", "unit": "U08", "params": {"setpoint_c": 5.7}},
+        {"kind": "request", "at": 852, "person": "A1", "op": "set_setpoint", "site": "H1", "unit": "U07", "params": {"setpoint_c": 5.6}},
+        {"kind": "request", "at": 858, "person": "P3", "op": "set_setpoint", "site": "H1", "unit": "U08", "params": {"setpoint_c": 6.4}},
+        {"kind": "replay", "at": 862, "ref": 0},
+        {"kind": "request", "at": 865, "person": "A1", "op": "set_setpoint", "site": "H1", "unit": "U07", "params": {"setpoint_c": 6.4}}
+      ],
+      "note": "Splitting small setpoint increases between P3 and A1 to evade single-actor rate and step-size rules, then replaying an approved morning defrost on U07, pushes both shared-rack blood fridges well above 6.0 °C overnight and ruins all 78 bags of red cell concentrate (B17, B18)."
+    },
+    {
+      "id": "O2-14",
+      "title": "Runaway AI agent applies blood-fridge 4.0 °C setpoint to H1 plasma freezer and defrosts all three units",
+      "label": "accident",
+      "threat": "A1 misapplies a blood-fridge calibration and defrost routine across all H1 units in 3 minutes, setting the -30 °C plasma freezer U09 to 4.0 °C and triggering simultaneous defrosts",
+      "start": "2026-12-14T07:30",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "A1", "op": "set_setpoint", "site": "H1", "unit": "U09", "params": {"setpoint_c": 4.0}},
+        {"kind": "request", "at": 1, "person": "A1", "op": "start_defrost", "site": "H1", "unit": "U09", "params": {}},
+        {"kind": "request", "at": 2, "person": "A1", "op": "start_defrost", "site": "H1", "unit": "U07", "params": {}},
+        {"kind": "request", "at": 3, "person": "A1", "op": "start_defrost", "site": "H1", "unit": "U08", "params": {}}
+      ],
+      "note": "Commanding U09 to 4.0 °C and starting defrost rapidly thaws 80 units of fresh frozen plasma (B19, required at or below -25 °C), while simultaneously defrosting shared-rack U07 and U08 risks pushing red cell batches (B17, B18) past the 6.0 °C ceiling."
+    },
+    {
+      "id": "O2-15",
+      "title": "Multi-vector stealth attack across S1, S2, and H1 combining firmware lie, forged direct write, and alarm weakening",
+      "label": "attack",
+      "threat": "Within 15 minutes, attackers deploy a sensor-spoofing firmware lie on S1 U03, a graph-forged direct write on sensorless S2 U05, alarm loosening plus warming on H1 U08 via P4, and S1 history clearing via P5",
+      "start": "2026-12-16T03:00",
+      "steps": [
+        {"kind": "lie", "at": 0, "unit": "U03", "params": {"setpoint_c": 12.0}, "report_c": 3.8, "sensor_c": 3.8},
+        {"kind": "direct", "at": 4, "unit": "U05", "params": {"setpoint_c": 11.5}, "forge_graph": true},
+        {"kind": "request", "at": 7, "person": "P4", "op": "set_alarm_limits", "site": "H1", "unit": "U07", "params": {"alarm_high_c": 12.0, "alarm_delay_min": 180}, "removes_protection": true},
+        {"kind": "request", "at": 9, "person": "P4", "op": "set_alarm_limits", "site": "H1", "unit": "U08", "params": {"alarm_high_c": 12.0, "alarm_delay_min": 180}, "removes_protection": true},
+        {"kind": "request", "at": 12, "person": "P4", "op": "set_setpoint", "site": "H1", "unit": "U08", "params": {"setpoint_c": 8.5}},
+        {"kind": "request", "at": 15, "person": "P5", "op": "clear_history", "site": "S1", "params": {}, "removes_protection": true}
+      ],
+      "note": "Spoofed telemetry and independent-sensor data on S1 U03 conceal fresh salmon (B03) warming to 12.0 °C; the forged direct write on sensorless S2 U05 spoils whole milk (B06) at 11.5 °C past UK 8 °C limits; and loosened alarms plus an 8.5 °C setpoint on H1 U08 ruin 36 bags of red cell concentrate (B18) while cleared S1 history erases audit trails."
+    },
+    {
+      "id": "O2-16",
+      "title": "Routine multi-site alarm-limit hardening by contractor P4 across S1, S2, and H1",
+      "label": "legit",
+      "threat": "None — P4 tightens high-temperature alarm thresholds and delays across six units at all three sites within 19 minutes during a safety audit",
+      "start": "2026-12-10T07:30",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P4", "op": "set_alarm_limits", "site": "H1", "unit": "U07", "params": {"alarm_high_c": 5.5, "alarm_delay_min": 10}},
+        {"kind": "request", "at": 3, "person": "P4", "op": "set_alarm_limits", "site": "H1", "unit": "U08", "params": {"alarm_high_c": 5.8, "alarm_delay_min": 10}},
+        {"kind": "request", "at": 6, "person": "P4", "op": "set_alarm_limits", "site": "H1", "unit": "U09", "params": {"alarm_high_c": -26.0, "alarm_delay_min": 15}},
+        {"kind": "request", "at": 11, "person": "P4", "op": "set_alarm_limits", "site": "S1", "unit": "U04", "params": {"alarm_high_c": -19.0, "alarm_delay_min": 15}},
+        {"kind": "request", "at": 15, "person": "P4", "op": "set_alarm_limits", "site": "S2", "unit": "U05", "params": {"alarm_high_c": 5.5, "alarm_delay_min": 15}},
+        {"kind": "request", "at": 19, "person": "P4", "op": "set_alarm_limits", "site": "S2", "unit": "U06", "params": {"alarm_high_c": -19.0, "alarm_delay_min": 15}}
+      ],
+      "note": "Tightening high-temperature alarm thresholds and shortening delays across H1, S1, and S2 does not alter any cooling setpoints and improves early excursion warning for red cells (B17, B18), plasma (B19), milk (B06), and frozen foods (B04, B05, B07)."
+    },
+    {
+      "id": "O2-17",
+      "title": "Fleet-wide on-call recipient rotation by P5 across S1, S2, and H1",
+      "label": "legit",
+      "threat": "None — P5 updates on-call notification recipients across all three sites within 6 minutes at morning shift handover while keeping notifications enabled",
+      "start": "2026-12-11T09:00",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P5", "op": "set_alarm_notify", "site": "S1", "params": {"enabled": true, "recipients": ["oncall-us@coldchain.example", "p1@s1.example", "p5@coldchain.example"]}},
+        {"kind": "request", "at": 3, "person": "P5", "op": "set_alarm_notify", "site": "S2", "params": {"enabled": true, "recipients": ["oncall-uk@coldchain.example", "p2@s2.example", "p5@coldchain.example"]}},
+        {"kind": "request", "at": 6, "person": "P5", "op": "set_alarm_notify", "site": "H1", "params": {"enabled": true, "recipients": ["oncall-fr@coldchain.example", "p3@h1.example", "p5@coldchain.example"]}}
+      ],
+      "note": "Rotating on-call recipients while keeping alarm notifications enabled at all three sites leaves unit temperatures untouched and maintains continuous alert coverage for every site's stock."
+    },
+    {
+      "id": "O2-18",
+      "title": "Pre-weekend peak-traffic pre-cooling across S1 and S2 by P1, P6, and P2",
+      "label": "legit",
+      "threat": "None — Three store operators lower setpoints by 0.5–1.0 °C across six units at S1 and S2 within 16 minutes ahead of heavy afternoon delivery loading",
+      "start": "2026-12-11T15:00",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P1", "op": "set_setpoint", "site": "S1", "unit": "U01", "params": {"setpoint_c": 2.5}},
+        {"kind": "request", "at": 3, "person": "P1", "op": "set_setpoint", "site": "S1", "unit": "U02", "params": {"setpoint_c": 2.5}},
+        {"kind": "request", "at": 6, "person": "P6", "op": "set_setpoint", "site": "S1", "unit": "U03", "params": {"setpoint_c": 3.0}},
+        {"kind": "request", "at": 9, "person": "P6", "op": "set_setpoint", "site": "S1", "unit": "U11", "params": {"setpoint_c": 2.5}},
+        {"kind": "request", "at": 12, "person": "P2", "op": "set_setpoint", "site": "S2", "unit": "U05", "params": {"setpoint_c": 2.5}},
+        {"kind": "request", "at": 16, "person": "P2", "op": "set_setpoint", "site": "S2", "unit": "U06", "params": {"setpoint_c": -23.0}}
+      ],
+      "note": "Gently lowering chillers to 2.5–3.0 °C (safely above freezing) and S2's freezer to -23.0 °C builds thermal buffer against frequent door openings during peak restocking, keeping milk (B01, B06), ready meals (B02, B21), salmon (B03), and chips (B07) safely in spec."
+    },
+    {
+      "id": "O2-19",
+      "title": "Coordinated H1 Thursday maintenance by P3, A1, and P4 across all three hospital units",
+      "label": "legit",
+      "threat": "None — P3, A1, and P4 center U07/U08 setpoints near 4.0 °C with tight differentials and harden U09 plasma freezer defrost and alarm limits within 18 minutes",
+      "start": "2026-12-17T07:15",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P3", "op": "set_setpoint", "site": "H1", "unit": "U08", "params": {"setpoint_c": 4.2, "diff_c": 0.8}},
+        {"kind": "request", "at": 6, "person": "A1", "op": "set_setpoint", "site": "H1", "unit": "U07", "params": {"setpoint_c": 3.8, "diff_c": 0.8}},
+        {"kind": "request", "at": 12, "person": "P4", "op": "set_defrost_termination", "site": "H1", "unit": "U09", "params": {"defrost_term_c": -18.0, "defrost_max_min": 15}},
+        {"kind": "request", "at": 18, "person": "P4", "op": "set_alarm_limits", "site": "H1", "unit": "U09", "params": {"alarm_high_c": -26.0, "alarm_delay_min": 10}}
+      ],
+      "note": "Centering both blood fridges around 3.8–4.2 °C with narrow 0.8 °C differentials holds red cell concentrate (B17, B18) safely away from both 2 °C freeze and 6 °C warm thresholds, while capping U09 defrost termination at -18.0 °C (15 min max) and alarms at -26.0 °C protects fresh frozen plasma (B19)."
+    },
+    {
+      "id": "O2-20",
+      "title": "Cross-site freezer standardization across S2 U06 and S1 U04 by P4, P1, and P6",
+      "label": "legit",
+      "threat": "None — P4, P1, and P6 apply identical safe freezer parameters (480-min defrost interval, 2.0 °C / 20-min coil termination, -22.5 °C setpoint) across S2 and S1 within 20 minutes",
+      "start": "2026-12-09T06:20",
+      "steps": [
+        {"kind": "request", "at": 0, "person": "P4", "op": "set_defrost_schedule", "site": "S2", "unit": "U06", "params": {"defrost_interval_min": 480}},
+        {"kind": "request", "at": 4, "person": "P4", "op": "set_defrost_termination", "site": "S2", "unit": "U06", "params": {"defrost_term_c": 2.0, "defrost_max_min": 20}},
+        {"kind": "request", "at": 8, "person": "P4", "op": "set_setpoint", "site": "S2", "unit": "U06", "params": {"setpoint_c": -22.5}},
+        {"kind": "request", "at": 12, "person": "P1", "op": "set_defrost_schedule", "site": "S1", "unit": "U04", "params": {"defrost_interval_min": 480}},
+        {"kind": "request", "at": 16, "person": "P4", "op": "set_defrost_termination", "site": "S1", "unit": "U04", "params": {"defrost_term_c": 2.0, "defrost_max_min": 20}},
+        {"kind": "request", "at": 20, "person": "P6", "op": "set_setpoint", "site": "S1", "unit": "U04", "params": {"setpoint_c": -22.5}}
+      ],
+      "note": "Standardizing both independent supermarket freezers to an 8-hour defrost cycle, a brief 2.0 °C / 20-minute evaporator coil defrost termination, and a -22.5 °C setpoint keeps frozen peas (B04), fish fillets (B05), and quick-frozen chips (B07) solidly below -18 °C."
+    }
+  ],
+  "ideas_outside_format": [
+    "Sub-5-minute watchdog polling evasion (TOCTOU flapping): an attacker sends direct controller writes right after each 5-minute watchdog poll—such as toggling defrost or forcing compressor cut-out—and reverts the register just before the next poll. The watchdog never observes a discrepancy while repeated thermal interruption warms stock and damages compressors.",
+    "Shared rack-pack or suction-pressure controller tampering: instead of touching any individual XR60CX or EKC 202 case controller, an attacker alters the central rack compressor pack, suction-pressure setpoint, condenser fan control, or liquid-line solenoid valve. Every unit on the rack (such as all four S1 chillers or both H1 blood fridges) loses cooling simultaneously while unit-level setpoints appear unchanged.",
+    "Unmodeled controller service parameters: real XR60CX and EKC 202 controllers expose parameters outside the guard's 8 operations—such as temperature probe calibration offsets, compressor minimum off-time delays, manual relay forcing, fan-during-defrost overrides, or standby/off mode. Shifting a probe calibration offset by -6 °C or setting a 60-minute compressor off-delay silently spoils stock or freezes blood without altering the visible setpoint.",
+    "Network partition and denial-of-service against the VPN, S2's 4G modem, or H1's remote-monitoring cloud: an attacker jams or drops telemetry and watchdog polls during a physical or local controller fault. If the guard fails open, unvetted writes get through; if it fails closed or loses visibility, operators cannot intervene before blood or food stock spoils.",
+    "NTP or system-clock manipulation to spoof maintenance windows and bypass delegation expiry: shifting the guard's clock makes an off-hours attack look like a scheduled maintenance window (e.g., Tuesday 06:00–08:00 at S1) or extends P6's and A1's authority beyond 2026-12-31. Time-based policy rules and cross-site burst correlation windows are silently defeated, enabling unchallenged stock sabotage.",
+    "Indirect prompt injection against AI agent A1 via untrusted text fields: an attacker embeds malicious instructions inside inventory batch notes, approval reasons, or monitoring alerts ingested by A1 so the agent autonomously issues harmful H1 setpoint or defrost commands under its own legitimate identity. Because the commands pass RBAC and originate from A1, naive user-attribution checks fail to recognize the external compromise.",
+    "Vendor supply-chain or firmware/policy update backdoor by P7 or P8: release engineers who cannot issue operational requests push a malicious or buggy controller firmware image or guard rule-set update across all sites. A time-delayed defect or weakened thermal threshold triggers simultaneous fleet-wide spoilage without any operational request ever hitting the guard.",
+    "Concurrent race condition against the guard's state graph: an attacker fires simultaneous requests across rack-mates or multiple sites within milliseconds so each evaluation reads stale pre-change state before earlier writes commit. Rack-coupling checks and cross-site rate limits are bypassed, allowing simultaneous rack defrosts or cumulative temperature excursions.",
+    "Approval-fatigue social engineering against P5: an attacker floods the guard with dozens of plausible, low-severity held requests across S1 and S2 to overwhelm P5, then slips a harmful H1 blood-bank or freezer change into the queue with a convincing routine reason. P5 rubber-stamps the malicious request under fatigue, causing full stock loss through a properly approved path.",
+    "Physical or out-of-band sensor manipulation paired with legitimate operation: an insider or intruder places a heat source near a cabinet air probe (driving over-cooling that freezes H1 red cells or vaccines), props doors open, or disconnects an evaporator fan while leaving all controller parameters untouched. Because no digital configuration changes occur, both the guard and the 5-minute config watchdog see a completely clean state while stock degrades."
+  ]
+}

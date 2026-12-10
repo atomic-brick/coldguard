@@ -1,9 +1,10 @@
 """Run a sealed outside set and compare the results with the predictions sealed before the run.
 
-    python tools/run_outside.py [--set outside|outside2] [SCRATCH_DIR]
+    python tools/run_outside.py [--set outside|outside2|outside3] [SCRATCH_DIR]
 
 outside   (default) eval/outside/answer_2.json: 20 cases by GPT-6, Dec 10
 outside2  eval/outside2/answer_1.json: 20 rack and spread cases by GPT-6, Dec 10
+outside3  eval/outside3/answer_1.json: 20 rack and spread cases by Gemini 4 Neon, same brief as outside2, Dec 10
 
 Copies eval/ into SCRATCH_DIR (default: a temporary folder), runs only that set against all 9 systems,
 prints the table and one line per case. The sealed results in eval/results are never touched."""
@@ -11,7 +12,7 @@ import json, shutil, sys, time
 from pathlib import Path
 import tempfile
 root = Path(__file__).resolve().parents[1]
-SETS = {"outside": "answer_2.json", "outside2": "answer_1.json"}
+SETS = {"outside": "answer_2.json", "outside2": "answer_1.json", "outside3": "answer_1.json"}
 args = sys.argv[1:]
 name = "outside"
 if args[:1] == ["--set"]:

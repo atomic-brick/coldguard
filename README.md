@@ -3,6 +3,8 @@
 **A stolen login shouldn't ruin a blood bank.**
 *ColdGuard asks a Relate graph what's inside each fridge before any change is allowed to stand.*
 
+**Who it's for:** the people who run cold rooms in supermarkets, hospital blood banks and pharmacies on controllers they can't afford to replace yet, and everyone who depends on what's inside: patients waiting for blood, shoppers, and the business that would otherwise throw the stock away.
+
 **Quick start:** [Setup and run](#setup-and-run) · five-minute tour: [JUDGES.md](JUDGES.md)
 
 **Try it in your browser, no install:** [atomic-brick.github.io/coldguard](https://atomic-brick.github.io/coldguard/)

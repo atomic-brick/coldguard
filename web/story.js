@@ -62,6 +62,11 @@ export async function initSites({ bundle, db, ask }) {
   }));
   $("guard").addEventListener("change", () => reset(S.site));
   $("go").addEventListener("click", () => run(S.site));
+  const info = (open) => { $("infobox").hidden = !open; $("infobtn").setAttribute("aria-expanded", open); };
+  $("infobtn").addEventListener("click", (e) => { e.stopPropagation(); info($("infobox").hidden); });
+  $("infoclose").addEventListener("click", () => { info(false); $("infobtn").focus(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("infobox").hidden) { info(false); $("infobtn").focus(); } });
+  document.addEventListener("click", (e) => { if (!$("infobox").hidden && !e.target.closest(".info")) info(false); });
   $("again").addEventListener("click", () => reset(S.site));
   $("zin").addEventListener("click", () => view?.zoom(1.25));
   $("zout").addEventListener("click", () => view?.zoom(0.8));

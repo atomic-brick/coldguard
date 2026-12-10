@@ -16,6 +16,28 @@
 
 <main>
 <section class="sites" id="sites">
+  <div class="info">
+    <button type="button" id="infobtn" class="ghost small" aria-expanded="false" aria-controls="infobox">ⓘ What's real here?</button>
+    <div id="infobox" class="infobox" role="dialog" aria-label="What's real here" hidden>
+      <button type="button" class="close" id="infoclose" aria-label="Close">×</button>
+      <h3>What's real here</h3>
+      <p><b>Real, running now:</b></p>
+      <ul>
+        <li>The database: Relate, running in your browser. Every verdict, path and click result is a live query on it.</li>
+        <li>ColdGuard's decision rules: the same verdicts as the full Python system in all 605 cases we compare.</li>
+        <li>The Leeds attack: a recording of a real run of the full system, where the watchdog reverted the change
+            twice and then escalated.</li>
+        <li>The temperature rules, from cited sources (EDQM for red cells, UK government guidance for chilled food).</li>
+      </ul>
+      <p><b>Made up:</b></p>
+      <ul>
+        <li>The sites, people, stock and prices are invented.</li>
+        <li>The fridge controllers are emulated software, not real fridges.</li>
+        <li>Times to harm are ColdGuard's thermal-model estimates.</li>
+        <li>The 3D rooms are illustration: sizes, racking, extra pallets, the forklift.</li>
+      </ul>
+    </div>
+  </div>
   <h2>Two sites, two attacks</h2>
   <p class="muted">Pick a site and run its attack, with ColdGuard on or off. Drag the room to turn it; click anything
     in it to ask the graph about it.</p>

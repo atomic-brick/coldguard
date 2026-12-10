@@ -60,7 +60,12 @@ export async function initSites({ bundle, db, ask }) {
     view?.restoreHud(S.site);
     views(S.site);
     reset(S.site);
+    infoFor(S.site);
   }));
+  function infoFor(site) {
+    $("infosite").textContent = site === "H1" ? "Rennes blood bank" : "Leeds supermarket";
+    document.querySelectorAll("#infobox [data-for]").forEach((li) => { li.hidden = li.dataset.for !== site; });
+  }
   $("guard").addEventListener("change", () => reset(S.site));
   $("go").addEventListener("click", () => run(S.site));
   const info = (open) => { $("infobox").hidden = !open; $("infobtn").setAttribute("aria-expanded", open); };

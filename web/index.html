@@ -20,21 +20,28 @@
     <button type="button" id="infobtn" class="ghost small" aria-expanded="false" aria-controls="infobox">ⓘ What's real here?</button>
     <div id="infobox" class="infobox" role="dialog" aria-label="What's real here" hidden>
       <button type="button" class="close" id="infoclose" aria-label="Close">×</button>
-      <h3>What's real here</h3>
+      <h3>What's real here: <span id="infosite">Rennes blood bank</span></h3>
       <p><b>Real, running now:</b></p>
       <ul>
         <li>The database: Relate, running in your browser. Every verdict, path and click result is a live query on it.</li>
         <li>ColdGuard's decision rules: the same verdicts as the full Python system in all 605 cases we compare.</li>
-        <li>The Leeds attack: a recording of a real run of the full system, where the watchdog reverted the change
-            twice and then escalated.</li>
+        <li data-for="H1">The Rennes verdict: BLOCK, decided live by Relate in your browser when you press Run.
+            The stolen login, the authority and the maintenance window all pass; the fridge's contents say no.</li>
+        <li data-for="S2" hidden>The Leeds attack: a recording of a real run of the full system, where the watchdog
+            reverted the change twice and then escalated.</li>
         <li>The temperature rules, from cited sources (EDQM for red cells, UK government guidance for chilled food).</li>
       </ul>
       <p><b>Made up:</b></p>
       <ul>
         <li>The sites, people, stock and prices are invented.</li>
         <li>The fridge controllers are emulated software, not real fridges.</li>
-        <li>Times to harm are ColdGuard's thermal-model estimates.</li>
-        <li>The 3D rooms are illustration: sizes, racking, extra pallets, the forklift.</li>
+        <li data-for="H1">"Ruined after 95 min, EUR 8,400" is ColdGuard's thermal-model estimate, recorded from the
+            Python system.</li>
+        <li data-for="S2" hidden>"Harmed after 256 min, EUR 420" is ColdGuard's thermal-model estimate, recorded
+            from the Python system.</li>
+        <li data-for="H1">The 3D room is illustration: its size, the bench, the cooler and controller positions.</li>
+        <li data-for="S2" hidden>The 3D room is illustration: sizes, racking, extra pallets, the forklift, where the
+            shop-floor units stand.</li>
       </ul>
     </div>
   </div>

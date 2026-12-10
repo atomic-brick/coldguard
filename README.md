@@ -7,6 +7,13 @@
 
 **Try it in your browser, no install:** [atomic-brick.github.io/coldguard](https://atomic-brick.github.io/coldguard/)
 (Relate running as WebAssembly)
+- **The page opens on the two attacked sites in 3D**, the Rennes blood bank and the Leeds supermarket. Run each
+  attack with ColdGuard on or off. Rennes is decided live by Relate in your tab (BLOCK); Leeds replays the
+  watchdog's recorded REVERT, REVERT, ESCALATE. Under the room, each check's graph path is drawn node by node.
+- Click any fridge, rack or label to ask the graph about it live. The fridges and freezers are drawn one item per
+  item the graph lists (42 bags of red cells in U07, 900 cans in U10, …); the Leeds milk is one pallet of crates.
+- The **"What's real here?"** button says what is real (Relate, the decision rules, the recorded run) and what is
+  made up (sites, stock, emulated controllers, thermal-model times, the rooms' layout, which is illustration).
 
 **In 20 seconds:**
 - ColdGuard sits in front of old, unpatchable fridge controllers and asks a [Relate](https://github.com/relatedb/relate)
@@ -460,6 +467,8 @@ public OpenPLC CVEs were checked on NVD and against our pinned commit, not repro
 ## Built with
 
 - **Relate** `relate-db` 1.5.0 (Python), `@relate/relate-wasm` 1.5.0 (browser), the `relate` CLI (read-only MCP server).
+- **three.js** 0.187.0 (MIT) for the 3D view of the two sites, copied unmodified into
+  [web/vendor/three/](web/vendor/three/) with its licence.
 - **OpenPLC Runtime v3** (pinned commit `b5d4135`; end of life) for the real-controller tier.
 - pytest, pymodbus (interoperability test only), Node (browser parity check), OpenTimestamps (sealing the
   evaluation).
@@ -472,7 +481,9 @@ scenarios were written by the same AI assistant that wrote the checks, which
 (OpenAI) from a brief we wrote; the brief, its answers and our one correction are in [eval/outside/](eval/outside/).
 The second outside set (shared racks and spread changes) was also written by **GPT-6**, in a fresh chat
 ([eval/outside2/](eval/outside2/)), and the third by **Gemini 4 Neon** (Google) from the same brief
-([eval/outside3/](eval/outside3/)). **No AI or LLM runs at runtime.** ColdGuard needs
+([eval/outside3/](eval/outside3/)). The 3D view's camera presets, click-to-zoom close-ups and spinning fans
+were ideas from a mockup the project owner made with **Gemini** (Google); the code was written with Claude Code,
+not copied from it. **No AI or LLM runs at runtime.** ColdGuard needs
 no API key, and the service in the demand-response scene is a scripted client.
 
 ## License

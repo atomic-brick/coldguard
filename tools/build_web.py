@@ -119,6 +119,7 @@ def main() -> int:
     (vendor / "NOTICE.md").write_text(
         f"Relate WebAssembly build, npm package @relate/relate-wasm {bundle['relate_wasm']}, copied unmodified.\n"
         "Licence: Apache-2.0 (as declared in its package.json). Source: https://github.com/relatedb/relate\n"
+        "The full Apache License 2.0 text is in this repository's LICENSE file (../../../LICENSE).\n"
         "Not part of ColdGuard's own code. Rebuild this folder with: python tools/build_web.py\n", encoding="utf-8")
     print(f"web/data/bundle.json ({len(bundle['recorded'])} recorded verdicts, {len(grid)} grid cases in tests/data), web/vendor/relate "
           f"(relate-wasm {bundle['relate_wasm']})")

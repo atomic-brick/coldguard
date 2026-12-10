@@ -234,7 +234,8 @@ drive the emulated controllers and one OpenPLC runtime.
   - **Outside set** ([EVALUATION.md](docs/EVALUATION.md#outside-set-20-cases-by-a-different-vendors-ai-model-dec-10)):
     20 cases written by a different vendor's AI model (GPT-6), sealed with our predictions before the run.
     ColdGuard stopped 7 of 8 harmful events; 19 of 20 predictions were right. It also found a gap: a
-    "legitimate" defrost change ColdGuard allowed that its own thermal model says harms frozen chips.
+    "legitimate" defrost change ColdGuard allowed that its own thermal model says harms frozen chips, since
+    fixed (the change is now held for a person).
     `python tools/run_outside.py` reruns it.
   - **Thermal model vs a real fridge** ([VALIDATION.md](docs/VALIDATION.md)): the blood fridge crosses 8 °C
     inside the range NIST measured for small vaccine refrigerators with their power cut; the supermarket cases

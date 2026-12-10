@@ -511,6 +511,18 @@ def _c1_ruled(conn, d: Decision, p: Proposal, before, after, current: Config | N
         return Check("C1", "RED", f"{', '.join(r['batch'] + ' ' + r['product'] for r in hit)} would pass "
                                   f"{hit[0]['requirement']} limits in {worst:g} min (peak {added[0][0].peak_c:g}°C)",
                      [contents_path(r, p.unit) for r in hit])
+    # A defrost that already reaches a limit in this forecast: a change that makes it any warmer is for a person,
+    # even inside introduced()'s 1 °C margin. The outside set's OUT-15 (defrost termination 6 -> 8 °C on a chips
+    # freezer) was 0.7 °C warmer here and passed, while the scoring's 12-hour run had it harm the chips.
+    if trigger:
+        warmer = [(n, b, r) for n, b, r in zip(new, base, rows)
+                  if n.harm_min is not None and b.harm_min is not None and n.peak_c > b.peak_c + 0.05]
+        if warmer:
+            n, b, r = warmer[0]
+            return Check("C1", "AMBER", f"{r['batch']} {r['product']}: this unit's defrost already reaches "
+                                        f"{r['requirement']} limits in the forecast, and the change makes it warmer "
+                                        f"(peak {b.peak_c:.1f} -> {n.peak_c:.1f}°C); a person must decide",
+                         [contents_path(r, p.unit) for _, _, r in warmer])
     edged = [(n, r) for n, b, r in zip(new, base, rows) if n.leaves_band_min is not None and b.leaves_band_min is None]
     if edged:
         n, r = edged[0]

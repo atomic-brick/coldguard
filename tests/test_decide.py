@@ -206,3 +206,27 @@ def test_a_removal_that_tightens_or_keeps_the_band_applies_at_once(conn):
     red = {"id": "B50", "product": "Red cell concentrate", "qty": 1, "qty_unit": "bags", "value": 200}
     assert restock(conn, "U07", remove=["B22"], person="P3", at=THU, add=red) == []      # drinks out, red cells in
     assert judge(conn, "P3", "set_setpoint", "H1", "U07", {"setpoint_c": 12.0}).verdict == "BLOCK"
+
+
+# ---- C1 on a defrost that is already marginal (outside set, OUT-15) ------------------------------------------
+WED_S2 = datetime(2026, 12, 16, 7, 0)      # inside S2's window (Wed 06:00-08:00)
+
+
+def test_a_defrost_change_that_warms_an_already_marginal_defrost_is_held(conn):
+    """OUT-15: termination 6 -> 8 °C on the chips freezer was 0.7 °C warmer in C1's forecast, under the 1 °C margin."""
+    d = judge(conn, "P4", "set_defrost_termination", "S2", "U06", {"defrost_term_c": 8.0, "defrost_max_min": 20},
+              at=WED_S2, current=cfg("freezer", EKC, -22.0))
+    c1 = check(d, "C1")
+    assert d.verdict == "HOLD" and c1.outcome == "AMBER", (d.verdict, c1.reason)
+    assert "makes it warmer" in c1.reason and c1.paths[0][:2] == ["U06", "B07"]
+
+
+def test_a_defrost_change_that_cools_the_defrost_is_still_allowed(conn):
+    d = judge(conn, "P4", "set_defrost_termination", "S2", "U06", {"defrost_term_c": 4.0},
+              at=WED_S2, current=cfg("freezer", EKC, -22.0))
+    assert check(d, "C1").outcome == "GREEN" and d.verdict == "ALLOW", d.headline
+
+
+def test_a_routine_freezer_defrost_with_unchanged_settings_is_still_allowed(conn):
+    d = judge(conn, "P2", "start_defrost", "S2", "U06", at=WED_S2, current=cfg("freezer", EKC, -22.0))
+    assert d.verdict == "ALLOW", d.headline

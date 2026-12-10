@@ -45,6 +45,14 @@
   <div id="result" class="result" hidden></div>
 </section>
 
+<section class="explore">
+  <h2>Blast radius: what a change to one unit touches</h2>
+  <p>Pick a unit. Each card is a read query on the graph in this tab (the decision core's own query where it has
+     one). "Show the query" puts its Cypher in the box below and runs it. Run a scene above and the cards follow.</p>
+  <label>Unit <select id="xunit"></select></label>
+  <div id="cards" class="cards"></div>
+</section>
+
 <section class="ask">
   <h2>Ask the graph</h2>
   <p>The same Cypher the decision core runs. Read queries only; reset the graph any time.</p>

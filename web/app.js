@@ -54,6 +54,7 @@ function load() {
   $("status").textContent = `Relate ${bundle.relate_wasm} (WebAssembly) in this tab: ${n} nodes, ${r} relationships ` +
     `loaded in ${Math.round(performance.now() - t0)} ms. Scene time: Thu 10 Dec 2026, 07:30.`;
   $("versions").textContent = `relate-wasm ${bundle.relate_wasm}.`;
+  explore();
 }
 
 function setupForm() {
@@ -61,6 +62,10 @@ function setupForm() {
     $("person").append(new Option(`${p.id}: ${p.name}`, p.id));
   for (const [id, u] of Object.entries(bundle.units))
     $("unit").append(new Option(`${id}: ${u.kind.replace(/_/g, " ")} at ${u.site}`, id));
+  for (const [id, u] of Object.entries(bundle.units))
+    $("xunit").append(new Option(`${id}: ${u.kind.replace(/_/g, " ")} at ${u.site}`, id));
+  $("xunit").value = "U07";
+  $("xunit").addEventListener("change", explore);
   $("person").value = "P4"; $("unit").value = "U07";
   $("form").addEventListener("submit", (e) => { e.preventDefault(); send(); });
   document.querySelectorAll("[data-scene]").forEach((b) => b.addEventListener("click", () => scene(b.dataset.scene)));
@@ -118,6 +123,7 @@ function send(note, label) {
   try { d = decide(db, bundle, req); } catch (e) { return show(`<p class="status err">${esc(e.message)}</p>`); }
   show(render(req, d, recorded(req), note));
   if (label) addStep(label, d);
+  explore();
 }
 
 function addStep(label, d) {
@@ -197,6 +203,95 @@ function fallback(err) {
       r, r, null)).join("");
   show(`<div class="fallback">Recorded verdicts (Python core)</div>${html}`);
   document.querySelectorAll("[data-scene]").forEach((b) => (b.disabled = true));
+  $("cards").innerHTML = '<p class="muted">The blast-radius cards need WebAssembly, which didn\'t start here.</p>';
+}
+
+// Blast radius: read queries around one unit, on the graph in this tab.
+const sq = (s) => `'${String(s).replace(/['\\]/g, "\\$&")}'`;
+const today = () => bundle.scene_time.slice(0, 10);
+const eur = (v) => `EUR ${Number(v || 0).toLocaleString("en")}`;
+const range = (lo, hi) => lo === null || lo === undefined ? `at most ${hi} °C`
+  : hi === null || hi === undefined ? `at least ${lo} °C` : `${lo} to ${hi} °C`;
+
+const XQ = {
+  contents: (u) => bundle.queries.Q_CONTENTS.replaceAll("$unit", sq(u)),
+  rack: (u) => `MATCH (:Store)-[:HAS_RACK]->(r:Rack)-[:COOLS]->(u:Unit {id: ${sq(u)}})
+MATCH (r)-[:COOLS]->(m:Unit) WHERE m.id <> u.id
+OPTIONAL MATCH (m)-[:HOLDS]->(b:Batch)-[:OF]->(p:Product)
+RETURN r.id AS rack, m.id AS unit, m.kind AS kind, collect(p.name) AS holds, sum(b.value_eur) AS value_eur
+ORDER BY unit`,
+  authority: (u, person) => bundle.queries.Q_AUTHORITY.replaceAll("$site", sq(bundle.units[u].site))
+    .replaceAll("$person", sq(person)).replaceAll("$op", "'set_setpoint'").replaceAll("$today", sq(today())),
+  window: (u) => `MATCH (s:Store {id: ${sq(bundle.units[u].site)}})-[:HAS_WINDOW]->(w:Window)
+RETURN w.id AS window, w.days AS days, w.start AS start, w.end AS end`,
+  device: (u) => `MATCH (c:Controller)-[:CONTROLS]->(u:Unit {id: ${sq(u)}})
+OPTIONAL MATCH (c)-[:IS_MODEL]->(m:ControllerModel)
+OPTIONAL MATCH (sup:Supervisor)-[:MANAGES]->(c)
+OPTIONAL MATCH (u)-[:MONITORED_BY]->(s:Sensor)
+RETURN c.id AS controller, m.name AS model, c.firmware AS firmware, sup.id AS supervisor,
+       sup.default_creds AS default_creds, sup.internet_exposed AS internet_exposed, collect(s.id) AS sensors`,
+  bypass: (net) => bundle.queries.Q_BYPASS.replaceAll("$target", sq(net)),
+};
+
+let shown = [];
+
+function card(title, items, foot, q) {
+  shown.push(q);
+  return `<div class="card"><h3>${title}</h3><ul>${items}</ul>${foot ? `<p class="foot">${foot}</p>` : ""}
+    <button type="button" class="ghost small" data-q="${shown.length - 1}">Show the query</button></div>`;
+}
+
+function explore() {
+  if (!db) return;
+  const unit = $("xunit").value;
+  shown = [];
+  let html = "";
+  try {
+    const rows = query(db, XQ.contents(unit));
+    const value = new Map(rows.map((r) => [r.batch, r.value_eur || 0]));
+    const total = [...value.values()].reduce((a, b) => a + b, 0);
+    html += card("Inside it (C1)", rows.length ? rows.map((r) => `<li><b>${esc(r.product)}</b>, ${esc(r.batch)}: ` +
+        `${esc(r.qty)} ${esc(r.qty_unit)}, ${eur(r.value_eur)}<br><span class="muted">${esc(r.country)} rule ` +
+        `${esc(r.requirement)}: ${range(r.min_c, r.max_c)}${r.leaving_by ? `; reported leaving by ${esc(r.leaving_by)}` : ""}` +
+        `</span></li>`).join("") : `<li class="muted">No stock with a temperature rule.</li>`,
+      total ? `${eur(total)} of stock depends on this unit` : "", XQ.contents(unit));
+
+    const mates = query(db, XQ.rack(unit));
+    html += card(mates.length ? `Shares rack ${esc(mates[0].rack)} with (C2)` : "Its rack (C2)", mates.length ? mates.map((r) =>
+        `<li><b>${esc(r.unit)}</b> ${esc(String(r.kind).replace(/_/g, " "))}: ${esc(r.holds.join(", ") || "empty")}` +
+        `${r.value_eur ? `, ${eur(r.value_eur)}` : ""}</li>`).join("") : `<li class="muted">No other unit on its rack.</li>`,
+      mates.length ? "C2 checks these before a defrost here" : "", XQ.rack(unit));
+
+    const who = bundle.people.map((p) => ({ p, path: query(db, XQ.authority(unit, p.id))[0]?.path })).filter((x) => x.path);
+    const win = query(db, XQ.window(unit))[0];
+    html += card("Who may change its setpoint today (C5)", who.length ? who.map((x) =>
+        `<li><b>${esc(x.p.id)}</b> ${esc(x.p.name)}${path(x.path)}</li>`).join("") : `<li class="muted">Nobody.</li>`,
+      `${who.length} of ${bundle.people.length} people and agents` + (win ? `<br><span class="muted">Maintenance window ` +
+        `${esc(win.window)}: ${esc([].concat(win.days).join(", "))} ${esc(win.start)}–${esc(win.end)} (C4)</span>` : ""),
+      XQ.authority(unit, who[0]?.p.id ?? "P4"));
+
+    const d = query(db, XQ.device(unit))[0] || {};
+    const route = d.supervisor ? query(db, XQ.bypass(d.supervisor))[0]?.path : null;
+    const flags = [d.internet_exposed && "internet-exposed", d.default_creds && "default credentials"].filter(Boolean);
+    const sup = d.supervisor ? `<li>Supervisor <b>${esc(d.supervisor)}</b>` +
+      `${flags.length ? `: ${flags.join(", ")} (C8 triage)` : ""}</li>` : "";
+    html += card("Controller, sensor and network", `<li>Controller <b>${esc(d.controller ?? "?")}</b>, ` +
+        `${esc(d.model ?? "")}, firmware ${esc(d.firmware ?? "?")}</li>${sup}` +
+        (d.sensors?.length ? `<li>Independent sensor <b>${esc(d.sensors.join(", "))}</b>: the watchdog cross-checks ` +
+          `the controller's reading</li>` : `<li><b>No independent sensor</b>: a controller that lies about its ` +
+          `temperature can't be cross-checked</li>`) +
+        (route ? `<li><b>A route skips the gateway (C9)</b>${path(route)}</li>`
+               : d.supervisor ? `<li>Every route from the internet to it passes a ColdGuard gateway (C9)</li>` : ""),
+      "", d.supervisor ? XQ.bypass(d.supervisor) : XQ.device(unit));
+  } catch (e) {
+    html = `<p class="status err">${esc(e.message)}</p>`;
+  }
+  $("cards").innerHTML = html;
+  $("cards").querySelectorAll("[data-q]").forEach((b) => b.addEventListener("click", () => {
+    $("cypher").value = shown[b.dataset.q];
+    runQuery();
+    $("cypher").scrollIntoView({ behavior: "smooth", block: "center" });
+  }));
 }
 
 boot();

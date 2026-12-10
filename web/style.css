@@ -66,3 +66,10 @@ ul { padding-left: 20px; } li { margin: 4px 0; }
 .timeline { margin: 14px 0 0; padding-left: 22px; }
 .timeline li { margin: 6px 0; }
 .timeline .verdict { font-size: 0.8rem; padding: 1px 8px; margin-right: 6px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--bg); }
+.card h3 { margin: 0 0 8px; font-size: 0.95rem; }
+.card ul { margin: 0; padding-left: 18px; }
+.card li { margin: 5px 0; font-size: 0.9rem; }
+.card .foot { margin: 8px 0; font-size: 0.88rem; font-weight: 600; }
+button.small { font-size: 0.8rem; padding: 3px 9px; }

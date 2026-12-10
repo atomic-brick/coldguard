@@ -34,15 +34,16 @@ ColdGuard is a guardrail for legacy refrigeration controllers that their owners 
 front of them and judges every change by **what the change would endanger**, using a [Relate](https://github.com/relatedb/relate)
 graph of what is inside each fridge, and it keeps every verdict's graph path as evidence.
 
-In October 2026 attackers reached supermarket refrigeration systems in France and drove temperatures up to
-50 °C. Intermarché put the number of its affected stores at 150, and France's C4 later tied the campaign to 700
-victims, supermarkets and others in the food sector. When a second wave came in November, a Danfoss spokesperson
-said the attacked systems were protected with a default password. How the attackers first got in had not been made public
-when Claroty reported all this ([Claroty](https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems)).
-Many of these controllers can't be fixed: the AK-SM 800A's critical flaw (CVSS 9.8, no login needed) will be fixed
-only in a coming 5.5.x release ([CISA ICSA-26-328-03](https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-03)),
-and older models such as the AK-SM800 (end of life 2021) get no security updates at all
-([Cooling Post](https://www.coolingpost.com/world-news/danfoss-moves-to-mitigate-cyberattack/)). A valid login is no protection when the login is stolen, so ColdGuard asks a different question:
+In October 2026 attackers reached supermarket refrigeration systems in France; one of the chains involved said
+temperatures were driven up to 50 °C and that 150 of its stores were affected, and France's C4 later tied the
+campaign to 700 victims, supermarkets and others in the food sector. A second wave in November hit at least seven
+other European countries; there, the controller maker involved told a Dutch broadcaster the systems were protected
+with a default password. How the attackers got into the French systems had not been made public when Claroty
+reported all this ([Claroty](https://claroty.com/blog/france-supermarket-hacks-expose-risks-of-internet-facing-refrigeration-systems)).
+Many of these controllers can't be fixed quickly: one supervisor line's critical flaw (CVSS 9.8, no login needed)
+will be fixed only in a coming software release ([CISA ICSA-26-328-03](https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-03)),
+and older models (end of life 2021) get no security updates at all, while the maker says it keeps updating
+supported products ([Cooling Post](https://www.coolingpost.com/world-news/danfoss-moves-to-mitigate-cyberattack/)). A valid login is no protection when the login is stolen, so ColdGuard asks a different question:
 *would this setpoint harm the blood, plasma or food in this unit, today?*
 
 The key moment of the demo: an attacker with a contractor's phished, valid login, inside the maintenance window,

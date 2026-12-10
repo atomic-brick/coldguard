@@ -184,6 +184,19 @@ planted-bug matrix from scratch (about 15 min) and prints MATCH or MISMATCH agai
 
 **Persistent store in this repo: [data/fleet.rl](data/fleet.rl)** (single file, committed), so the graph can be inspected after the app stops.
 
+It is a binary database file, so GitHub can't show what's inside; open it with Relate. After the setup steps
+above ([Setup and run](#setup-and-run)), save this as a `.py` file in the repository folder and run it with `python`:
+
+```python
+import relate
+db = relate.connect("data/fleet.rl", read_only=True)        # read-only: the file is left unchanged
+print(db.execute("MATCH (n) RETURN count(n) AS nodes").fetchall())
+print(db.execute("MATCH p = (:Unit {id: 'U07'})-[:HOLDS]->(:Batch)-[:OF]->(:Product)-[:IN]->(:Category)"
+                 "-[:REQUIRES]->(:Requirement) RETURN [n IN nodes(p) | coalesce(n.id, n.name)] AS path").fetchall())
+```
+
+It prints 154 nodes and U07's path, `U07 -> B17 -> Red cell concentrate -> blood_red_cells -> edqm_rbc`.
+
 
 | What | Where |
 |---|---|

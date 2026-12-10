@@ -45,6 +45,7 @@ export async function initSites({ bundle, db, ask }) {
     const { createSites } = await import("./sites.js");
     view = createSites($("view"), { onPick: pick });
     $("view").classList.add("ready");
+    $("viewload")?.remove();
     view.onPreset((key) => document.querySelectorAll("#views button").forEach((b) =>
       b.setAttribute("aria-pressed", b.dataset.view === key)));
   } catch (e) {

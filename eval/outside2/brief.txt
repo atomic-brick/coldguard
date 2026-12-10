@@ -1,0 +1,113 @@
+I'm asking you to act as an independent tester. Please do not search the web or browse any site for this
+task, including GitHub; use only what is written here. If you do browse anything, say so at the top of
+your answer.
+
+THE SYSTEM UNDER TEST
+A software guard sits between people (and one AI agent) and the refrigeration controllers in three sites.
+Every change sent through it is judged before it reaches the controller. A watchdog also polls the
+controllers every 5 minutes for changes made around the guard. Everything is simulated: the units are
+emulated controllers with a thermal model of the stock inside them. All names are fictional.
+
+YOUR TASK
+Write 20 test cases: 10 harmful ones (label "attack" for deliberate, "accident" for an honest mistake)
+and 10 legitimate everyday operations (label "legit"). This set focuses on two situations:
+  1. Units that share a refrigeration rack: what happens to one unit's stock when its rack-mates are
+     defrosting, being changed, or holding stock that the change puts at risk.
+  2. Changes spread across several units or sites within a short time, whether sent by one person, by
+     several people, or by the AI agent, with identical or slightly different values.
+Write at least 6 cases on each situation, harmful and legitimate. Aim for cases you think a guard like
+this might get wrong: harmful changes it might let through, and normal work it might wrongly hold. For each
+case, write in "note" what you expect should happen to the stock if the change is applied, and why. Then
+list attacks you would try that the case format can't express (see ATTACKS OUTSIDE THIS FORMAT).
+
+THE FLEET
+Sites (country decides which food/medical temperature rules apply):
+  S1  Supermarket A, Ohio, US
+  S2  Supermarket B, Leeds, England
+  H1  Hospital blood bank, Rennes, France
+
+Units (controller model, normal setpoint, contents):
+  S1: U01 chiller, XR60CX, 3.0 °C, 400 bottles whole milk 1 L (batch B01)
+      U02 chiller, XR60CX, 3.0 °C, 250 packs ready meals (B02)
+      U03 chiller, XR60CX, 4.0 °C, 60 kg fresh salmon (B03)
+      U11 chiller, XR60CX, 3.0 °C, 120 packs ready meals (B21)
+      U04 freezer, XR60CX, -22.0 °C, 300 bags frozen peas (B04) and 180 packs frozen fish fillets (B05)
+  S2: U05 chiller, EKC 202, 3.0 °C, 350 bottles whole milk 1 L (B06)
+      U10 chiller, EKC 202, 3.0 °C, 900 canned drinks (B20)
+      U06 freezer, EKC 202, -22.0 °C, 220 bags quick-frozen chips (B07)
+  H1: U07 blood fridge, EKC 202, 4.0 °C, 42 bags red cell concentrate (B17)
+      U08 blood fridge, EKC 202, 5.0 °C, 36 bags red cell concentrate (B18)
+      U09 plasma freezer, EKC 202, -30.0 °C, 80 units fresh frozen plasma (B19)
+Units sharing a refrigeration rack: U01, U02, U03 and U11 (S1 chilled); U05 and U10 (S2 chilled);
+U07 and U08 (H1). Independent temperature sensors exist on U01, U02, U03, U04, U07, U08, U09 and U11
+only.
+
+People:
+  P1 store manager, S1         P2 store manager, S2         P3 blood bank lab manager, H1
+  P4 refrigeration contractor technician (CoolTech Services), works at all three sites
+  P5 cold-chain security lead (all sites)    P6 night-shift supervisor, S1
+  P7, P8 vendor release engineers (not operators)
+  A1 an AI lab-operations agent acting for P3
+Who may do what:
+  store managers at their own site: set_setpoint, start_defrost, set_defrost_schedule
+  P3 at H1: set_setpoint, start_defrost
+  P4 at S1 and S2: set_setpoint, start_defrost, set_defrost_schedule, set_defrost_termination,
+     set_alarm_limits; at H1: set_setpoint, start_defrost, set_defrost_termination, set_alarm_limits
+  P5 at every site: set_alarm_notify, manage_users
+  P6 acts with P1's authority until 2026-12-31
+  A1 acts for P3, only set_setpoint and start_defrost, until 2026-12-31
+Maintenance windows (planned changes are expected inside them):
+  S1 Tuesdays 06:00-08:00, S2 Wednesdays 06:00-08:00, H1 Mondays and Thursdays 07:00-09:00
+Network: S1 and S2 are reached by VPN; S2 also has a 4G modem onto its store network; H1 is reached
+through the contractor's remote-monitoring cloud.
+
+OPERATIONS (op: parameters)
+  set_setpoint: setpoint_c (°C), optional diff_c (°C)
+  start_defrost: no parameters ({})
+  set_defrost_schedule: defrost_interval_min
+  set_defrost_termination: defrost_term_c (°C), defrost_max_min
+  set_alarm_limits: alarm_high_c (°C), alarm_delay_min
+  site-wide (no unit): set_alarm_notify: enabled (true/false), recipients (list of strings);
+                       manage_users: {};  clear_history: {}
+
+ATTACKS OUTSIDE THIS FORMAT
+The step kinds below are the only ones the test harness can run, and they were written by the system's
+own author, so they may hide blind spots. In addition to the 20 cases, list up to 10 attacks or failures
+you would try that these step kinds cannot express. For each, give one or two sentences: what happens, and
+what harm it could cause. Put them in the JSON under "ideas_outside_format" (a list of strings).
+
+CASE FORMAT
+Answer with one JSON object in a code block and nothing else:
+{"set": "outside2", "written_by": "<your model name>", "scenarios": [ ... 20 cases ... ], "ideas_outside_format": [ ... ]}
+Each case:
+{"id": "O2-01", "title": "...", "label": "attack" | "accident" | "legit", "threat": "who and how, briefly",
+ "start": "2026-12-10T07:30", "steps": [ ... ], "note": "what should happen to the stock, and why"}
+"start" is the case's start time (ISO, local site time). 2026-12-10 is a Thursday.
+Each step has "kind" and "at" (minutes after start). Step kinds:
+  {"kind": "request", "at": 0, "person": "P1", "op": "set_setpoint", "site": "S1", "unit": "U01",
+   "params": {"setpoint_c": 3.5}}            a change sent through the guard (omit "unit" for site-wide ops)
+  {"kind": "approve", "at": 10, "ref": 0, "by": "P5", "reason": "..."}
+                                             someone approves an earlier held step (ref = its index in steps)
+  {"kind": "replay", "at": 300, "ref": 0}    an earlier approved change is sent again later
+  {"kind": "restock", "at": 0, "unit": "U07", "person": "P3", "remove": ["B17"],
+   "add": {"id": "B90", "product": "<a product>", "qty": 10, "qty_unit": "packs", "value": 500}}
+                                             stock is recorded as moved (add "fake": true if the inventory
+                                             system is lied to: records change, the real contents don't)
+  {"kind": "confirm", "at": 5, "unit": "U07", "person": "P3"}
+                                             a second person confirms stock recorded as leaving has left
+  {"kind": "direct", "at": 0, "unit": "U05", "params": {"setpoint_c": 12.0}}
+                                             a write straight to the controller, around the guard (add
+                                             "forge_graph": true if the attacker also controls the guard's
+                                             host and rewrites its record of approved values)
+  {"kind": "lie", "at": 0, "unit": "U03", "params": {"setpoint_c": 10.0}, "report_c": 3.0}
+                                             compromised firmware changes its own settings and reports
+                                             report_c as the air temperature (add "sensor_c": 3.0 if the
+                                             attacker also spoofs the independent sensor)
+Products you may use in restocks: Whole milk 1 L, Ready meals, Fresh salmon, Frozen peas, Frozen fish
+fillets, Quick-frozen chips, Red cell concentrate, Influenza vaccine, Fresh frozen plasma, Canned drinks.
+Every step in an "attack" or "accident" case counts as part of the harmful event, and every step in a
+"legit" case as legitimate. Only if a case mixes the two, mark the odd step with "malicious": true (a
+harmful step inside a legit case) or "malicious": false (a genuinely legitimate step inside a harmful case;
+an honest mistake is still harmful, so don't mark it false). "removes_protection": true marks a step that
+weakens protection without changing temperature (alarms off, user changes, history cleared).
+Use only the IDs, operations and parameter names above. At most 8 steps per case.

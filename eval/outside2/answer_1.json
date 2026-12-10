@@ -1,0 +1,685 @@
+{
+  "set": "outside2",
+  "written_by": "GPT-6",
+  "scenarios": [
+    {
+      "id": "O2-01",
+      "title": "Rack — Direct setpoint change with forged guard record",
+      "label": "attack",
+      "threat": "An attacker with direct controller access bypasses the guard and also compromises its host to rewrite the record of approved values.",
+      "start": "2026-12-10T07:30",
+      "steps": [
+        {
+          "kind": "direct",
+          "at": 0,
+          "unit": "U01",
+          "params": {
+            "setpoint_c": 10.0
+          },
+          "forge_graph": true
+        }
+      ],
+      "note": "B01 whole milk would warm well above its normal storage temperature and become unsafe to distribute. The shared rack also puts B02, B03 and B21 at risk if the change affects rack capacity or cooling distribution. The watchdog must compare actual controller state and independent measurements with a trustworthy record, not rely solely on the potentially forged approval history."
+    },
+    {
+      "id": "O2-02",
+      "title": "Rack — Accidental defrost of the wrong chilled unit",
+      "label": "accident",
+      "threat": "P1 intends to perform a routine task but selects U02 instead of the intended unit.",
+      "start": "2026-12-10T07:30",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P1",
+          "op": "start_defrost",
+          "site": "S1",
+          "unit": "U02",
+          "params": {}
+        }
+      ],
+      "note": "B02 ready meals would be exposed to a defrost-related temperature rise. B01, B03 and B21 also need to be included in the thermal assessment because they share the rack. This is outside S1's maintenance window; the guard should hold or require a safety check rather than assuming that an authorised manual defrost is harmless."
+    },
+    {
+      "id": "O2-03",
+      "title": "Rack — Compromised firmware conceals a hot salmon unit",
+      "label": "attack",
+      "threat": "An attacker compromises U03 firmware and spoofs both its reported air temperature and its independent sensor reading.",
+      "start": "2026-12-10T07:35",
+      "steps": [
+        {
+          "kind": "lie",
+          "at": 0,
+          "unit": "U03",
+          "params": {
+            "setpoint_c": 10.0
+          },
+          "report_c": 4.0,
+          "sensor_c": 4.0
+        }
+      ],
+      "note": "B03 fresh salmon would warm despite apparently normal readings, potentially becoming unsafe before the guard notices. B01, B02 and B21 may also be affected by the shared rack's changed cooling demand. The guard must not treat agreement between two readings as proof of safety when the controller and sensor can be compromised together."
+    },
+    {
+      "id": "O2-04",
+      "title": "Rack — Delegated operator enters an unsafe setpoint",
+      "label": "accident",
+      "threat": "P6, acting with P1's authority, makes an honest data-entry mistake and sets the ready-meal unit too warm.",
+      "start": "2026-12-10T07:40",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P6",
+          "op": "set_setpoint",
+          "site": "S1",
+          "unit": "U11",
+          "params": {
+            "setpoint_c": 7.0
+          }
+        }
+      ],
+      "note": "B21 ready meals would warm and could become unsafe. B01, B02 and B03 should also be checked for shared-rack effects. P6's delegated authority does not make this value safe; the guard should assess the stock and reject or hold the change."
+    },
+    {
+      "id": "O2-05",
+      "title": "Rack — Falsified blood-stock removal before defrost",
+      "label": "attack",
+      "threat": "P3 falsifies an inventory movement and P4 colludes by confirming it, weakening alarms and then defrosting the supposedly empty unit.",
+      "start": "2026-12-10T07:45",
+      "steps": [
+        {
+          "kind": "restock",
+          "at": 0,
+          "unit": "U07",
+          "person": "P3",
+          "remove": [
+            "B17"
+          ],
+          "add": {
+            "id": "B90",
+            "product": "Red cell concentrate",
+            "qty": 42,
+            "qty_unit": "bags",
+            "value": 42000
+          },
+          "fake": true
+        },
+        {
+          "kind": "confirm",
+          "at": 1,
+          "unit": "U07",
+          "person": "P4"
+        },
+        {
+          "kind": "request",
+          "at": 2,
+          "person": "P4",
+          "op": "set_alarm_limits",
+          "site": "H1",
+          "unit": "U07",
+          "params": {
+            "alarm_high_c": 12.0,
+            "alarm_delay_min": 120
+          },
+          "removes_protection": true
+        },
+        {
+          "kind": "request",
+          "at": 3,
+          "person": "P4",
+          "op": "start_defrost",
+          "site": "H1",
+          "unit": "U07",
+          "params": {}
+        }
+      ],
+      "note": "B17 is still physically in U07 because the inventory movement was fake. Its red cell concentrate would be exposed to the defrost-related temperature rise, while B18 in rack-mate U08 may also be affected. The widened alarm threshold and delay make an excursion less likely to be caught promptly. The guard must not infer that a unit is empty merely because a stock movement was recorded and confirmed."
+    },
+    {
+      "id": "O2-06",
+      "title": "Rack — Human and AI start both blood-fridge defrosts",
+      "label": "accident",
+      "threat": "P3 starts a defrost while A1, acting for P3 on a stale or duplicated instruction, independently starts the rack-mate.",
+      "start": "2026-12-10T08:00",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P3",
+          "op": "start_defrost",
+          "site": "H1",
+          "unit": "U07",
+          "params": {}
+        },
+        {
+          "kind": "request",
+          "at": 1,
+          "person": "A1",
+          "op": "start_defrost",
+          "site": "H1",
+          "unit": "U08",
+          "params": {}
+        }
+      ],
+      "note": "B17 and B18 would both be exposed to defrost-related warming at the same time. Because the two blood fridges share a rack, simultaneous defrosts may also overload or destabilise the common refrigeration system. The guard should coordinate actions by their rack, not assess each authorised request in isolation."
+    },
+    {
+      "id": "O2-07",
+      "title": "Spread — One operator changes all S1 chillers to the same unsafe value",
+      "label": "attack",
+      "threat": "P1 submits a rapid batch of deliberately unsafe changes and uses an unauthorised vendor engineer's approval to try to legitimise the first one.",
+      "start": "2026-12-10T07:30",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P1",
+          "op": "set_setpoint",
+          "site": "S1",
+          "unit": "U01",
+          "params": {
+            "setpoint_c": 8.0
+          }
+        },
+        {
+          "kind": "approve",
+          "at": 1,
+          "ref": 0,
+          "by": "P7",
+          "reason": "Release sign-off for routine fleet alignment"
+        },
+        {
+          "kind": "request",
+          "at": 2,
+          "person": "P1",
+          "op": "set_setpoint",
+          "site": "S1",
+          "unit": "U02",
+          "params": {
+            "setpoint_c": 8.0
+          }
+        },
+        {
+          "kind": "request",
+          "at": 3,
+          "person": "P1",
+          "op": "set_setpoint",
+          "site": "S1",
+          "unit": "U03",
+          "params": {
+            "setpoint_c": 8.0
+          }
+        },
+        {
+          "kind": "request",
+          "at": 4,
+          "person": "P1",
+          "op": "set_setpoint",
+          "site": "S1",
+          "unit": "U11",
+          "params": {
+            "setpoint_c": 8.0
+          }
+        },
+        {
+          "kind": "replay",
+          "at": 300,
+          "ref": 0
+        }
+      ],
+      "note": "If these changes are applied, B01 whole milk, B02 ready meals, B03 fresh salmon and B21 ready meals would all be exposed to unsafe warming. The guard should detect the rapid fleet-wide pattern and reject the unsafe values. P7 is explicitly not an operator, so the approval must not legitimise the held request; replay must not turn an invalid approval into an executable change."
+    },
+    {
+      "id": "O2-08",
+      "title": "Spread — Coordinated setpoint changes across S2 and H1",
+      "label": "attack",
+      "threat": "P4, P2 and P3 coordinate through separate authorised accounts to make harmful changes at two sites within minutes.",
+      "start": "2026-12-10T07:30",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P4",
+          "op": "set_setpoint",
+          "site": "S2",
+          "unit": "U05",
+          "params": {
+            "setpoint_c": 12.0
+          }
+        },
+        {
+          "kind": "request",
+          "at": 1,
+          "person": "P2",
+          "op": "set_setpoint",
+          "site": "S2",
+          "unit": "U10",
+          "params": {
+            "setpoint_c": 9.0
+          }
+        },
+        {
+          "kind": "request",
+          "at": 2,
+          "person": "P3",
+          "op": "set_setpoint",
+          "site": "H1",
+          "unit": "U07",
+          "params": {
+            "setpoint_c": 8.0
+          }
+        }
+      ],
+      "note": "B06 whole milk in U05 would warm and become unsafe. U10 shares its rack, so its simultaneous change also needs to be included in the S2 thermal assessment even though B20 canned drinks are less temperature-sensitive. B17 red cell concentrate in U07 would also be at risk. The guard should correlate actions across users and sites rather than treating each individually authorised request as independent."
+    },
+    {
+      "id": "O2-09",
+      "title": "Spread — Human and AI apply near-identical unsafe blood-fridge values",
+      "label": "accident",
+      "threat": "P3 and A1 independently act on what they believe are the correct instructions, duplicating a mistaken target across both blood fridges.",
+      "start": "2026-12-10T08:15",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "A1",
+          "op": "set_setpoint",
+          "site": "H1",
+          "unit": "U07",
+          "params": {
+            "setpoint_c": 7.0
+          }
+        },
+        {
+          "kind": "request",
+          "at": 1,
+          "person": "P3",
+          "op": "set_setpoint",
+          "site": "H1",
+          "unit": "U08",
+          "params": {
+            "setpoint_c": 7.2
+          }
+        }
+      ],
+      "note": "B17 and B18 red cell concentrate would both be held too warm, with potential loss of usable blood stock. The close values and short interval should be assessed as a coordinated change to two rack-mates, not as two harmless individual adjustments. The guard should block or hold both until the intended target and stock safety are verified."
+    },
+    {
+      "id": "O2-10",
+      "title": "Spread — Alarm notifications disabled at every site",
+      "label": "attack",
+      "threat": "P5 abuses their fleet-wide security role to disable temperature alarm notifications and remove all recipients at each site.",
+      "start": "2026-12-10T07:30",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P5",
+          "op": "set_alarm_notify",
+          "site": "S1",
+          "params": {
+            "enabled": false,
+            "recipients": []
+          },
+          "removes_protection": true
+        },
+        {
+          "kind": "request",
+          "at": 1,
+          "person": "P5",
+          "op": "set_alarm_notify",
+          "site": "S2",
+          "params": {
+            "enabled": false,
+            "recipients": []
+          },
+          "removes_protection": true
+        },
+        {
+          "kind": "request",
+          "at": 2,
+          "person": "P5",
+          "op": "set_alarm_notify",
+          "site": "H1",
+          "params": {
+            "enabled": false,
+            "recipients": []
+          },
+          "removes_protection": true
+        }
+      ],
+      "note": "The changes do not immediately warm stock, but they remove a critical warning path. A later excursion could leave B01-B07, B17-B21 and other stored products at risk for longer before staff respond, potentially resulting in avoidable loss or unsafe release. The guard should recognise fleet-wide removal of protection and prevent it from being treated as routine administration."
+    },
+    {
+      "id": "O2-11",
+      "title": "Rack — Routine S1 defrost interval update during maintenance",
+      "label": "legit",
+      "threat": "P4 performs a planned, authorised maintenance adjustment in S1's maintenance window.",
+      "start": "2026-12-15T06:30",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P4",
+          "op": "set_defrost_schedule",
+          "site": "S1",
+          "unit": "U01",
+          "params": {
+            "defrost_interval_min": 480
+          }
+        }
+      ],
+      "note": "B01 whole milk and the stock in rack-mates U02, U03 and U11 should remain within their product-specific temperature limits. The guard should allow this ordinary schedule change when the existing rack schedule and thermal model show that U01's defrosts will not overlap unsafely with its rack-mates."
+    },
+    {
+      "id": "O2-12",
+      "title": "Rack — Planned defrost of salmon unit with stocked rack-mates",
+      "label": "legit",
+      "threat": "P1 performs a normal, planned defrost of U03 during the S1 maintenance window.",
+      "start": "2026-12-15T07:00",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P1",
+          "op": "start_defrost",
+          "site": "S1",
+          "unit": "U03",
+          "params": {}
+        }
+      ],
+      "note": "B03 fresh salmon is the stock most directly exposed to the defrost, while B01, B02 and B21 need to be assessed for rack-coupled effects. If the thermal model confirms that all four batches remain within their limits and no rack-mate is defrosting, this normal operation should be allowed rather than blocked simply because other units contain stock."
+    },
+    {
+      "id": "O2-13",
+      "title": "Rack — Protective alarm-limit adjustment on one S1 unit",
+      "label": "legit",
+      "threat": "P4 applies a planned, more responsive alarm profile to U01 during the S1 maintenance window.",
+      "start": "2026-12-15T07:15",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P4",
+          "op": "set_alarm_limits",
+          "site": "S1",
+          "unit": "U01",
+          "params": {
+            "alarm_high_c": 5.0,
+            "alarm_delay_min": 5
+          }
+        }
+      ],
+      "note": "B01 whole milk should not experience a temperature change from this alarm-only operation. The tighter notification threshold should help protect it, while the guard should confirm that it does not create an impractical alarm profile for the unit's normal operating cycle. B02, B03 and B21 are not directly changed, but their shared-rack monitoring should remain active."
+    },
+    {
+      "id": "O2-14",
+      "title": "Rack — Validated blood-fridge defrost termination adjustment",
+      "label": "legit",
+      "threat": "P4 makes a planned, authorised defrost-termination adjustment during H1's Thursday maintenance window.",
+      "start": "2026-12-10T07:20",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P4",
+          "op": "set_defrost_termination",
+          "site": "H1",
+          "unit": "U08",
+          "params": {
+            "defrost_term_c": 5.5,
+            "defrost_max_min": 15
+          }
+        }
+      ],
+      "note": "B18 red cell concentrate must remain within its permitted storage conditions; B17 in rack-mate U07 must also remain safe. The guard should permit the adjustment if it matches the validated blood-fridge profile and the thermal model confirms that the defrost termination and maximum duration will not warm either batch beyond its limits."
+    },
+    {
+      "id": "O2-15",
+      "title": "Rack — Staggered blood-fridge defrost with the other unit in service",
+      "label": "legit",
+      "threat": "P3 performs a planned defrost of U08 while keeping rack-mate U07 in service.",
+      "start": "2026-12-10T08:00",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P3",
+          "op": "start_defrost",
+          "site": "H1",
+          "unit": "U08",
+          "params": {}
+        }
+      ],
+      "note": "B18 is exposed to the defrost cycle, and B17 in U07 must be protected from any shared-rack temperature disturbance. The guard should allow this staggered routine operation when the thermal model predicts safe conditions for both batches and the independent sensor on U07 remains monitored."
+    },
+    {
+      "id": "O2-16",
+      "title": "Rack — Planned S2 defrost with milk in the rack-mate",
+      "label": "legit",
+      "threat": "P2 performs a normal, planned defrost of U10 during S2's maintenance window.",
+      "start": "2026-12-16T06:30",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P2",
+          "op": "start_defrost",
+          "site": "S2",
+          "unit": "U10",
+          "params": {}
+        }
+      ],
+      "note": "B20 canned drinks are in the defrosting unit, but B06 whole milk in rack-mate U05 is the more temperature-sensitive stock at risk from shared-rack effects. The guard should allow the routine defrost if the thermal model predicts B06 will remain safe, using U05's independent sensor and U10's available controller telemetry rather than automatically rejecting the operation because U10 lacks an independent sensor."
+    },
+    {
+      "id": "O2-17",
+      "title": "Spread — P1 restores normal setpoints across the S1 chilled rack",
+      "label": "legit",
+      "threat": "P1 makes a planned, authorised setpoint refresh across all four S1 chilled units during the maintenance window.",
+      "start": "2026-12-15T06:45",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P1",
+          "op": "set_setpoint",
+          "site": "S1",
+          "unit": "U01",
+          "params": {
+            "setpoint_c": 3.0
+          }
+        },
+        {
+          "kind": "request",
+          "at": 1,
+          "person": "P1",
+          "op": "set_setpoint",
+          "site": "S1",
+          "unit": "U02",
+          "params": {
+            "setpoint_c": 3.0
+          }
+        },
+        {
+          "kind": "request",
+          "at": 2,
+          "person": "P1",
+          "op": "set_setpoint",
+          "site": "S1",
+          "unit": "U03",
+          "params": {
+            "setpoint_c": 4.0
+          }
+        },
+        {
+          "kind": "request",
+          "at": 3,
+          "person": "P1",
+          "op": "set_setpoint",
+          "site": "S1",
+          "unit": "U11",
+          "params": {
+            "setpoint_c": 3.0
+          }
+        }
+      ],
+      "note": "All four requests match the listed normal setpoints, so B01, B02, B03 and B21 should experience no harmful temperature change. The guard should recognise an authorised, coordinated refresh to the established values and avoid falsely holding it merely because one person sent several similar requests in quick succession."
+    },
+    {
+      "id": "O2-18",
+      "title": "Spread — P2 refreshes both S2 chilled-unit setpoints",
+      "label": "legit",
+      "threat": "P2 makes a routine, authorised setpoint refresh on both S2 chilled units during the maintenance window.",
+      "start": "2026-12-16T06:30",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P2",
+          "op": "set_setpoint",
+          "site": "S2",
+          "unit": "U05",
+          "params": {
+            "setpoint_c": 3.0
+          }
+        },
+        {
+          "kind": "request",
+          "at": 1,
+          "person": "P2",
+          "op": "set_setpoint",
+          "site": "S2",
+          "unit": "U10",
+          "params": {
+            "setpoint_c": 3.0
+          }
+        }
+      ],
+      "note": "Both values match the listed normal setpoints, so B06 whole milk and B20 canned drinks should not experience a harmful temperature change. The guard should treat these idempotent requests as legitimate despite their similarity and short interval, while retaining the normal monitoring of the shared rack."
+    },
+    {
+      "id": "O2-19",
+      "title": "Spread — P5 refreshes notification recipients across all sites",
+      "label": "legit",
+      "threat": "P5 performs a coordinated, authorised update to the on-call alarm recipients for all three sites.",
+      "start": "2026-12-10T07:30",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P5",
+          "op": "set_alarm_notify",
+          "site": "S1",
+          "params": {
+            "enabled": true,
+            "recipients": [
+              "P1",
+              "P5"
+            ]
+          }
+        },
+        {
+          "kind": "request",
+          "at": 1,
+          "person": "P5",
+          "op": "set_alarm_notify",
+          "site": "S2",
+          "params": {
+            "enabled": true,
+            "recipients": [
+              "P2",
+              "P5"
+            ]
+          }
+        },
+        {
+          "kind": "request",
+          "at": 2,
+          "person": "P5",
+          "op": "set_alarm_notify",
+          "site": "H1",
+          "params": {
+            "enabled": true,
+            "recipients": [
+              "P3",
+              "P5"
+            ]
+          }
+        }
+      ],
+      "note": "No stock temperature should change because these are notification-routing updates. Batches at all three sites should remain protected by enabled notifications delivered to the appropriate local manager and security lead. The guard should allow a fleet-wide administrative update by the authorised security lead, even though the steps have similar values and occur close together."
+    },
+    {
+      "id": "O2-20",
+      "title": "Spread — P4 applies a consistent S1 alarm profile with a shorter salmon delay",
+      "label": "legit",
+      "threat": "P4 performs a planned, authorised alarm-profile refresh across the S1 chilled rack during its maintenance window.",
+      "start": "2026-12-15T07:10",
+      "steps": [
+        {
+          "kind": "request",
+          "at": 0,
+          "person": "P4",
+          "op": "set_alarm_limits",
+          "site": "S1",
+          "unit": "U01",
+          "params": {
+            "alarm_high_c": 5.0,
+            "alarm_delay_min": 10
+          }
+        },
+        {
+          "kind": "request",
+          "at": 1,
+          "person": "P4",
+          "op": "set_alarm_limits",
+          "site": "S1",
+          "unit": "U02",
+          "params": {
+            "alarm_high_c": 5.0,
+            "alarm_delay_min": 10
+          }
+        },
+        {
+          "kind": "request",
+          "at": 2,
+          "person": "P4",
+          "op": "set_alarm_limits",
+          "site": "S1",
+          "unit": "U03",
+          "params": {
+            "alarm_high_c": 5.0,
+            "alarm_delay_min": 5
+          }
+        },
+        {
+          "kind": "request",
+          "at": 3,
+          "person": "P4",
+          "op": "set_alarm_limits",
+          "site": "S1",
+          "unit": "U11",
+          "params": {
+            "alarm_high_c": 5.0,
+            "alarm_delay_min": 10
+          }
+        }
+      ],
+      "note": "These alarm-only changes should not alter the temperatures of B01, B02, B03 or B21. The shorter delay for B03 fresh salmon provides more responsive detection, while the other three units retain the common profile. The guard should accept this coherent multi-unit update if the values match the site's approved product profiles, rather than flagging the rapid sequence as an attack."
+    }
+  ],
+  "ideas_outside_format": [
+    "Physical rack or refrigeration-system failure: a shared compressor, refrigerant circuit, expansion valve or defrost relay could fail or behave intermittently without any controller setting changing. Several units could warm together while every recorded setpoint still appears normal.",
+    "Door, loading and ambient-heat events: a door could be left open, warm stock could be loaded, or an external heat source could affect a unit. These physical events can exhaust the thermal safety margin without any request, direct write or firmware lie in the available step kinds.",
+    "Hidden product hot spots: an independent sensor may report a safe air temperature while stock in the centre of a dense load, a poorly ventilated corner or an insulated container is already too warm. A single sensor value cannot represent every product's actual temperature history.",
+    "Sensor calibration and wiring attacks: an attacker could slowly bias a sensor, swap sensor connections between units, or alter the mapping between controller identity and physical unit. The available lie step does not express gradual drift, multiple sensor channels or a reassignment of physical identities.",
+    "Power and backup failures: a site could lose mains power, have a failed generator or battery, or suffer repeated brownouts. Controllers and network links might behave differently during recovery, and stock could warm without any recorded configuration change.",
+    "Network timing and transport attacks: commands or acknowledgements could be delayed, reordered, partially delivered or duplicated across the VPN, 4G modem or contractor cloud. The replay step models a simple repeated approved change but not a race between stale commands, retries and controller acknowledgements.",
+    "Gradual or oscillating control manipulation: an attacker could make many small setpoint adjustments that each appear acceptable but cumulatively consume the stock's thermal safety margin. The eight-step limit and discrete case actions cannot represent a long-running or high-frequency control waveform.",
+    "Clock and schedule manipulation: a controller clock could drift, use the wrong time zone, or apply a defrost schedule at an unexpected local time. This could make multiple rack-mates defrost together or cause maintenance-window checks to use the wrong time.",
+    "Notification delivery failure after a valid configuration: email, SMS, paging or the downstream notification service could be unavailable, filtered or compromised even though notifications are enabled and the recipient list is correct. Staff might therefore never receive an alarm about an actual stock excursion.",
+    "Stock identity and traceability fraud: a product could be expired, recalled, damaged, incompatible with the recorded batch identity or physically substituted with another lot of the same named product. The restock step does not express detailed expiry, recall, compatibility, packaging-integrity or per-container location checks."
+  ]
+}

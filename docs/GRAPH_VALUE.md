@@ -16,7 +16,10 @@ are not evaluation results. In the sealed evaluation ([EVALUATION.md](EVALUATION
 edges changed the outcomes most: 51 of 51 harmful changes stopped became 15 of 51 on the generated set. In the
 Dec 10 rerun, removing the rack edges (C2) or the fleet history (C6) changed no count of changes stopped, harm
 done or legitimate changes held on the held-out, adaptive or generated sets; without the fleet history the
-held-out set raised one alert fewer (15 to 14), because C6 groups related alerts. The cases below show what
+held-out set raised one alert fewer (15 to 14), because C6 groups related alerts. A second outside set, 20
+cases by GPT-6 aimed at shared racks and spread changes, didn't show them preventing harm either: without C2
+no outcome changed, and C6 wrongly blocked one routine change
+([EVALUATION.md](EVALUATION.md#second-outside-set-rack-and-spread-cases-dec-10)). The cases below show what
 those two relationships catch when their situation comes up.
 
 | Check | The change | With the whole graph | Without | Without that knowledge |

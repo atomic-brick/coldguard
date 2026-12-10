@@ -252,7 +252,12 @@ drive the emulated controllers and one OpenPLC runtime.
     ColdGuard stopped 7 of 8 harmful events; 19 of 20 predictions were right. It also found a gap: a
     "legitimate" defrost change ColdGuard allowed that its own thermal model says harms frozen chips, since
     fixed (the change is now held for a person).
-    `python tools/run_outside.py` reruns it.
+    `python tools/run_outside.py` reruns it (on today's code it prints 18 of 20 right: that case is now held).
+  - **Second outside set, aimed at shared racks and spread changes**
+    ([EVALUATION.md](docs/EVALUATION.md#second-outside-set-rack-and-spread-cases-dec-10)): 20 more GPT-6 cases,
+    sealed the same way. All 60 predictions were right, including the unwelcome ones: hiding the rack edges
+    changed no outcome, the fleet check wrongly blocked one routine change and changed nothing else, and
+    ColdGuard tied the fixed-range baseline (6 of 8 harmful stopped each). `python tools/run_outside.py --set outside2`.
   - **Thermal model vs a real fridge** ([VALIDATION.md](docs/VALIDATION.md)): the blood fridge crosses 8 °C
     inside the range NIST measured for small vaccine refrigerators with their power cut; the supermarket cases
     are our assumptions and not validated.
@@ -379,6 +384,9 @@ would be stopped like an attack: ColdGuard has no notion of a scheduled grid eve
   it, as the restock scene does; the evaluation runner doesn't.
 - **A lockout can be used against a person.** Five wrong passwords lock an account for 15 minutes, whoever types
   them, so anyone who can reach the gateway's login can keep a manager locked out.
+- **The shared-rack rule (C2) can miss a defrost started a minute earlier.** It reads a rack-mate's defrost
+  state from the graph, which the watchdog updates every poll (5 minutes); an allowed defrost doesn't record
+  the state itself, so two defrosts on rack-mates requested a minute apart both pass (second outside set, O2-06).
 - **The fleet rule (C6) needs an exact match.** It groups the identical change reaching several units within 30
   minutes. The same attack with slightly different values per unit (4.1, 4.2 °C) isn't grouped, though each change
   is still judged on its own unit's contents.

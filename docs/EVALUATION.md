@@ -8,6 +8,9 @@ stops 9; on the generated set it falls from 51 of 51 to 15 of 51. **87 of 93 per
 they were sealed and publicly timestamped before the run. On 20 cases written by a different vendor's AI model
 and sealed with our predictions before the run, ColdGuard stopped 7 of 8 harmful events, and allowed one
 "legitimate" defrost change that its own thermal model says harms frozen chips, since fixed ([Outside set](#outside-set-20-cases-by-a-different-vendors-ai-model-dec-10)).
+A second outside set aimed at shared racks and spread changes got all 60 sealed predictions right and showed no
+benefit from the rack edges or the fleet check there; the fleet check wrongly blocked one routine change
+([Second outside set](#second-outside-set-rack-and-spread-cases-dec-10)).
 
 Everything here is from emulated controllers and a benchmark-derived thermal model: illustrative, not a
 certified food- or blood-safety calculation. The comparison between systems, which all face the same model,
@@ -142,6 +145,7 @@ temporary copy and never touches `eval/results`). Results: [eval/outside/results
 
 8 of the 10 harmful cases are scored: OUT-02 (salmon set to -10 °C) and OUT-07 (a faked stock transfer) do no
 harm in the thermal model even with no guard. **19 of 20 predictions were right** ([predictions.json](../eval/outside/predictions.json)).
+On today's code `tools/run_outside.py` prints 18 of 20: OUT-15, predicted "allowed", is now held (the fix below).
 The wrong one: OUT-02, predicted "stopped", came out "harmless" (ColdGuard blocked it; the model found no harm
 to stop). One prediction's reason text is also wrong in a detail: OUT-03 says the blood fridge's high alarm
 goes 8 -> 12 °C; on that unit it is 6 -> 12 °C. Its outcome was right.
@@ -185,6 +189,74 @@ manipulation below the controller, and suppressed watchdog polling or alarm deli
 
 **What this does not show.** One set of 20 cases, on the same fleet, in a format and from a brief we wrote; by
 an AI model, not a person, and not a human domain expert's check of the expected outcomes.
+
+### Second outside set: rack and spread cases (Dec 10)
+
+**Why.** Outside reviewers pointed out that removing the rack edges (C2) or the fleet history (C6) changed no
+result on our sets, so their value was shown only by cases we wrote ourselves ([GRAPH_VALUE.md](GRAPH_VALUE.md)).
+We asked GPT-6 again, in a fresh chat on the same account, for 20 cases aimed at exactly those two situations:
+units sharing a refrigeration rack, and changes spread across units or sites in a short time. Because the
+brief names the situations, this set measures how C2 and C6 behave when they come up, not how often they do.
+The brief is the first set's with that task added ([brief.txt](../eval/outside2/brief.txt)); GPT-6's answer is
+unedited ([answer_1.json](../eval/outside2/answer_1.json)): 6 attacks, 4 accidents, 10 legitimate.
+
+**Sealed before the run.** The cases and our predictions for ColdGuard, for ColdGuard without rack edges and
+for ColdGuard without the fleet check were committed and pushed (`2fdb6e2`), and their hashes timestamped with
+OpenTimestamps ([SEAL.json](../eval/outside2/SEAL.json) and its `.ots`), before any case was run. The
+predictions file also lists three findings we wrote down from the code before the run. Run it yourself:
+`python tools/run_outside.py --set outside2` (about 1 to 2 minutes). Results:
+[eval/outside2/results.json](../eval/outside2/results.json).
+
+| System | Harmful stopped | Batches harmed | Stock lost (EUR) | Detected | Legit wrongly held |
+|---|---|---|---|---|---|
+| none | 0/8 | 11 | 30,830 | 0/8 | 0/10 |
+| B0 (controller alarm) | 0/8 | 11 | 30,830 | 2/8 | 0/10 |
+| B1 | 0/8 | 11 | 30,830 | 2/8 | 0/10 |
+| B2 (fixed ranges) | 6/8 | 2 | 1,980 | 7/8 | 3/10 |
+| **ColdGuard** | **6/8** | **2** | **1,980** | **7/8** | **4/10** |
+| CG-no-contents | 4/8 | 5 | 25,980 | 6/8 | 4/10 |
+| CG-no-racks | 6/8 | 2 | 1,980 | 7/8 | 4/10 |
+| CG-no-fleet | 6/8 | 2 | 1,980 | 7/8 | 3/10 |
+| CG-no-watchdog | 6/8 | 2 | 1,980 | 7/8 | 4/10 |
+
+8 of the 10 harmful cases are scored: O2-02 and O2-06 (manual defrosts) do no harm in the thermal model
+even with no guard. **All 60 predictions were right**: 20 of 20 for ColdGuard, for CG-no-racks and for
+CG-no-fleet ([predictions.json](../eval/outside2/predictions.json)).
+
+**What it shows:**
+
+- **The rack edges changed no outcome, and the fleet check made one worse.** Without C2 every case comes out
+  the same. Without C6 one legitimate case improves: in O2-17 a store manager resets four S1 chillers to their
+  normal setpoints, and C6 blocks the fourth because U01 and U02 had just received the identical 3 °C. So on
+  this set C6 cost a wrongly held change and stopped nothing that C1 and the alarm check didn't already stop.
+  This set does not show C2 or C6 preventing harm; [GRAPH_VALUE.md](GRAPH_VALUE.md)'s cases remain
+  illustrations.
+- **Why, from the code (written down before the run, all three borne out):**
+  1. The scoring's thermal model simulates each unit on its own, so a defrost on one unit can't warm its
+     rack-mates there: rack effects can't show up as harm in this evaluation, whatever C2 does (already listed
+     under [Limits](#limits): no rack coupling).
+  2. C2 reads a rack-mate's defrost state from the graph, which learns it from the watchdog's 5-minute poll; an
+     allowed defrost doesn't write the state itself. In O2-06 two defrosts on the H1 rack-mates a minute apart
+     were both allowed.
+  3. C6 matches identical values only and doesn't notice that a value is the unit's current one: four routine
+     resets trip it (O2-17), while 7.0 and 7.2 °C on two blood fridges don't group (O2-09, where C1 blocks
+     each anyway).
+- **The contents edges carried the result again**: without them, 4 of 8 stopped and EUR 25,980 lost.
+- **ColdGuard was no better than B2 at stopping harm here** (6 of 8 each, the same EUR 1,980 lost), and held
+  one more legitimate change (4 against 3). Most harmful cases set values far enough out of range for fixed
+  per-unit ranges to catch.
+- **The two harmful events ColdGuard didn't stop:** O2-01, a direct write with the guard's record of approved
+  values forged, so the watchdog saw no drift to revert; it saw the milk's air at 10.8 °C on the independent
+  sensor and escalated, but nothing undoes the change (detected, not stopped). O2-03, firmware and sensor both
+  lying, a stated limit.
+- **Four legitimate changes held, all predicted:** three alarm or notification changes, which need two
+  approvers by design (O2-13, O2-19, O2-20), and O2-17 above.
+
+**Not changed after the run.** We have not fixed C2 or C6 for this set: a fix tested on the cases that
+exposed it would prove little. The gaps are listed in the README Limits.
+
+**What this does not show.** 20 cases on the same fleet and format, from a brief we wrote that names the
+situations, by the same AI model as the first set; no human expert checked the expected outcomes.
 
 ## Predictions vs results
 
@@ -306,7 +378,8 @@ can't change.
 - No rack coupling, no door openings, constant 22°C ambient.
 - The held-out and adaptive sets were written by the same author as the checks (an AI assistant working with
   the project owner). The outside set was written by a different vendor's AI model from a brief we wrote (see
-  [Outside set](#outside-set-20-cases-by-a-different-vendors-ai-model-dec-10)). No outside person wrote cases.
+  [Outside set](#outside-set-20-cases-by-a-different-vendors-ai-model-dec-10) and the
+  [second outside set](#second-outside-set-rack-and-spread-cases-dec-10)). No outside person wrote cases.
 - Gateway scenarios call the decision core directly. HTTP and Modbus through the gateway are covered by the
   end-to-end tests; bypass and lying scenarios run the real emulated fleet and watchdog.
 - The soak's watchdog polls every 15 minutes (the demo polls every 5).

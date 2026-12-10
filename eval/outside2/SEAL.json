@@ -1,0 +1,11 @@
+{
+ "commit": "2fdb6e220409363c4fd082835f646336c9dcd5ba",
+ "sealed_at_utc": "2026-12-10T05:02:25+00:00",
+ "files": {
+  "eval/outside2/brief.txt": "a3b2a811418feee750de871021d04434a9bb6b19326ab1bab30fe460fe73ed91",
+  "eval/outside2/answer_1.json": "665f72ab0539411107be9e2c2b7d3de7b6c5880e13d29e23561518f91c8833db",
+  "eval/outside2/predictions.json": "35fa5e97b3522277ec07f4f083767abc6de93ab0786b222126f576d8a2030f3b"
+ },
+ "note": "The second outside set and our predictions, sealed before any of its cases was run. Text files are hashed with LF line endings.",
+ "seal_sha256": "4606bac126fc28274cf4618378268ff827d2cafda9a3a4c4a5c31e950f0b9f5f"
+}

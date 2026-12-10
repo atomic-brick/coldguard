@@ -5,6 +5,22 @@
 
 **Quick start:** [Setup and run](#setup-and-run) · five-minute tour: [JUDGES.md](JUDGES.md)
 
+**Try it in your browser, no install:** [atomic-brick.github.io/coldguard](https://atomic-brick.github.io/coldguard/)
+(Relate running as WebAssembly)
+
+**In 20 seconds:**
+- ColdGuard sits in front of old, unpatchable fridge controllers and asks a [Relate](https://github.com/relatedb/relate)
+  graph what a command would endanger: which batches are in that unit, which rule protects them in that country,
+  and who has authority. Every verdict keeps its graph path as evidence.
+- A stolen but valid contractor login sets a blood fridge to 20 °C: **blocked**, because the path
+  `U07 -> B17 -> Red cell concentrate -> ... -> FR` leads to a rule that allows only setpoints of 3–5 °C there.
+- In a sealed evaluation (predictions timestamped before the run) it stopped **all 11 in-scope harmful events** on
+  the held-out set. Remove the graph's contents edges and it stops **15 of 51** on the generated set instead of
+  **51 of 51**.
+- An **outside test written by a different AI vendor's model** found a gap. We published it as it fell, then
+  **fixed it in public** with a regression test ([EVALUATION.md](docs/EVALUATION.md#outside-set-20-cases-by-a-different-vendors-ai-model-dec-10)).
+- No AI runs at runtime and no API key is needed.
+
 ## Use case
 
 ColdGuard is a guardrail for legacy refrigeration controllers that their owners can't replace yet. It sits in

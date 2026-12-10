@@ -15,6 +15,11 @@
 - The **"What's real here?"** button says what is real (Relate, the decision rules, the recorded run) and what is
   made up (sites, stock, emulated controllers, thermal-model times, the rooms' layout, which is illustration).
 
+![The live demo's 3D view: the Rennes blood bank and the Leeds supermarket attacked with ColdGuard off, then on](docs/media/attack3d.gif)
+
+*The live demo: each site attacked with ColdGuard off (the stock is harmed), then on (Rennes: BLOCK at the gateway;
+Leeds: the watchdog undoes the change).*
+
 **In 20 seconds:**
 - ColdGuard sits in front of old, unpatchable fridge controllers and asks a [Relate](https://github.com/relatedb/relate)
   graph what a command would endanger: which batches are in that unit, which rule protects them in that country,

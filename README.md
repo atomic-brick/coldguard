@@ -318,6 +318,34 @@ exported by you), and controller models other than the two ColdGuard emulates (a
 parameter ranges in [sim/controller.py](coldguard/sim/controller.py)). The gateway and watchdog in this repository
 drive the emulated controllers and one OpenPLC runtime.
 
+## From demo to a real site
+
+ColdGuard is a prototype: everything above runs on an emulated fleet. This is what putting it in front of real
+fridges would take, in order, and what exists for each step today.
+
+1. **Describe your sites.** Write a fleet file (sites, fridges, stock, people and roles, network, maintenance
+   windows) and build the graph with `build-fleet`, as in [Use it on your own fleet](#use-it-on-your-own-fleet).
+   *Works today.* Check the rule files for your countries yourself: they are our reading of the sources.
+2. **Connect your controllers.** ColdGuard reads and writes named settings (`setpoint_c`, `defrost_max_min`, ...)
+   through an adapter, one class per controller family ([coldguard/adapters.py](coldguard/adapters.py)). The only
+   adapter is Modbus/TCP with the register map of the two emulated models; the gateway also expects the emulated
+   supervisor's HTTP API. *Not built:* an adapter for your controller and supervisor, from the vendor's protocol
+   documentation, plus its models' parameter ranges in [sim/controller.py](coldguard/sim/controller.py).
+3. **Start it on your graph.** *Not built:* a command that starts the gateway and watchdog on your graph and your
+   devices. Today they are started only by the demo scenes ([coldguard/scenes.py](coldguard/scenes.py)), with the
+   demo's emulated devices and demo passwords.
+4. **Make the gateway the only way in.** Firewall the controllers and supervisors so only the gateway's machine
+   can reach them. Describe the real network in the fleet file and fix every route that `build-fleet` reports
+   skipping the gateway (C9); it only knows the routes the file lists.
+5. **Before the first start:** check each controller's settings by hand (the watchdog takes them as approved
+   when it starts), keep the auditor key folder (`COLDGUARD_AUDITOR_DIR`) on another machine, and run one gateway
+   process per graph. See [Limits](#limits-read-these).
+6. **Keep the stock current.** ColdGuard protects what the graph says is in each fridge. *Not built:* reading
+   stock and staff from your inventory and HR systems; until then, someone must update the fleet file or record
+   stock moves, and a stock move that loosens a fridge needs a second person.
+7. **Try it on one site first,** with the operator's permission and the controller vendor's documentation.
+   ColdGuard is not a certified safety system.
+
 ## Does it work? Results
 
 - **Sealed evaluation** ([docs/EVALUATION.md](docs/EVALUATION.md)). Predictions were sealed and publicly

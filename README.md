@@ -167,6 +167,7 @@ the country edges. These are illustrations we wrote, not evaluation results.
 **Windows (PowerShell):**
 
 ```
+cd $HOME
 git clone https://github.com/atomic-brick/coldguard
 cd coldguard
 python -m venv .venv

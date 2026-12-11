@@ -8,6 +8,7 @@ no API keys, no network access. The fleet (11 controllers at 3 sites) is emulate
 Windows (PowerShell):
 
 ```
+cd $HOME
 git clone https://github.com/atomic-brick/coldguard
 cd coldguard
 python -m venv .venv

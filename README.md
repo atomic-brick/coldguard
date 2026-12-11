@@ -170,6 +170,7 @@ the country edges. These are illustrations we wrote, not evaluation results.
 git clone https://github.com/atomic-brick/coldguard
 cd coldguard
 python -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned -Force
 .venv\Scripts\activate
 pip install -e .
 python -m coldguard demo

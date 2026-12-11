@@ -17,7 +17,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned -Force
 pip install -e .
 ```
 
-macOS / Linux:
+macOS / Linux (on Ubuntu or Debian, first `sudo apt install git python3-venv`):
 
 ```
 git clone https://github.com/atomic-brick/coldguard

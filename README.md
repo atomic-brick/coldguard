@@ -163,6 +163,7 @@ the country edges. These are illustrations we wrote, not evaluation results.
 ## Setup and run
 
 **Prerequisites:** Python 3.9 or newer (CI tests 3.9 to 3.13 on Linux and 3.13 on Windows) and git. Nothing else.
+On Ubuntu or Debian, install them first with `sudo apt install git python3-venv`.
 
 **Windows (PowerShell):**
 
@@ -241,6 +242,8 @@ planted-bug matrix from scratch (about 15 min) and prints MATCH or MISMATCH agai
 - *Windows: "running scripts is disabled" on `activate`.* Run `Set-ExecutionPolicy -Scope Process Bypass` in
   that PowerShell window first, or skip activation and use `.venv\Scripts\python -m coldguard demo`.
 - *`python` not found on Windows.* Use `py` instead (`py -m venv .venv`).
+- *Ubuntu or Debian: "ensurepip is not available" or `git: command not found`.* Run
+  `sudo apt install git python3-venv`, remove the half-made venv (`rm -rf .venv`), and paste the block again.
 - *`pip install` fails building a dependency.* Upgrade pip inside the venv first:
   `python -m pip install --upgrade pip`. ColdGuard itself needs only `relate-db==1.5.0`.
 - *Python older than 3.9.* Not supported; CI tests 3.9 to 3.13.
